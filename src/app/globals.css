@@ -1,26 +1,106 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * BioMe theme. Every colour, font, radius and shadow used by the store comes
+ * from here, so the look can change in one place (MVP scope: "one theme config").
+ * Colours are taken from the BioMe product artwork.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Brand */
+  --color-berry: #a3214a; /* logo card, primary buttons */
+  --color-berry-deep: #841838; /* hover */
+  --color-wine: #5c1730; /* headings, dark bands */
+  --color-wine-deep: #3f0f21;
+  --color-rose: #c9446b;
+  --color-blush: #f7e4ea; /* tinted sections */
+  --color-blush-soft: #fcf3f5;
+  --color-petal: #fbeaef;
+
+  /* Neutrals */
+  --color-ink: #2b1a20;
+  --color-ink-soft: #4d3a40;
+  --color-muted: #7a6168;
+  --color-faint: #a8949a;
+  --color-line: #efdde3;
+  --color-line-soft: #f5e9ed;
+  --color-paper: #fffbfa;
+
+  /* Product accents (match each label) */
+  --color-amber: #d9622b; /* vitamin C */
+  --color-gold: #b8860b; /* digestive enzyme */
+  --color-gold-deep: #6b4a1a;
+  --color-navy: #1e3a6b; /* melatonin */
+  --color-teal: #1c8c8c;
+
+  /* States */
+  --color-success: #1f7a4d;
+  --color-success-soft: #e6f4ec;
+  --color-danger: #b42318;
+
+  /* Type */
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), ui-serif, Georgia, serif;
+
+  /* Shape */
+  --radius-card: 24px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(92, 23, 48, 0.04), 0 10px 30px rgba(92, 23, 48, 0.07);
+  --shadow-lift: 0 18px 40px rgba(92, 23, 48, 0.16);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
+@utility animate-pop-in {
+  animation: pop-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@utility press {
+  transition:
+    transform 0.15s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-berry);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
