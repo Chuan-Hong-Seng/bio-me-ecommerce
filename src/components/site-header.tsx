@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LayoutGrid, Menu, Search, ShoppingBag, Star, User, X } from "lucide-react";
+import { LayoutGrid, Menu, ShoppingBag, Star, User, X } from "lucide-react";
+import { SearchPanel } from "./search-panel";
 import { useCartCount } from "@/lib/cart";
 import { goals } from "@/lib/products";
 import { store } from "@/lib/store-config";
@@ -68,10 +69,8 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 bg-blush px-3 md:gap-2.5 md:border-l-2 md:border-wine md:bg-mint md:px-5">
-          <span className="hidden font-display text-sm font-semibold text-wine xl:inline">{store.currency}</span>
-          <Link href="/shop" aria-label="Search products" className="press hidden h-11 w-11 items-center justify-center rounded-full border-2 border-wine bg-sun text-wine sm:flex">
-            <Search className="h-5 w-5" strokeWidth={2.4} aria-hidden />
-          </Link>
+          <span className="hidden font-display text-sm font-semibold text-wine xl:inline">{store.currencyLabel}</span>
+          <SearchPanel />
           <span className="hidden h-11 w-11 items-center justify-center text-wine sm:flex" aria-hidden title="Accounts are coming soon">
             <User className="h-6 w-6" strokeWidth={2} />
           </span>

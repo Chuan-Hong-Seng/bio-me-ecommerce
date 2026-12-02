@@ -3,8 +3,10 @@ export const store = {
   name: "BioMe",
   wordmarkSub: "wellness",
   tagline: "Better Bio. Better Me.",
-  /** Set once prices are confirmed (e.g. "MMK" or "SGD"). */
-  currency: "MMK",
+  /** ISO currency code for all prices. */
+  currency: "SGD",
+  /** Short label shown in the header. */
+  currencyLabel: "SGD $",
   /** MVP launch: manual payment and cash on delivery; gateway follows. */
   paymentMethods: ["Mobile wallet QR", "Bank transfer", "Cash on delivery"],
   trustLine: "Premium quality · USA formulation",
@@ -22,7 +24,10 @@ export const promo = {
   right: "/images/scenes/hair-health.jpg",
 };
 
+const money = new Intl.NumberFormat("en-SG", { style: "currency", currency: store.currency, currencyDisplay: "narrowSymbol" });
+
+/** e.g. 27.5 → "S$27.50". */
 export function formatPrice(value: number | null) {
   if (value === null) return "Price coming soon";
-  return `${value.toLocaleString("en-US")} ${store.currency}`;
+  return `S${money.format(value)}`;
 }
