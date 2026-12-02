@@ -12,13 +12,13 @@ import { store } from "@/lib/store-config";
 
 /** Bold pill links on the left of the nav. */
 const pills = [
-  { href: "/shop?sort=new", label: "New", className: "border-2 border-wine bg-coral text-wine", dot: true },
+  { href: "/shop?sort=new", label: "New", className: "border border-wine/15 bg-coral text-wine", dot: true },
   { href: "/shop", label: "Bestsellers", className: "text-wine", star: true },
-  { href: "/shop?goal=beauty", label: "Beauty", className: "-rotate-2 border-2 border-wine bg-sun text-wine shadow-[3px_3px_0_var(--color-wine)]" },
-  { href: "/#goals", label: "Shop by goal", className: "border-2 border-wine bg-mint text-wine", grid: true },
+  { href: "/shop?sale=1", label: "Sale", className: "border border-wine/15 bg-sun text-wine" },
+  { href: "/#goals", label: "Shop by goal", className: "border border-wine/15 bg-mint text-wine", grid: true },
 ];
 
-const textLinks = goals.filter((g) => g.id !== "beauty").map((g) => ({ href: `/shop?goal=${g.id}`, label: g.label }));
+const textLinks = goals.map((g) => ({ href: `/shop?goal=${g.id}`, label: g.label }));
 
 function Logo() {
   return (
@@ -34,7 +34,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b-2 border-wine bg-blush">
+    <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
       <div className="flex h-[64px] items-stretch md:h-[84px]">
         <button
           type="button"
@@ -46,14 +46,12 @@ export function SiteHeader() {
         </button>
         <Logo />
 
-        <nav aria-label="Main" className="no-scrollbar hidden flex-1 items-center gap-3 overflow-x-auto border-l-2 border-wine px-5 lg:flex xl:gap-4">
+        <nav aria-label="Main" className="no-scrollbar hidden flex-1 items-center gap-2.5 overflow-x-auto border-l border-wine/15 px-4 lg:flex xl:gap-3.5">
           {pills.map((p) => (
             <Link
               key={p.label}
               href={p.href}
-              className={`press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pill px-4 font-display text-[15px] font-extrabold tracking-[0.04em] ${p.className} ${
-                p.star && pathname === "/shop" ? "underline decoration-berry decoration-[3px] underline-offset-[10px]" : ""
-              }`}
+              className={`press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pill px-4 font-display text-[14px] font-medium tracking-[0.04em] ${p.className} ${ p.star && pathname === "/shop" ? "underline decoration-berry decoration-[3px] underline-offset-[10px]" : "" }`}
             >
               {p.dot && <span className="h-1.5 w-1.5 rounded-full bg-wine" />}
               {p.star && <Star className="h-4 w-4 fill-berry text-berry" aria-hidden />}
@@ -62,14 +60,14 @@ export function SiteHeader() {
             </Link>
           ))}
           {textLinks.map((l) => (
-            <Link key={l.label} href={l.href} className="shrink-0 px-2 font-display text-[15px] font-semibold tracking-[0.06em] text-wine hover:text-berry">
+            <Link key={l.label} href={l.href} className="hidden shrink-0 px-1 font-display text-[14px] font-semibold tracking-[0.04em] text-wine hover:text-berry min-[1400px]:inline-block">
               {l.label.toUpperCase()}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 bg-blush px-3 md:gap-2.5 md:border-l-2 md:border-wine md:bg-mint md:px-5">
-          <span className="hidden font-display text-sm font-semibold text-wine xl:inline">{store.currencyLabel}</span>
+        <div className="ml-auto flex shrink-0 items-center gap-2 bg-blush px-3 md:gap-2.5 md:border-l md:border-wine/15 md:bg-mint md:px-5">
+          <span className="hidden font-display text-sm font-semibold text-wine 2xl:inline">{store.currencyLabel}</span>
           <SearchPanel />
           <span className="hidden h-11 w-11 items-center justify-center text-wine sm:flex" aria-hidden title="Accounts are coming soon">
             <User className="h-6 w-6" strokeWidth={2} />
@@ -77,7 +75,7 @@ export function SiteHeader() {
           <Link
             href="/cart"
             aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
-            className="press relative flex h-11 w-11 items-center justify-center rounded-full border-2 border-wine bg-sun text-wine"
+            className="press relative flex h-11 w-11 items-center justify-center rounded-full border border-wine/15 bg-sun text-wine"
           >
             <ShoppingBag className="h-5 w-5" strokeWidth={2.4} aria-hidden />
             {count > 0 && (
@@ -105,7 +103,7 @@ export function SiteHeader() {
                   key={p.label}
                   href={p.href}
                   onClick={() => setOpen(false)}
-                  className={`inline-flex h-10 items-center gap-1.5 rounded-pill px-4 font-display text-sm font-extrabold tracking-wide ${p.className.replace("-rotate-2", "")} ${p.star ? "border-2 border-wine bg-white" : ""}`}
+                  className={`inline-flex h-10 items-center gap-1.5 rounded-pill px-4 font-display text-sm font-medium tracking-wide ${p.className.replace("", "")} ${p.star ? "border border-wine/15 bg-white" : ""}`}
                 >
                   {p.label.toUpperCase()}
                 </Link>
@@ -117,7 +115,7 @@ export function SiteHeader() {
                   key={g.id}
                   href={`/shop?goal=${g.id}`}
                   onClick={() => setOpen(false)}
-                  className="flex items-baseline justify-between border-b-2 border-wine/10 py-3.5 font-display text-lg font-bold text-wine"
+                  className="flex items-baseline justify-between border-b border-wine/10 py-3.5 font-display text-lg font-bold text-wine"
                 >
                   {g.label.toUpperCase()}
                   <span className="font-sans text-xs font-normal text-muted">{g.blurb}</span>

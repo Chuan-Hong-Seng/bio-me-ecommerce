@@ -76,8 +76,8 @@ function SectionHead({ eyebrow, title, sub, cta }: { eyebrow: string; title: str
   return (
     <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4 md:mb-8">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="font-display text-xs font-bold tracking-[0.14em] text-berry md:text-[15px]">{eyebrow}</span>
-        <h2 className="font-display text-[34px] font-black uppercase leading-[0.95] tracking-[-0.03em] text-ink md:text-[64px]">{title}</h2>
+        <span className="font-display text-xs font-bold tracking-[0.14em] text-berry md:text-[14px]">{eyebrow}</span>
+        <h2 className="font-serif text-[28px] font-medium leading-[1.05] tracking-[-0.01em] text-ink md:text-[48px]">{title}</h2>
         {sub && <p className="hidden font-display text-sm font-medium tracking-[0.04em] text-ink-soft md:block md:text-lg">{sub}</p>}
       </div>
       {cta && (
@@ -108,11 +108,11 @@ export default function Home() {
         <SectionHead eyebrow="SHOP BY GOAL" title="What does your body need?" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
           {goals.map((g) => (
-            <Link key={g.id} href={`/shop?goal=${g.id}`} className="group relative aspect-[4/5] overflow-hidden rounded-[24px] border-2 border-wine/10 bg-blush">
+            <Link key={g.id} href={`/shop?goal=${g.id}`} className="group relative aspect-[4/5] overflow-hidden rounded-[24px] border border-wine/10 bg-blush">
               <Image src={goalImage[g.id]} alt="" fill sizes="(min-width: 768px) 340px, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.05]" />
               <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(63,15,33,0)_50%,rgba(63,15,33,0.8)_100%)]" />
               <span className="absolute inset-x-3 bottom-3 flex flex-col items-start gap-1.5 md:inset-x-5 md:bottom-5">
-                <span className={`rounded-pill border-2 border-wine px-3 py-1 font-display text-xs font-extrabold tracking-[0.08em] text-wine md:px-4 md:py-1.5 md:text-sm ${goalPill[g.id]}`}>
+                <span className={`rounded-pill border border-wine/15 px-3 py-1 font-display text-xs font-medium tracking-[0.08em] text-wine md:px-4 md:py-1.5 md:text-sm ${goalPill[g.id]}`}>
                   {g.label.toUpperCase()}
                 </span>
                 <span className="font-display text-sm font-semibold text-white md:text-base">{g.blurb}</span>
@@ -128,8 +128,8 @@ export default function Home() {
             <Image src="/images/lifestyle/collagen-drink.jpg" alt="A woman enjoying a strawberry collagen drink" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
           </div>
           <div className="flex flex-col justify-center gap-5 p-6 text-white md:p-14">
-            <span className="w-fit rounded-pill bg-sun px-3.5 py-1.5 font-display text-xs font-extrabold tracking-[0.1em] text-wine">WHY BIOME</span>
-            <h2 className="font-display text-[34px] font-black uppercase leading-[0.95] tracking-[-0.03em] md:text-[56px]">
+            <span className="w-fit rounded-pill bg-sun px-3.5 py-1.5 font-display text-xs font-medium tracking-[0.1em] text-wine">WHY BIOME</span>
+            <h2 className="font-serif text-[28px] font-medium leading-[1.05] tracking-[-0.01em] md:text-[44px]">
               Clean gummies.
               <br />
               <span className="text-[#f7b6c9]">Real nutrients.</span>
@@ -151,8 +151,8 @@ export default function Home() {
             { icon: Banknote, title: "Cash on delivery", text: "Pay when your order arrives at your door.", bg: "bg-tint-gold" },
             { icon: Truck, title: "We confirm every order", text: "Our team checks your order and lets you know when it ships.", bg: "bg-tint-sky" },
           ].map((s) => (
-            <div key={s.title} className={`flex gap-4 rounded-[24px] border-2 border-wine/10 p-5 md:p-6 ${s.bg}`}>
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-wine bg-white text-wine">
+            <div key={s.title} className={`flex gap-4 rounded-[24px] border border-wine/10 p-5 md:p-6 ${s.bg}`}>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-wine/15 bg-white text-wine">
                 <s.icon className="h-5 w-5" strokeWidth={2} aria-hidden />
               </span>
               <span className="flex flex-col gap-1">

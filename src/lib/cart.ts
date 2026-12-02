@@ -78,6 +78,39 @@ export function useCartCount() {
   return Object.values(lines).reduce((a, b) => a + b, 0);
 }
 
+/* Promo code applied in the cart, kept with the cart in localStorage. */
+const PROMO_KEY = "biome-promo";
+const promoListeners = new Set<() => void>();
+
+function readPromo() {
+  try {
+    return localStorage.getItem(PROMO_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setPromoCode(code: string) {
+  try {
+    if (code) localStorage.setItem(PROMO_KEY, code);
+    else localStorage.removeItem(PROMO_KEY);
+  } catch {
+    // Storage blocked: the code lasts until the page reloads.
+  }
+  promoListeners.forEach((l) => l());
+}
+
+export function usePromoCode() {
+  return useSyncExternalStore(
+    (cb) => {
+      promoListeners.add(cb);
+      return () => promoListeners.delete(cb);
+    },
+    readPromo,
+    () => "",
+  );
+}
+
 /* A small toast bus so any component can confirm an action. */
 type Toast = { id: number; text: string; href?: string } | null;
 let toast: Toast = null;

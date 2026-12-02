@@ -15,9 +15,7 @@ export function DietaryBadges({ items, tone = "light" }: { items: string[]; tone
         return (
           <li
             key={b}
-            className={`flex items-center gap-2 rounded-pill border px-3.5 py-2 text-xs font-semibold tracking-wide ${
-              tone === "dark" ? "border-white/25 text-white" : "border-line bg-white text-wine"
-            }`}
+            className={`flex items-center gap-2 rounded-pill border px-3.5 py-2 text-xs font-semibold tracking-wide ${ tone === "dark" ? "border-white/25 text-white" : "border-line bg-white text-wine" }`}
           >
             <Icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
             {b}

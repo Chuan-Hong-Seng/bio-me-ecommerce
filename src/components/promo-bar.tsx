@@ -19,7 +19,7 @@ export function PromoBar() {
         </div>
         <Link href={promo.cta.href} className="flex flex-col items-center text-center">
           <span className="hidden text-xs font-bold tracking-[0.14em] text-berry md:block">{promo.eyebrow}</span>
-          <span className="font-display text-lg font-extrabold tracking-[-0.02em] text-wine md:text-[34px] md:leading-tight">{promo.title}</span>
+          <span className="font-serif text-lg font-medium tracking-[-0.01em] text-wine md:text-[28px] md:leading-tight">{promo.title}</span>
           <span className="text-[10px] font-semibold tracking-[0.12em] text-ink-soft md:text-xs">{promo.sub}</span>
         </Link>
         <div className="relative hidden h-full w-[220px] shrink-0 lg:block">

@@ -20,7 +20,7 @@ export function FloatingButtons() {
           className="press fixed bottom-5 left-5 z-40 flex h-16 w-16 items-center justify-center rounded-full bg-berry text-white shadow-lift hover:bg-berry-deep md:h-[72px] md:w-[72px]"
         >
           <ShoppingCart className="h-7 w-7" strokeWidth={2.2} aria-hidden />
-          <span className="absolute -right-1 -top-1 flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-sun px-1 text-sm font-bold text-wine">
+          <span className="absolute -right-1 -top-1 flex h-7 min-w-7 items-center justify-center rounded-full border border-white bg-sun px-1 text-sm font-bold text-wine">
             {count}
           </span>
         </Link>

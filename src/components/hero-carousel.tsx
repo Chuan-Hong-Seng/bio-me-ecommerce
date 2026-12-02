@@ -210,15 +210,13 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(63,15,33,0)_38%,rgba(63,15,33,0.88)_100%)]" />
                 {s.label && (
                   <span
-                    className={`absolute left-4 top-4 rounded-pill bg-sun px-3.5 py-1.5 font-display text-xs font-extrabold tracking-[0.08em] text-wine transition-opacity duration-300 md:left-5 md:top-5 md:text-sm ${
-                      isActive ? "opacity-100" : "opacity-0"
-                    }`}
+                    className={`absolute left-4 top-4 rounded-pill bg-sun px-3.5 py-1.5 font-display text-xs font-medium tracking-[0.08em] text-wine transition-opacity duration-300 md:left-5 md:top-5 md:text-sm ${ isActive ? "opacity-100" : "opacity-0" }`}
                   >
                     {s.label}
                   </span>
                 )}
                 {s.badge && (
-                  <span className="absolute right-4 top-4 flex flex-col items-center rounded-2xl bg-white/92 px-3.5 py-2.5 text-center font-display font-extrabold leading-tight text-wine shadow-card md:right-5 md:top-5 md:px-5 md:py-3.5">
+                  <span className="absolute right-4 top-4 flex flex-col items-center rounded-2xl bg-white/92 px-3.5 py-2.5 text-center font-display font-medium leading-tight text-wine shadow-card md:right-5 md:top-5 md:px-5 md:py-3.5">
                     {s.badge.map((b, j) => (
                       <span key={b} className={j === s.badge!.length - 1 && s.badge!.length > 2 ? "text-2xl md:text-3xl" : "text-xs tracking-[0.1em] md:text-sm"}>
                         {b}
@@ -228,7 +226,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 )}
                 <span className="absolute inset-x-5 bottom-6 flex flex-col items-center text-center text-white md:bottom-9">
                   <span className="font-display text-xs font-bold tracking-[0.18em] md:text-sm">{s.eyebrow}</span>
-                  <span className="mt-1 font-display text-[30px] font-extrabold leading-[1.02] tracking-[-0.02em] md:text-[46px]">{s.title}</span>
+                  <span className="mt-1 font-serif text-[26px] font-medium leading-[1.05] tracking-[-0.01em] md:text-[38px]">{s.title}</span>
                   <span className="mt-2 font-display text-xs font-bold tracking-[0.12em] text-white/90 md:text-sm">{s.sub}</span>
                 </span>
               </Link>
@@ -238,21 +236,21 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       </div>
 
       <div className="flex items-center gap-2.5">
-        <button type="button" onClick={() => go(-1)} aria-label="Previous slide" className="press flex h-12 w-12 items-center justify-center rounded-full border-2 border-line bg-white text-wine hover:border-wine">
+        <button type="button" onClick={() => go(-1)} aria-label="Previous slide" className="press flex h-12 w-12 items-center justify-center rounded-full border border-line bg-white text-wine hover:border-wine">
           <ChevronLeft className="h-5 w-5" aria-hidden />
         </button>
         <button
           type="button"
           onClick={() => setPlaying((p) => !p)}
           aria-label={playing ? "Pause slides" : "Play slides"}
-          className="press flex h-12 w-12 items-center justify-center rounded-full border-2 border-line bg-white text-wine hover:border-wine"
+          className="press flex h-12 w-12 items-center justify-center rounded-full border border-line bg-white text-wine hover:border-wine"
         >
           {playing ? <Pause className="h-4 w-4 fill-wine" aria-hidden /> : <Play className="h-4 w-4 fill-wine" aria-hidden />}
         </button>
-        <span className="flex h-12 min-w-[72px] items-center justify-center rounded-full border-2 border-line bg-white px-4 font-display font-bold tabular-nums text-wine" aria-live="polite">
+        <span className="flex h-12 min-w-[72px] items-center justify-center rounded-full border border-line bg-white px-4 font-display font-bold tabular-nums text-wine" aria-live="polite">
           {active + 1} / {n}
         </span>
-        <button type="button" onClick={() => go(1)} aria-label="Next slide" className="press flex h-12 w-12 items-center justify-center rounded-full border-2 border-line bg-white text-wine hover:border-wine">
+        <button type="button" onClick={() => go(1)} aria-label="Next slide" className="press flex h-12 w-12 items-center justify-center rounded-full border border-line bg-white text-wine hover:border-wine">
           <ChevronRight className="h-5 w-5" aria-hidden />
         </button>
       </div>

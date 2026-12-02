@@ -2,11 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { accentClass, productTag, tintClass, type Product } from "@/lib/products";
-import { formatPrice } from "@/lib/store-config";
+import { getSale } from "@/lib/promotions";
 import { QuickAdd } from "./add-to-cart";
+import { PriceTag } from "./price-tag";
 
-/** Tinted product tile: outline tag top-left, collection badge top-right. */
+/** Tinted product tile: outline tag top-left, sale or collection badge top-right. */
 export function ProductCard({ product: p, priority, className = "" }: { product: Product; priority?: boolean; className?: string }) {
+  const sale = getSale(p.slug);
   return (
     <article className={`group flex flex-col overflow-hidden bg-white ${className}`}>
       <div className={`relative aspect-[4/5] overflow-hidden ${tintClass[p.accent]}`}>
@@ -20,13 +22,15 @@ export function ProductCard({ product: p, priority, className = "" }: { product:
             className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           />
         </Link>
-        <span className="absolute left-2.5 top-2.5 max-w-[60%] truncate rounded-lg border-2 border-wine/80 bg-white px-2 py-1 font-display text-[10px] font-bold tracking-[0.06em] text-wine sm:left-4 sm:top-4 sm:px-3 sm:py-1.5 sm:text-xs">
+        <span className="absolute left-2.5 top-2.5 max-w-[60%] truncate rounded-pill border border-wine/15 bg-white/90 px-2.5 py-1 font-display text-[10px] font-medium tracking-[0.12em] text-wine backdrop-blur sm:left-4 sm:top-4 sm:px-3 sm:py-1.5 sm:text-xs">
           {productTag[p.slug].toUpperCase()}
         </span>
         <span
-          className={`absolute right-2.5 top-2.5 rounded-lg px-2 py-1 font-display text-[10px] font-extrabold tracking-[0.06em] text-white sm:right-4 sm:top-4 sm:px-3 sm:py-1.5 sm:text-xs ${accentClass[p.accent]}`}
+          className={`absolute right-2.5 top-2.5 rounded-lg px-2 py-1 font-display text-[10px] font-medium tracking-[0.1em] sm:right-4 sm:top-4 sm:px-3 sm:py-1.5 sm:text-xs ${
+            sale ? "border border-wine/15 bg-sun text-wine" : `text-white ${accentClass[p.accent]}`
+          }`}
         >
-          NO. {p.collectionNo}
+          {sale ? `SAVE ${sale.percentOff}%` : `NO. ${p.collectionNo}`}
         </span>
         <span className="absolute bottom-2.5 right-2.5 sm:bottom-4 sm:right-4">
           <QuickAdd slug={p.slug} name={p.name} />
@@ -40,12 +44,14 @@ export function ProductCard({ product: p, priority, className = "" }: { product:
           <ArrowRight className="h-5 w-5" />
         </Link>
       </div>
-      <div className="flex flex-1 flex-col gap-1 border-t-2 border-wine/10 px-3 pb-4 pt-3 sm:px-5 sm:pb-5 sm:pt-4">
-        <span className="font-display text-[11px] font-bold tracking-[0.1em] text-muted sm:text-[13px]">BIOME · {p.format.toUpperCase()}</span>
-        <Link href={`/products/${p.slug}`} className="font-display text-[15px] font-bold leading-snug text-ink hover:text-berry sm:text-xl">
+      <div className="flex flex-1 flex-col gap-1 border-t border-wine/10 px-3 pb-4 pt-3 sm:px-5 sm:pb-5 sm:pt-4">
+        <span className="font-display text-[10px] font-medium tracking-[0.18em] text-muted sm:text-xs">BIOME · {p.format.toUpperCase()}</span>
+        <Link href={`/products/${p.slug}`} className="font-serif text-base font-medium leading-snug text-ink hover:text-berry sm:text-lg">
           {p.name}
         </Link>
-        <span className="mt-auto pt-1.5 font-display text-sm font-bold text-berry sm:text-lg">{formatPrice(p.price)}</span>
+        <span className="mt-auto pt-1.5">
+          <PriceTag product={p} />
+        </span>
       </div>
     </article>
   );

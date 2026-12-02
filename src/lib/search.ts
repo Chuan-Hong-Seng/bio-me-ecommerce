@@ -3,6 +3,7 @@
  * from the catalogue, so new products and flavours show up without code changes.
  */
 import { goalLabel, goals, productTag, products, type Goal, type Product } from "./products";
+import { getSale, pricing } from "./promotions";
 
 export type SortKey = "featured" | "name-asc" | "name-desc" | "price-asc" | "price-desc";
 
@@ -12,10 +13,12 @@ export type ShopFilters = {
   format: string[];
   flavour: string[];
   diet: string[];
+  /** Only products on sale. */
+  sale: boolean;
   sort: SortKey;
 };
 
-export const emptyFilters: ShopFilters = { q: "", goal: [], format: [], flavour: [], diet: [], sort: "featured" };
+export const emptyFilters: ShopFilters = { q: "", goal: [], format: [], flavour: [], diet: [], sale: false, sort: "featured" };
 
 export const sortOptions: { id: SortKey; label: string }[] = [
   { id: "featured", label: "Featured" },
@@ -44,20 +47,23 @@ export function matchesQuery(p: Product, q: string) {
   return words.every((w) => text.includes(w));
 }
 
-type FacetKey = "goal" | "format" | "flavour" | "diet";
+type FacetKey = "goal" | "format" | "flavour" | "diet" | "offer";
+
+export const ON_SALE = "On sale";
 
 const valuesOf: Record<FacetKey, (p: Product) => string[]> = {
   goal: (p) => [p.goal],
   format: (p) => [p.format],
   flavour: (p) => [p.flavour],
   diet: (p) => p.dietary,
+  offer: (p) => (getSale(p.slug) ? [ON_SALE] : []),
 };
 
 function passes(p: Product, f: ShopFilters, skip?: FacetKey) {
   if (!matchesQuery(p, f.q)) return false;
   return (Object.keys(valuesOf) as FacetKey[]).every((k) => {
     if (k === skip) return true;
-    const chosen = f[k] as string[];
+    const chosen = k === "offer" ? (f.sale ? [ON_SALE] : []) : (f[k] as string[]);
     if (!chosen.length) return true;
     const have = valuesOf[k](p);
     // Dietary needs are "must have all"; the rest are "any of".
@@ -69,9 +75,11 @@ export function applyFilters(list: Product[], f: ShopFilters) {
   const out = list.filter((p) => passes(p, f));
   const byPrice = (dir: 1 | -1) => (a: Product, b: Product) => {
     // Products without a price go last.
-    if (a.price === null) return b.price === null ? 0 : 1;
-    if (b.price === null) return -1;
-    return (a.price - b.price) * dir;
+    const pa = pricing(a).current;
+    const pb = pricing(b).current;
+    if (pa === null) return pb === null ? 0 : 1;
+    if (pb === null) return -1;
+    return (pa - pb) * dir;
   };
   switch (f.sort) {
     case "name-asc":
@@ -96,6 +104,7 @@ export function facets(list: Product[], f: ShopFilters): FacetGroup[] {
     { key: "format", label: "Format" },
     { key: "flavour", label: "Flavour" },
     { key: "diet", label: "Dietary" },
+    { key: "offer", label: "Offers" },
   ];
   return groups
     .map((g) => {
@@ -108,7 +117,7 @@ export function facets(list: Product[], f: ShopFilters): FacetGroup[] {
         options: sorted.map((v) => ({ value: v, label: g.label_ ? g.label_(v) : v, count: pool.filter((p) => valuesOf[g.key](p).includes(v)).length })),
       };
     })
-    .filter((g) => g.options.length > 1 || g.key === "goal");
+    .filter((g) => g.options.length > 1 || g.key === "goal" || g.key === "offer");
 }
 
 const list = (v: string | string[] | undefined) =>
@@ -127,6 +136,7 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     format: list(sp.format),
     flavour: list(sp.flavour),
     diet: list(sp.diet),
+    sale: sp.sale === "1",
     sort,
   };
 }
@@ -135,9 +145,22 @@ export function filtersToQuery(f: ShopFilters) {
   const qs = new URLSearchParams();
   if (f.q.trim()) qs.set("q", f.q.trim());
   for (const k of ["goal", "format", "flavour", "diet"] as const) if (f[k].length) qs.set(k, f[k].join(","));
+  if (f.sale) qs.set("sale", "1");
   if (f.sort !== "featured") qs.set("sort", f.sort);
   const s = qs.toString();
   return s ? `?${s}` : "";
 }
 
-export const activeCount = (f: ShopFilters) => f.goal.length + f.format.length + f.flavour.length + f.diet.length;
+export const activeCount = (f: ShopFilters) => f.goal.length + f.format.length + f.flavour.length + f.diet.length + (f.sale ? 1 : 0);
+
+/** Values currently selected in a filter group. */
+export const selectedValues = (f: ShopFilters, k: FacetKey): string[] => (k === "offer" ? (f.sale ? [ON_SALE] : []) : (f[k] as string[]));
+
+/** Turns one filter value on or off. */
+export function toggleValue(f: ShopFilters, k: FacetKey, v: string): ShopFilters {
+  if (k === "offer") return { ...f, sale: !f.sale };
+  const cur = f[k] as string[];
+  return { ...f, [k]: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] };
+}
+
+export type { FacetKey };

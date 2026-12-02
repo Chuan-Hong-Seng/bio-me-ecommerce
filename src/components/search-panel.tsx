@@ -43,7 +43,7 @@ export function SearchPanel() {
         onClick={() => setOpen(true)}
         aria-label="Search products"
         aria-expanded={open}
-        className="press flex h-11 w-11 items-center justify-center rounded-full border-2 border-wine bg-sun text-wine"
+        className="press flex h-11 w-11 items-center justify-center rounded-full border border-wine/15 bg-sun text-wine"
       >
         <Search className="h-5 w-5" strokeWidth={2.4} aria-hidden />
       </button>
@@ -51,14 +51,14 @@ export function SearchPanel() {
       {open && (
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Search">
           <button type="button" aria-label="Close search" onClick={close} className="absolute inset-0 bg-wine-deep/40" />
-          <div className="animate-pop-in relative mx-auto mt-3 w-[calc(100%-24px)] max-w-[720px] overflow-hidden rounded-[28px] border-2 border-wine bg-white shadow-lift md:mt-24">
+          <div className="animate-pop-in relative mx-auto mt-3 w-[calc(100%-24px)] max-w-[720px] overflow-hidden rounded-[28px] border border-wine/15 bg-white shadow-lift md:mt-24">
             <form
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
                 submit(q);
               }}
-              className="flex items-center gap-3 border-b-2 border-line-soft px-4 md:px-6"
+              className="flex items-center gap-3 border-b border-line-soft px-4 md:px-6"
             >
               <Search className="h-5 w-5 shrink-0 text-wine" aria-hidden />
               <input
@@ -79,17 +79,17 @@ export function SearchPanel() {
               {!q.trim() ? (
                 <div className="flex flex-col gap-5">
                   <div className="flex flex-col gap-2.5">
-                    <span className="font-display text-xs font-extrabold tracking-[0.12em] text-berry">POPULAR SEARCHES</span>
+                    <span className="font-display text-xs font-medium tracking-[0.12em] text-berry">POPULAR SEARCHES</span>
                     <div className="flex flex-wrap gap-2">
                       {popular.map((t) => (
-                        <button key={t} type="button" onClick={() => submit(t)} className="press h-9 rounded-pill border-2 border-line px-4 text-sm font-semibold text-ink hover:border-wine">
+                        <button key={t} type="button" onClick={() => submit(t)} className="press h-9 rounded-pill border border-line px-4 text-sm font-semibold text-ink hover:border-wine">
                           {t}
                         </button>
                       ))}
                     </div>
                   </div>
                   <div className="flex flex-col gap-2.5">
-                    <span className="font-display text-xs font-extrabold tracking-[0.12em] text-berry">SHOP BY GOAL</span>
+                    <span className="font-display text-xs font-medium tracking-[0.12em] text-berry">SHOP BY GOAL</span>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       {goals.map((g) => (
                         <Link

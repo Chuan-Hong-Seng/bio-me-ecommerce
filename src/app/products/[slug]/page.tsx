@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowRight, BadgeCheck, Clock } from "lucide-react";
+import { AlertTriangle, ArrowRight, BadgeCheck, Clock, Tag } from "lucide-react";
 import { AddToCartPanel } from "@/components/add-to-cart";
 import { DietaryBadges } from "@/components/dietary-badges";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductRow } from "@/components/product-row";
 import { getProduct, goalLabel, products, tintClass } from "@/lib/products";
-import { formatPrice, store } from "@/lib/store-config";
+import { PriceTag } from "@/components/price-tag";
+import { formatDay, getSale } from "@/lib/promotions";
+import { store } from "@/lib/store-config";
 
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
@@ -23,27 +25,28 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
   const p = getProduct((await props.params).slug);
   if (!p) notFound();
 
+  const sale = getSale(p.slug);
   const related = products.filter((x) => x.slug !== p.slug && x.goal === p.goal).concat(products.filter((x) => x.goal !== p.goal));
 
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-3 pb-24 pt-5 md:px-6 md:pt-8">
-      <section className="grid gap-6 rounded-[32px] border-2 border-line bg-white p-3 md:p-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10 lg:p-10">
+      <section className="grid gap-6 rounded-[32px] border border-line bg-white p-3 md:p-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10 lg:p-10">
         <ProductGallery images={p.images.gallery} name={p.name} tint={tintClass[p.accent]} />
 
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-2.5">
-            <span className="inline-flex h-11 items-center rounded-pill bg-berry px-5 font-display text-sm font-extrabold tracking-[0.06em] text-white md:h-12 md:text-base">
+            <span className="inline-flex h-11 items-center rounded-pill bg-berry px-5 font-display text-sm font-medium tracking-[0.06em] text-white md:h-12 md:text-base">
               NO. {p.collectionNo}
             </span>
             <Link
               href={`/shop?goal=${p.goal}`}
-              className="press inline-flex h-11 items-center gap-1.5 rounded-pill border-2 border-berry/40 bg-white px-5 font-display text-sm font-extrabold tracking-[0.06em] text-berry hover:border-berry md:h-12 md:text-base"
+              className="press inline-flex h-11 items-center gap-1.5 rounded-pill border border-berry/40 bg-white px-5 font-display text-sm font-medium tracking-[0.06em] text-berry hover:border-berry md:h-12 md:text-base"
             >
               SHOP {goalLabel(p.goal).toUpperCase()} <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
 
-          <div className="flex flex-col gap-5 rounded-[28px] border-2 border-line p-5 md:p-7">
+          <div className="flex flex-col gap-5 rounded-[28px] border border-line p-5 md:p-7">
             <span className="h-1 w-14 rounded-pill bg-rose" aria-hidden />
             <div className="flex flex-col gap-2">
               <nav aria-label="Breadcrumb" className="flex flex-wrap gap-1.5 text-xs text-muted">
@@ -55,13 +58,19 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                   Shop
                 </Link>
               </nav>
-              <h1 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.02em] text-ink md:text-[38px]">
+              <h1 className="font-serif text-[24px] font-medium leading-[1.1] tracking-[-0.01em] text-ink md:text-[32px]">
                 [BioMe] {p.name} {p.format === "Powder" ? "300g" : ""}
               </h1>
               <p className="text-ink-soft">{p.tagline}</p>
             </div>
-            <div className="flex flex-col gap-1">
-              <p className="font-display text-[28px] font-extrabold text-berry md:text-[34px]">{formatPrice(p.price)}</p>
+            <div className="flex flex-col gap-1.5">
+              <PriceTag product={p} size="page" />
+              {sale && (
+                <p className="inline-flex w-fit items-center gap-2 rounded-pill border border-wine/15 bg-sun px-3 py-1 font-display text-xs font-medium tracking-[0.06em] text-wine">
+                  <Tag className="h-3.5 w-3.5" aria-hidden />
+                  {(sale.label ?? "Sale").toUpperCase()} · SAVE {sale.percentOff}%{sale.endsOn && ` · ENDS ${formatDay(sale.endsOn).toUpperCase()}`}
+                </p>
+              )}
               <p className="text-sm text-muted">
                 {p.size} · {p.flavour} flavour · Pay by {store.paymentMethods.join(", ").toLowerCase()}
               </p>
@@ -81,7 +90,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             ))}
           </ul>
 
-          <div className="flex flex-col divide-y-2 divide-line-soft rounded-2xl border-2 border-line">
+          <div className="flex flex-col divide-y divide-line-soft rounded-2xl border border-line">
             {p.howToUse && (
               <p className="flex gap-3 p-4 text-sm">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-berry" aria-hidden />
@@ -112,7 +121,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
       </section>
 
       <section className="flex flex-col gap-6">
-        <h2 className="font-display text-[34px] font-black uppercase leading-none tracking-[-0.03em] text-ink md:text-[52px]">You may also like</h2>
+        <h2 className="font-serif text-[28px] font-medium leading-none tracking-[-0.01em] text-ink md:text-[40px]">You may also like</h2>
         <ProductRow products={related} />
       </section>
     </main>

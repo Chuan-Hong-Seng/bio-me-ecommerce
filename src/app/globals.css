@@ -23,7 +23,7 @@
   --color-faint: #a8949a;
   --color-line: #efdde3;
   --color-line-soft: #f5e9ed;
-  --color-paper: #fffbfa;
+  --color-paper: #fcf8f5;
 
   /* Product accents (match each label) */
   --color-amber: #d9622b; /* vitamin C */
@@ -33,10 +33,10 @@
   --color-teal: #1c8c8c;
 
   /* Playful accents for nav pills and badges */
-  --color-sun: #ffd84d; /* "Sale" style pill */
-  --color-coral: #f2865e; /* "New" pill */
-  --color-mint: #8fd6c9; /* "Shop by goal" pill, header side block */
-  --color-mint-deep: #2f8f82;
+  --color-sun: #efe2cb; /* champagne: sale and highlight pills */
+  --color-coral: #f3ddd6; /* soft peach: "New" pill */
+  --color-mint: #e2ebe4; /* soft sage: "Shop by goal" pill, header side block */
+  --color-mint-deep: #5e7f6e;
   --color-whatsapp: #25a35a;
 
   /* Product card tints (match each label) */
@@ -52,15 +52,31 @@
   --color-danger: #b42318;
 
   /* Type */
+  /* Soft wellness: Poppins throughout, in light-to-medium weights. */
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+  --font-display: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  /* Headings use Poppins too (the user preferred it over a serif). */
+  --font-serif: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+
+  /* Text scale, slightly smaller than Tailwind's default for a calmer look. */
+  --text-xs: 0.6875rem; /* 11px */
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.8125rem; /* 13px */
+  --text-sm--line-height: 1.5;
+  --text-base: 0.9375rem; /* 15px */
+  --text-base--line-height: 1.6;
+  --text-lg: 1.0625rem; /* 17px */
+  --text-lg--line-height: 1.55;
+  --text-xl: 1.1875rem; /* 19px */
+  --text-xl--line-height: 1.45;
+  --text-2xl: 1.375rem; /* 22px */
+  --text-2xl--line-height: 1.3;
 
   /* Shape */
   --radius-card: 24px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgba(92, 23, 48, 0.04), 0 10px 30px rgba(92, 23, 48, 0.07);
-  --shadow-lift: 0 18px 40px rgba(92, 23, 48, 0.16);
+  --shadow-card: 0 1px 2px rgba(92, 23, 48, 0.03), 0 8px 24px rgba(92, 23, 48, 0.05);
+  --shadow-lift: 0 16px 40px rgba(92, 23, 48, 0.12);
 }
 
 @keyframes pop-in {
@@ -110,6 +126,7 @@ html {
 }
 
 body {
+  font-size: 0.9375rem; /* 15px base */
   background: var(--color-paper);
   color: var(--color-ink);
 }

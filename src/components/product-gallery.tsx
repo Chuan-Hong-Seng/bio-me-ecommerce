@@ -21,7 +21,7 @@ export function ProductGallery({ images, name, tint }: { images: string[]; name:
               aria-selected={i === active}
               aria-label={`Image ${i + 1} of ${images.length}`}
               onClick={() => setActive(i)}
-              className={`relative aspect-[5/6] w-[76px] shrink-0 overflow-hidden rounded-xl border-2 bg-white md:w-full ${i === active ? "border-berry" : "border-line hover:border-rose"}`}
+              className={`relative aspect-[5/6] w-[76px] shrink-0 overflow-hidden rounded-xl border bg-white md:w-full ${i === active ? "border-berry" : "border-line hover:border-rose"}`}
             >
               <Image src={img} alt="" fill sizes="100px" className="object-cover" />
             </button>
