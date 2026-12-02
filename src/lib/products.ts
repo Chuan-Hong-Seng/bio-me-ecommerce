@@ -208,4 +208,32 @@ export const products: Product[] = [
 
 export const getProduct = (slug: string) => products.find((p) => p.slug === slug);
 
+/** Short outline tag shown on product cards. */
+export const productTag: Record<string, string> = {
+  "marine-collagen-powder": "Beauty powder",
+  "magnesium-glycinate-gummies": "Calm gummies",
+  "vitamin-c-zinc-elderberry-gummies": "Immunity",
+  "hair-health-gummies": "Hair, skin & nails",
+  "digestive-enzyme-gummies": "Gut health",
+  "melatonin-gummies": "Sleep",
+};
+
+/** Card background per product accent (theme tokens). */
+export const tintClass: Record<Product["accent"], string> = {
+  rose: "bg-tint-rose",
+  berry: "bg-tint-berry",
+  amber: "bg-tint-peach",
+  gold: "bg-tint-gold",
+  navy: "bg-tint-sky",
+};
+
+/** Solid badge colour per product accent. */
+export const accentClass: Record<Product["accent"], string> = {
+  rose: "bg-rose",
+  berry: "bg-berry",
+  amber: "bg-amber",
+  gold: "bg-gold-deep",
+  navy: "bg-navy",
+};
+
 export const goalLabel = (g: Goal) => goals.find((x) => x.id === g)?.label ?? g;

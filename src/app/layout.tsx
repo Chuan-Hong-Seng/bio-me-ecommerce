@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Poppins } from "next/font/google";
+import { Outfit, Playfair_Display, Poppins } from "next/font/google";
+import { FloatingButtons } from "@/components/floating-buttons";
+import { PromoBar } from "@/components/promo-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Toast } from "@/components/toast";
@@ -11,10 +13,16 @@ const poppins = Poppins({
   weight: ["300", "400", "500", "600", "700"],
 });
 
+const outfit = Outfit({
+  variable: "--font-outfit",
+  subsets: ["latin"],
+});
+
 const playfair = Playfair_Display({
   variable: "--font-playfair",
   subsets: ["latin"],
-  style: ["normal", "italic"],
+  style: ["italic"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -24,11 +32,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${poppins.variable} ${playfair.variable} h-full antialiased`}>
+    <html lang="en" className={`${poppins.variable} ${outfit.variable} ${playfair.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
+        <PromoBar />
         <SiteHeader />
         {children}
         <SiteFooter />
+        <FloatingButtons />
         <Toast />
       </body>
     </html>

@@ -32,6 +32,20 @@
   --color-navy: #1e3a6b; /* melatonin */
   --color-teal: #1c8c8c;
 
+  /* Playful accents for nav pills and badges */
+  --color-sun: #ffd84d; /* "Sale" style pill */
+  --color-coral: #f2865e; /* "New" pill */
+  --color-mint: #8fd6c9; /* "Shop by goal" pill, header side block */
+  --color-mint-deep: #2f8f82;
+  --color-whatsapp: #25a35a;
+
+  /* Product card tints (match each label) */
+  --color-tint-rose: #fbe3e9;
+  --color-tint-berry: #f8dfe6;
+  --color-tint-peach: #fde6d8;
+  --color-tint-gold: #fbf0d3;
+  --color-tint-sky: #e2edf7;
+
   /* States */
   --color-success: #1f7a4d;
   --color-success-soft: #e6f4ec;
@@ -39,7 +53,8 @@
 
   /* Type */
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-playfair), ui-serif, Georgia, serif;
+  --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
 
   /* Shape */
   --radius-card: 24px;
@@ -78,6 +93,15 @@
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 

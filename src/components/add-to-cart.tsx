@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Minus, Plus, ShoppingBag } from "lucide-react";
+import { Plus, ShoppingBag } from "lucide-react";
 import { cartActions, showToast, useCartLines } from "@/lib/cart";
 
 /** Small round "+" used on product cards. */
@@ -15,59 +15,67 @@ export function QuickAdd({ slug, name }: { slug: string; name: string }) {
         showToast(`${name} added`, "/cart");
       }}
       aria-label={`Add ${name} to cart`}
-      className={`press flex h-11 items-center justify-center gap-1.5 rounded-full text-sm font-semibold shadow-card ${
-        inCart ? "bg-berry px-4 text-white" : "w-11 bg-white text-berry hover:bg-blush"
+      className={`press flex h-10 items-center justify-center gap-1 rounded-full border-2 border-wine text-sm font-bold sm:h-11 ${
+        inCart ? "bg-berry px-3.5 text-white" : "w-10 bg-white text-wine hover:bg-sun sm:w-11"
       }`}
     >
-      <Plus className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />
+      <Plus className="h-[18px] w-[18px]" strokeWidth={2.6} aria-hidden />
       {inCart > 0 && <span>{inCart}</span>}
     </button>
   );
 }
 
-/** Quantity picker plus "Add to cart" on the product page. */
+const packs = [
+  { qty: 1, label: "Buy 1", note: "Try it" },
+  { qty: 2, label: "Buy 2", note: "Stock up" },
+  { qty: 3, label: "Buy 3", note: "Share with family" },
+];
+
+/** Pack options as radio cards, then "Add to cart" (product page). */
 export function AddToCartPanel({ slug, name }: { slug: string; name: string }) {
   const [qty, setQty] = useState(1);
   const inCart = useCartLines()[slug] ?? 0;
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex gap-3">
-        <span className="flex h-[52px] items-center rounded-pill border border-line bg-white px-1.5">
-          <button
-            type="button"
-            onClick={() => setQty((q) => Math.max(1, q - 1))}
-            aria-label="Decrease quantity"
-            className="press flex h-10 w-10 items-center justify-center rounded-full text-wine hover:bg-blush"
-          >
-            <Minus className="h-4 w-4" aria-hidden />
-          </button>
-          <span className="w-8 text-center font-semibold tabular-nums" aria-live="polite">
-            {qty}
-          </span>
-          <button
-            type="button"
-            onClick={() => setQty((q) => Math.min(20, q + 1))}
-            aria-label="Increase quantity"
-            className="press flex h-10 w-10 items-center justify-center rounded-full text-wine hover:bg-blush"
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-          </button>
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            cartActions.add(slug, qty);
-            showToast(`${qty} × ${name} added`, "/cart");
-            setQty(1);
-          }}
-          className="press flex h-[52px] flex-1 items-center justify-center gap-2 rounded-pill bg-berry font-semibold text-white shadow-[0_10px_24px_rgba(163,33,74,0.28)] hover:bg-berry-deep"
-        >
-          <ShoppingBag className="h-[18px] w-[18px]" aria-hidden />
-          Add to cart
-        </button>
-      </div>
-      {inCart > 0 && <p className="text-sm text-muted">{inCart} already in your cart</p>}
+    <div className="flex flex-col gap-3">
+      <fieldset className="flex flex-col gap-2.5">
+        <legend className="mb-2 font-display text-sm font-extrabold tracking-[0.1em] text-berry">CHOOSE YOUR PACK:</legend>
+        {packs.map((p) => {
+          const on = qty === p.qty;
+          return (
+            <label
+              key={p.qty}
+              className={`flex cursor-pointer items-center gap-4 rounded-2xl border-2 px-4 py-4 transition-colors md:px-5 ${
+                on ? "border-berry bg-blush-soft" : "border-line bg-white hover:border-rose"
+              }`}
+            >
+              <input type="radio" name="pack" value={p.qty} checked={on} onChange={() => setQty(p.qty)} className="peer sr-only" />
+              <span
+                aria-hidden
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-berry/40 ${on ? "border-berry" : "border-rose/60"}`}
+              >
+                {on && <span className="h-3 w-3 rounded-full bg-berry" />}
+              </span>
+              <span className="flex-1 font-display text-[15px] font-extrabold tracking-[0.03em] text-ink md:text-base">
+                ({p.label.toUpperCase()}) {name.toUpperCase()}
+              </span>
+              <span className="hidden text-xs font-semibold text-muted sm:block">{p.note}</span>
+            </label>
+          );
+        })}
+      </fieldset>
+      <button
+        type="button"
+        onClick={() => {
+          cartActions.add(slug, qty);
+          showToast(`${qty} × ${name} added`, "/cart");
+        }}
+        className="press mt-1 flex h-14 items-center justify-center gap-2.5 rounded-pill border-2 border-wine bg-berry font-display text-base font-extrabold tracking-[0.08em] text-white shadow-[4px_4px_0_var(--color-wine)] hover:bg-berry-deep"
+      >
+        <ShoppingBag className="h-5 w-5" aria-hidden />
+        ADD TO CART
+      </button>
+      {inCart > 0 && <p className="text-center text-sm text-muted">{inCart} already in your cart</p>}
     </div>
   );
 }

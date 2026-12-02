@@ -19,7 +19,7 @@ export function CartView() {
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-20 pt-8 sm:px-6 md:pt-12">
-      <h1 className="font-display text-4xl font-bold text-wine">
+      <h1 className="font-display text-[34px] font-black uppercase tracking-[-0.03em] text-ink md:text-[56px]">
         Your cart {count > 0 && <span className="font-sans text-lg font-normal text-muted">({count} {count === 1 ? "item" : "items"})</span>}
       </h1>
 

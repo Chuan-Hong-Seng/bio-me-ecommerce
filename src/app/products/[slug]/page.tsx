@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, BadgeCheck, Clock } from "lucide-react";
+import { AlertTriangle, ArrowRight, BadgeCheck, Clock } from "lucide-react";
 import { AddToCartPanel } from "@/components/add-to-cart";
 import { DietaryBadges } from "@/components/dietary-badges";
-import { ProductCard } from "@/components/product-card";
 import { ProductGallery } from "@/components/product-gallery";
-import { getProduct, goalLabel, products } from "@/lib/products";
-import { formatPrice } from "@/lib/store-config";
+import { ProductRow } from "@/components/product-row";
+import { getProduct, goalLabel, products, tintClass } from "@/lib/products";
+import { formatPrice, store } from "@/lib/store-config";
 
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
@@ -23,71 +23,84 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
   const p = getProduct((await props.params).slug);
   if (!p) notFound();
 
-  const related = products.filter((x) => x.slug !== p.slug && x.goal === p.goal).concat(products.filter((x) => x.goal !== p.goal)).slice(0, 3);
+  const related = products.filter((x) => x.slug !== p.slug && x.goal === p.goal).concat(products.filter((x) => x.goal !== p.goal));
 
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-16 px-4 pb-20 pt-6 sm:px-6 md:pt-10">
-      <nav aria-label="Breadcrumb" className="-mb-10 flex flex-wrap gap-2 text-sm text-muted">
-        <Link href="/" className="hover:text-berry">
-          Home
-        </Link>
-        <span>/</span>
-        <Link href={`/shop?goal=${p.goal}`} className="hover:text-berry">
-          {goalLabel(p.goal)}
-        </Link>
-        <span>/</span>
-        <span className="text-ink">{p.name}</span>
-      </nav>
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-3 pb-24 pt-5 md:px-6 md:pt-8">
+      <section className="grid gap-6 rounded-[32px] border-2 border-line bg-white p-3 md:p-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10 lg:p-10">
+        <ProductGallery images={p.images.gallery} name={p.name} tint={tintClass[p.accent]} />
 
-      <section className="grid gap-8 md:grid-cols-[1.05fr_1fr] md:gap-12">
-        <ProductGallery images={p.images.gallery} name={p.name} />
-
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2.5">
-            <span className="text-xs font-semibold tracking-[0.16em] text-rose">
-              BIOME DAILY COLLECTION · {p.collectionNo}
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap gap-2.5">
+            <span className="inline-flex h-11 items-center rounded-pill bg-berry px-5 font-display text-sm font-extrabold tracking-[0.06em] text-white md:h-12 md:text-base">
+              NO. {p.collectionNo}
             </span>
-            <h1 className="font-display text-4xl font-bold leading-tight text-wine md:text-[46px]">{p.name}</h1>
-            <p className="text-lg text-ink-soft">{p.tagline}</p>
-            <p className="text-2xl font-semibold text-ink">{formatPrice(p.price)}</p>
-            <p className="text-sm text-muted">
-              {p.size} · {p.flavour} flavour
-            </p>
+            <Link
+              href={`/shop?goal=${p.goal}`}
+              className="press inline-flex h-11 items-center gap-1.5 rounded-pill border-2 border-berry/40 bg-white px-5 font-display text-sm font-extrabold tracking-[0.06em] text-berry hover:border-berry md:h-12 md:text-base"
+            >
+              SHOP {goalLabel(p.goal).toUpperCase()} <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
           </div>
 
-          <AddToCartPanel slug={p.slug} name={p.name} />
+          <div className="flex flex-col gap-5 rounded-[28px] border-2 border-line p-5 md:p-7">
+            <span className="h-1 w-14 rounded-pill bg-rose" aria-hidden />
+            <div className="flex flex-col gap-2">
+              <nav aria-label="Breadcrumb" className="flex flex-wrap gap-1.5 text-xs text-muted">
+                <Link href="/" className="hover:text-berry">
+                  Home
+                </Link>
+                <span>/</span>
+                <Link href="/shop" className="hover:text-berry">
+                  Shop
+                </Link>
+              </nav>
+              <h1 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.02em] text-ink md:text-[38px]">
+                [BioMe] {p.name} {p.format === "Powder" ? "300g" : ""}
+              </h1>
+              <p className="text-ink-soft">{p.tagline}</p>
+            </div>
+            <div className="flex flex-col gap-1">
+              <p className="font-display text-[28px] font-extrabold text-berry md:text-[34px]">{formatPrice(p.price)}</p>
+              <p className="text-sm text-muted">
+                {p.size} · {p.flavour} flavour · Pay by {store.paymentMethods.join(", ").toLowerCase()}
+              </p>
+            </div>
 
-          {p.dietary.length > 0 && <DietaryBadges items={p.dietary} />}
+            <AddToCartPanel slug={p.slug} name={p.name} />
+
+            {p.dietary.length > 0 && <DietaryBadges items={p.dietary} />}
+          </div>
 
           <ul className="grid grid-cols-2 gap-2.5 sm:gap-3">
             {p.highlights.map((h) => (
-              <li key={h.title} className="flex flex-col gap-1 rounded-2xl bg-blush-soft p-4">
-                <span className="font-semibold text-wine">{h.title}</span>
-                <span className="text-sm leading-relaxed text-muted">{h.text}</span>
+              <li key={h.title} className={`flex flex-col gap-1 rounded-2xl p-4 ${tintClass[p.accent]}`}>
+                <span className="font-display font-bold text-wine">{h.title}</span>
+                <span className="text-sm leading-relaxed text-ink-soft">{h.text}</span>
               </li>
             ))}
           </ul>
 
-          <div className="flex flex-col divide-y divide-line-soft rounded-2xl border border-line bg-white">
+          <div className="flex flex-col divide-y-2 divide-line-soft rounded-2xl border-2 border-line">
             {p.howToUse && (
               <p className="flex gap-3 p-4 text-sm">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-berry" aria-hidden />
                 <span>
-                  <b className="font-semibold text-wine">How to use.</b> {p.howToUse}
+                  <b className="font-display font-bold text-wine">How to use.</b> {p.howToUse}
                 </span>
               </p>
             )}
             <p className="flex gap-3 p-4 text-sm">
               <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-berry" aria-hidden />
               <span>
-                <b className="font-semibold text-wine">Quality.</b> {p.certifications.join(" · ")}
+                <b className="font-display font-bold text-wine">Quality.</b> {p.certifications.join(" · ")}
               </span>
             </p>
             {p.contains && (
               <p className="flex gap-3 p-4 text-sm">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
                 <span>
-                  <b className="font-semibold text-wine">Allergens.</b> Contains {p.contains.toLowerCase()}.
+                  <b className="font-display font-bold text-wine">Allergens.</b> Contains {p.contains.toLowerCase()}.
                 </span>
               </p>
             )}
@@ -99,12 +112,8 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
       </section>
 
       <section className="flex flex-col gap-6">
-        <h2 className="font-display text-3xl font-bold text-wine">You may also like</h2>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-3">
-          {related.map((r) => (
-            <ProductCard key={r.slug} product={r} />
-          ))}
-        </div>
+        <h2 className="font-display text-[34px] font-black uppercase leading-none tracking-[-0.03em] text-ink md:text-[52px]">You may also like</h2>
+        <ProductRow products={related} />
       </section>
     </main>
   );
