@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { accentClass, productTag, tintClass, type Product } from "@/lib/products";
 import { getSale } from "@/lib/promotions";
 import { QuickAdd } from "./add-to-cart";
 import { PriceTag } from "./price-tag";
+import { WishlistButton } from "./wishlist-button";
 
 /** Tinted product tile: outline tag top-left, sale or collection badge top-right. */
 export function ProductCard({ product: p, priority, className = "" }: { product: Product; priority?: boolean; className?: string }) {
@@ -35,14 +35,9 @@ export function ProductCard({ product: p, priority, className = "" }: { product:
         <span className="absolute bottom-2.5 right-2.5 sm:bottom-4 sm:right-4">
           <QuickAdd slug={p.slug} name={p.name} />
         </span>
-        <Link
-          href={`/products/${p.slug}`}
-          tabIndex={-1}
-          aria-hidden
-          className="absolute bottom-4 left-4 hidden h-11 w-11 items-center justify-center rounded-full bg-wine text-white opacity-0 transition-opacity group-hover:opacity-100 md:flex"
-        >
-          <ArrowRight className="h-5 w-5" />
-        </Link>
+        <span className="absolute bottom-2.5 left-2.5 sm:bottom-4 sm:left-4">
+          <WishlistButton slug={p.slug} name={p.name} />
+        </span>
       </div>
       <div className="flex flex-1 flex-col gap-1 border-t border-wine/10 px-3 pb-4 pt-3 sm:px-5 sm:pb-5 sm:pt-4">
         <span className="font-display text-[10px] font-medium tracking-[0.18em] text-muted sm:text-xs">BIOME · {p.format.toUpperCase()}</span>

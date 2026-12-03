@@ -14,14 +14,21 @@ export const store = {
   whatsapp: "",
 };
 
-/** Promo strip at the very top of every page. */
+/** Brand strip at the very top of every page. */
 export const promo = {
-  eyebrow: "BIOME DAILY COLLECTION",
   title: "Better Bio. Better Me.",
-  sub: "ZERO SUGAR · VEGAN · GELATIN FREE GUMMIES",
   cta: { label: "Shop the range", href: "/shop" },
-  left: "/images/scenes/vitamin-c.jpg",
-  right: "/images/scenes/hair-health.jpg",
+  marquee: ["Better Bio. Better Me.", "Zero sugar", "Vegan gummies", "Gelatin free", "Gluten free", "USA formulation", "Premium quality"],
+};
+
+/** Brand story used on the home page. */
+export const brand = {
+  definitions: [
+    { word: "bio", kind: "noun, short for biology", meaning: "The vitamins, minerals, enzymes and collagen your body runs on." },
+    { word: "me", kind: "pronoun", meaning: "You, every day. Hair, sleep, energy and digestion: the small things that add up." },
+  ],
+  statement: "BioMe is where the two meet. Simple, clean supplements made to fit real routines, for every body.",
+  facts: ["Zero sugar gummies", "Vegan and gelatin free", "Gluten free", "USA formulation"],
 };
 
 const money = new Intl.NumberFormat("en-SG", { style: "currency", currency: store.currency, currencyDisplay: "narrowSymbol" });

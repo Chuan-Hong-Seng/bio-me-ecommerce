@@ -21,7 +21,7 @@ function PromoBox({ subtotal }: { subtotal: number | null }) {
 
   if (applied && check) {
     return (
-      <div className={`flex flex-col gap-1.5 rounded-2xl border p-3 ${check.ok ? "border-success/30 bg-success-soft" : "border-danger/30 bg-[#fdecea]"}`}>
+      <div className={`flex flex-col gap-1.5 rounded-2xl border p-3 ${check.ok ? "border-success/30 bg-success-soft" : "border-danger/30 bg-danger-soft"}`}>
         <span className="flex items-center gap-2">
           <Tag className={`h-4 w-4 ${check.ok ? "text-success" : "text-danger"}`} aria-hidden />
           <b className="font-display tracking-[0.04em] text-ink">{applied}</b>

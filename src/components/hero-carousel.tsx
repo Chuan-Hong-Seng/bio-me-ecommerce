@@ -207,7 +207,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 className="relative block h-full overflow-hidden rounded-[28px] bg-wine shadow-lift"
               >
                 <Image src={s.img} alt="" fill priority={Math.abs(off) <= 1} sizes="(min-width: 768px) 560px, 78vw" className="pointer-events-none object-cover" draggable={false} />
-                <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(63,15,33,0)_38%,rgba(63,15,33,0.88)_100%)]" />
+                <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_38%,color-mix(in_oklab,var(--color-wine-deep)_88%,transparent)_100%)]" />
                 {s.label && (
                   <span
                     className={`absolute left-4 top-4 rounded-pill bg-sun px-3.5 py-1.5 font-display text-xs font-medium tracking-[0.08em] text-wine transition-opacity duration-300 md:left-5 md:top-5 md:text-sm ${ isActive ? "opacity-100" : "opacity-0" }`}

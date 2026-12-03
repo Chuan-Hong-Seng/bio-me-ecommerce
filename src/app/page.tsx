@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Banknote, QrCode, Truck } from "lucide-react";
+import { BrandEyebrow, BrandMark } from "@/components/brand-mark";
 import { DietaryBadges } from "@/components/dietary-badges";
 import { HeroCarousel, type HeroSlide } from "@/components/hero-carousel";
 import { ProductRow } from "@/components/product-row";
 import { goals, products } from "@/lib/products";
+import { brand } from "@/lib/store-config";
 
 const slides: HeroSlide[] = [
   {
@@ -76,7 +78,7 @@ function SectionHead({ eyebrow, title, sub, cta }: { eyebrow: string; title: str
   return (
     <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4 md:mb-8">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="font-display text-xs font-bold tracking-[0.14em] text-berry md:text-[14px]">{eyebrow}</span>
+        <BrandEyebrow>{eyebrow}</BrandEyebrow>
         <h2 className="font-serif text-[28px] font-medium leading-[1.05] tracking-[-0.01em] text-ink md:text-[48px]">{title}</h2>
         {sub && <p className="hidden font-display text-sm font-medium tracking-[0.04em] text-ink-soft md:block md:text-lg">{sub}</p>}
       </div>
@@ -89,10 +91,56 @@ function SectionHead({ eyebrow, title, sub, cta }: { eyebrow: string; title: str
   );
 }
 
+/** Brand story: what the name means, told plainly. */
+function BrandStory() {
+  return (
+    <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
+      <div className="grid gap-10 border-y border-line py-12 md:py-20 lg:grid-cols-[1fr_1fr] lg:gap-20">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-blush lg:aspect-auto lg:min-h-[560px]">
+          <Image src="/images/banners/range.jpg" alt="The six BioMe daily essentials" fill sizes="(min-width: 1024px) 680px, 100vw" className="object-cover" />
+        </div>
+
+        <div className="flex flex-col justify-center">
+          <p className="text-sm text-muted">Why we are called BioMe</p>
+          <h2 className="mt-3 font-serif text-[34px] font-medium leading-[1.05] tracking-[-0.03em] text-ink md:text-[56px]">
+            Better Bio. <span className="text-berry">Better Me.</span>
+          </h2>
+
+          <dl className="mt-10 flex flex-col gap-8">
+            {brand.definitions.map((d) => (
+              <div key={d.word} className="grid grid-cols-[88px_1fr] gap-x-5 md:grid-cols-[120px_1fr]">
+                <dt className="font-serif text-[30px] font-medium leading-none tracking-[-0.02em] text-ink md:text-[40px]">{d.word}</dt>
+                <dd className="flex flex-col gap-1.5 pt-1">
+                  <span className="text-xs italic text-faint">{d.kind}</span>
+                  <span className="text-[15px] leading-relaxed text-ink-soft md:text-base">{d.meaning}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <p className="mt-10 max-w-[520px] text-[15px] leading-relaxed text-ink md:text-lg">{brand.statement}</p>
+
+          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-6 text-sm text-muted">
+            {brand.facts.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+
+          <Link href="/shop" className="mt-8 w-fit text-sm font-medium text-ink underline decoration-line decoration-2 underline-offset-[6px] transition-colors hover:text-berry hover:decoration-berry">
+            Shop the collection
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   return (
     <main className="flex flex-col gap-16 pb-24 md:gap-24">
       <HeroCarousel slides={slides} />
+
+      <BrandStory />
 
       <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
         <SectionHead
@@ -110,7 +158,7 @@ export default function Home() {
           {goals.map((g) => (
             <Link key={g.id} href={`/shop?goal=${g.id}`} className="group relative aspect-[4/5] overflow-hidden rounded-[24px] border border-wine/10 bg-blush">
               <Image src={goalImage[g.id]} alt="" fill sizes="(min-width: 768px) 340px, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.05]" />
-              <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(63,15,33,0)_50%,rgba(63,15,33,0.8)_100%)]" />
+              <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_50%,color-mix(in_oklab,var(--color-wine-deep)_80%,transparent)_100%)]" />
               <span className="absolute inset-x-3 bottom-3 flex flex-col items-start gap-1.5 md:inset-x-5 md:bottom-5">
                 <span className={`rounded-pill border border-wine/15 px-3 py-1 font-display text-xs font-medium tracking-[0.08em] text-wine md:px-4 md:py-1.5 md:text-sm ${goalPill[g.id]}`}>
                   {g.label.toUpperCase()}
@@ -123,16 +171,17 @@ export default function Home() {
       </section>
 
       <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
-        <div className="grid overflow-hidden rounded-[32px] bg-wine md:grid-cols-2">
+        <div className="relative grid overflow-hidden rounded-[32px] bg-wine md:grid-cols-2">
+          <BrandMark className="pointer-events-none absolute -bottom-10 -right-8 hidden w-[340px] text-white/[0.05] md:block" />
           <div className="relative aspect-square md:aspect-auto md:min-h-[520px]">
             <Image src="/images/lifestyle/collagen-drink.jpg" alt="A woman enjoying a strawberry collagen drink" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
           </div>
           <div className="flex flex-col justify-center gap-5 p-6 text-white md:p-14">
-            <span className="w-fit rounded-pill bg-sun px-3.5 py-1.5 font-display text-xs font-medium tracking-[0.1em] text-wine">WHY BIOME</span>
+            <BrandEyebrow className="text-highlight">WHY BIOME</BrandEyebrow>
             <h2 className="font-serif text-[28px] font-medium leading-[1.05] tracking-[-0.01em] md:text-[44px]">
               Clean gummies.
               <br />
-              <span className="text-[#f7b6c9]">Real nutrients.</span>
+              <span className="text-highlight">Real nutrients.</span>
             </h2>
             <p className="max-w-[460px] leading-relaxed text-white/80">
               Our gummies are made without sugar, gelatin or gluten, and are suitable for vegans. Every product is premium quality and made to a USA formulation.

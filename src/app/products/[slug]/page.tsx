@@ -8,6 +8,7 @@ import { ProductGallery } from "@/components/product-gallery";
 import { ProductRow } from "@/components/product-row";
 import { getProduct, goalLabel, products, tintClass } from "@/lib/products";
 import { PriceTag } from "@/components/price-tag";
+import { WishlistButton } from "@/components/wishlist-button";
 import { formatDay, getSale } from "@/lib/promotions";
 import { store } from "@/lib/store-config";
 
@@ -77,6 +78,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             </div>
 
             <AddToCartPanel slug={p.slug} name={p.name} />
+            <WishlistButton slug={p.slug} name={p.name} variant="full" />
 
             {p.dietary.length > 0 && <DietaryBadges items={p.dietary} />}
           </div>

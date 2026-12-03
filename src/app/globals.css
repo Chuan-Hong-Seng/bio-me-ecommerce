@@ -1,22 +1,130 @@
 @import "tailwindcss";
 
 /*
- * BioMe theme. Every colour, font, radius and shadow used by the store comes
- * from here, so the look can change in one place (MVP scope: "one theme config").
- * Colours are taken from the BioMe product artwork.
+ * Colours are plain theme variables (not inline) so a colour theme can be
+ * switched with <html data-theme="...">. Semantic names are kept from the
+ * first design: "berry" = primary action, "wine" = dark text and bands,
+ * "blush" = tinted sections, "sun/coral/mint" = soft pills.
+ *
+ * Themes (unisex options for review):
+ *   a        Sage & Stone   (default)
+ *   b        Charcoal & Sand
+ *   c        Deep Teal
+ *   original The first pink/berry design, kept for comparison
  */
-@theme inline {
-  /* Brand */
-  --color-berry: #a3214a; /* logo card, primary buttons */
-  --color-berry-deep: #841838; /* hover */
-  --color-wine: #5c1730; /* headings, dark bands */
+@theme {
+  /* Theme A · Sage & Stone (default) */
+  --color-berry: #3f5a4a;
+  --color-berry-deep: #2f4538;
+  --color-wine: #2a2a28;
+  --color-wine-deep: #1c1c1a;
+  --color-rose: #6f8c79;
+  --color-highlight: #c9d8c5;
+  --color-blush: #ecefe6;
+  --color-blush-soft: #f5f6f0;
+  --color-petal: #f0f1ea;
+
+  --color-ink: #23221f;
+  --color-ink-soft: #45443f;
+  --color-muted: #6e6c64;
+  --color-faint: #a3a196;
+  --color-line: #e3e1d7;
+  --color-line-soft: #edebe3;
+  --color-paper: #faf8f3;
+
+  --color-sun: #e8dfca;
+  --color-coral: #ece4d6;
+  --color-mint: #dfe7de;
+  --color-mint-deep: #5e7f6e;
+
+  --color-tint-rose: #f2ece5;
+  --color-tint-berry: #efeae4;
+  --color-tint-peach: #f5ece0;
+  --color-tint-gold: #f3eedc;
+  --color-tint-sky: #e7ecec;
+
+  /* Product accents (match each label) */
+  --color-amber: #d9622b;
+  --color-gold: #b8860b;
+  --color-gold-deep: #6b4a1a;
+  --color-navy: #1e3a6b;
+  --color-teal: #1c8c8c;
+
+  /* States */
+  --color-whatsapp: #25a35a;
+  --color-success: #1f7a4d;
+  --color-success-soft: #e6f4ec;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+}
+
+[data-theme="b"] {
+  /* Theme B · Charcoal & Sand */
+  --color-berry: #a65a3e;
+  --color-berry-deep: #8a4730;
+  --color-wine: #2b2826;
+  --color-wine-deep: #1d1b1a;
+  --color-rose: #b9785a;
+  --color-highlight: #e8c3a8;
+  --color-blush: #f1e8dd;
+  --color-blush-soft: #f8f3ec;
+  --color-petal: #f4ece2;
+  --color-ink: #262321;
+  --color-ink-soft: #4a4540;
+  --color-muted: #75695f;
+  --color-faint: #a99d91;
+  --color-line: #e7ddd0;
+  --color-line-soft: #efe8de;
+  --color-paper: #fbf8f3;
+  --color-sun: #ebdcc4;
+  --color-coral: #eedacb;
+  --color-mint: #e6e2d6;
+  --color-tint-rose: #f4ebe3;
+  --color-tint-berry: #f1e9e1;
+  --color-tint-peach: #f6eadc;
+  --color-tint-gold: #f4eddb;
+  --color-tint-sky: #ebeae6;
+}
+
+[data-theme="c"] {
+  /* Theme C · Deep Teal */
+  --color-berry: #1f5f63;
+  --color-berry-deep: #164a4d;
+  --color-wine: #22302f;
+  --color-wine-deep: #162120;
+  --color-rose: #4d8c8f;
+  --color-highlight: #a9d4d2;
+  --color-blush: #e6efee;
+  --color-blush-soft: #f3f7f6;
+  --color-petal: #eaf1f0;
+  --color-ink: #1f2626;
+  --color-ink-soft: #3f4848;
+  --color-muted: #66706f;
+  --color-faint: #9ba5a4;
+  --color-line: #dce6e4;
+  --color-line-soft: #e9efee;
+  --color-paper: #f9faf8;
+  --color-sun: #e7e2d2;
+  --color-coral: #e3ebe8;
+  --color-mint: #dcebe8;
+  --color-tint-rose: #eef2f1;
+  --color-tint-berry: #ebf0ef;
+  --color-tint-peach: #f3eee6;
+  --color-tint-gold: #f2efe0;
+  --color-tint-sky: #e4eef1;
+}
+
+[data-theme="original"] {
+  /* The first pink/berry design, for comparison */
+  --color-berry: #a3214a;
+  --color-berry-deep: #841838;
+  --color-wine: #5c1730;
   --color-wine-deep: #3f0f21;
   --color-rose: #c9446b;
-  --color-blush: #f7e4ea; /* tinted sections */
+  --color-highlight: #f7b6c9;
+  --color-blush: #f7e4ea;
   --color-blush-soft: #fcf3f5;
   --color-petal: #fbeaef;
-
-  /* Neutrals */
   --color-ink: #2b1a20;
   --color-ink-soft: #4d3a40;
   --color-muted: #7a6168;
@@ -24,34 +132,18 @@
   --color-line: #efdde3;
   --color-line-soft: #f5e9ed;
   --color-paper: #fcf8f5;
-
-  /* Product accents (match each label) */
-  --color-amber: #d9622b; /* vitamin C */
-  --color-gold: #b8860b; /* digestive enzyme */
-  --color-gold-deep: #6b4a1a;
-  --color-navy: #1e3a6b; /* melatonin */
-  --color-teal: #1c8c8c;
-
-  /* Playful accents for nav pills and badges */
-  --color-sun: #efe2cb; /* champagne: sale and highlight pills */
-  --color-coral: #f3ddd6; /* soft peach: "New" pill */
-  --color-mint: #e2ebe4; /* soft sage: "Shop by goal" pill, header side block */
-  --color-mint-deep: #5e7f6e;
-  --color-whatsapp: #25a35a;
-
-  /* Product card tints (match each label) */
+  --color-sun: #efe2cb;
+  --color-coral: #f3ddd6;
+  --color-mint: #e2ebe4;
   --color-tint-rose: #fbe3e9;
   --color-tint-berry: #f8dfe6;
   --color-tint-peach: #fde6d8;
   --color-tint-gold: #fbf0d3;
   --color-tint-sky: #e2edf7;
+}
 
-  /* States */
-  --color-success: #1f7a4d;
-  --color-success-soft: #e6f4ec;
-  --color-danger: #b42318;
-
-  /* Type */
+/* Fonts, type scale and shape (inline: they point at next/font variables). */
+@theme inline {
   /* Soft wellness: Poppins throughout, in light-to-medium weights. */
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
@@ -72,11 +164,10 @@
   --text-2xl: 1.375rem; /* 22px */
   --text-2xl--line-height: 1.3;
 
-  /* Shape */
   --radius-card: 24px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgba(92, 23, 48, 0.03), 0 8px 24px rgba(92, 23, 48, 0.05);
-  --shadow-lift: 0 16px 40px rgba(92, 23, 48, 0.12);
+  --shadow-card: 0 1px 2px color-mix(in oklab, var(--color-wine) 4%, transparent), 0 8px 24px color-mix(in oklab, var(--color-wine) 6%, transparent);
+  --shadow-lift: 0 16px 40px color-mix(in oklab, var(--color-wine) 14%, transparent);
 }
 
 @keyframes pop-in {
@@ -109,6 +200,15 @@
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-33.333%);
   }
 }
 

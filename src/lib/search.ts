@@ -5,7 +5,7 @@
 import { goalLabel, goals, productTag, products, type Goal, type Product } from "./products";
 import { getSale, pricing } from "./promotions";
 
-export type SortKey = "featured" | "name-asc" | "name-desc" | "price-asc" | "price-desc";
+export type SortKey = "featured" | "new" | "name-asc" | "name-desc" | "price-asc" | "price-desc";
 
 export type ShopFilters = {
   q: string;
@@ -22,6 +22,8 @@ export const emptyFilters: ShopFilters = { q: "", goal: [], format: [], flavour:
 
 export const sortOptions: { id: SortKey; label: string }[] = [
   { id: "featured", label: "Featured" },
+  // Newest = highest collection number first, until real launch dates are added.
+  { id: "new", label: "Newest" },
   { id: "name-asc", label: "Name: A to Z" },
   { id: "name-desc", label: "Name: Z to A" },
   { id: "price-asc", label: "Price: low to high" },
@@ -82,6 +84,8 @@ export function applyFilters(list: Product[], f: ShopFilters) {
     return (pa - pb) * dir;
   };
   switch (f.sort) {
+    case "new":
+      return out.sort((a, b) => Number(b.collectionNo) - Number(a.collectionNo));
     case "name-asc":
       return out.sort((a, b) => a.name.localeCompare(b.name));
     case "name-desc":

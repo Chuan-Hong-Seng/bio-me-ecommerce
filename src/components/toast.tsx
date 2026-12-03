@@ -8,7 +8,7 @@ export function Toast() {
   const t = useToast();
   if (!t) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
       <div
         key={t.id}
         role="status"
@@ -20,7 +20,7 @@ export function Toast() {
         {t.text}
         {t.href && (
           <Link href={t.href} className="rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-wine">
-            View cart
+            {t.href === "/cart" ? "View cart" : "View wishlist"}
           </Link>
         )}
       </div>
