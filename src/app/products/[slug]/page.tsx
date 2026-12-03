@@ -36,14 +36,14 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
 
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-2.5">
-            <span className="inline-flex h-11 items-center rounded-pill bg-berry px-5 font-display text-sm font-medium tracking-[0.06em] text-white md:h-12 md:text-base">
+            <span className="inline-flex h-9 items-center rounded-pill bg-berry px-4 font-display text-xs font-medium tracking-[0.08em] text-white">
               NO. {p.collectionNo}
             </span>
             <Link
               href={`/shop?goal=${p.goal}`}
-              className="press inline-flex h-11 items-center gap-1.5 rounded-pill border border-berry/40 bg-white px-5 font-display text-sm font-medium tracking-[0.06em] text-berry hover:border-berry md:h-12 md:text-base"
+              className="press inline-flex h-9 items-center gap-1.5 rounded-pill border border-berry/40 bg-white px-4 font-display text-xs font-medium tracking-[0.08em] text-berry hover:border-berry"
             >
-              SHOP {goalLabel(p.goal).toUpperCase()} <ArrowRight className="h-4 w-4" aria-hidden />
+              SHOP {goalLabel(p.goal).toUpperCase()} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>
 
@@ -59,20 +59,20 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                   Shop
                 </Link>
               </nav>
-              <h1 className="font-serif text-[24px] font-medium leading-[1.1] tracking-[-0.01em] text-ink md:text-[32px]">
+              <h1 className="font-serif text-[22px] font-medium leading-[1.2] tracking-[-0.01em] text-ink md:text-[26px]">
                 [BioMe] {p.name} {p.format === "Powder" ? "300g" : ""}
               </h1>
-              <p className="text-ink-soft">{p.tagline}</p>
+              <p className="text-sm text-ink-soft md:text-[15px]">{p.tagline}</p>
             </div>
             <div className="flex flex-col gap-1.5">
               <PriceTag product={p} size="page" />
               {sale && (
-                <p className="inline-flex w-fit items-center gap-2 rounded-pill border border-wine/15 bg-sun px-3 py-1 font-display text-xs font-medium tracking-[0.06em] text-wine">
+                <p className="inline-flex w-fit items-center gap-2 rounded-pill border border-wine/15 bg-sun px-2.5 py-1 font-display text-[10.5px] font-medium tracking-[0.08em] text-wine">
                   <Tag className="h-3.5 w-3.5" aria-hidden />
                   {(sale.label ?? "Sale").toUpperCase()} · SAVE {sale.percentOff}%{sale.endsOn && ` · ENDS ${formatDay(sale.endsOn).toUpperCase()}`}
                 </p>
               )}
-              <p className="text-sm text-muted">
+              <p className="text-[13px] leading-relaxed text-muted">
                 {p.size} · {p.flavour} flavour · Pay by {store.paymentMethods.join(", ").toLowerCase()}
               </p>
             </div>
@@ -86,8 +86,8 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
           <ul className="grid grid-cols-2 gap-2.5 sm:gap-3">
             {p.highlights.map((h) => (
               <li key={h.title} className={`flex flex-col gap-1 rounded-2xl p-4 ${tintClass[p.accent]}`}>
-                <span className="font-display font-bold text-wine">{h.title}</span>
-                <span className="text-sm leading-relaxed text-ink-soft">{h.text}</span>
+                <span className="font-display text-sm font-semibold text-wine">{h.title}</span>
+                <span className="text-[13px] leading-relaxed text-ink-soft">{h.text}</span>
               </li>
             ))}
           </ul>
@@ -123,7 +123,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
       </section>
 
       <section className="flex flex-col gap-6">
-        <h2 className="font-serif text-[28px] font-medium leading-none tracking-[-0.01em] text-ink md:text-[40px]">You may also like</h2>
+        <h2 className="font-serif text-[24px] font-medium leading-none tracking-[-0.01em] text-ink md:text-[32px]">You may also like</h2>
         <ProductRow products={related} />
       </section>
     </main>
