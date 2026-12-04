@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:migrate": "npx auth@latest migrate --config src/lib/auth.ts --yes && node --env-file=.env.local scripts/migrate.mjs"
+    "db:migrate": "npx auth@latest migrate --config src/lib/auth.ts --yes && node --env-file=.env.local scripts/migrate.mjs",
+    "db:seed-demo": "node --env-file=.env.local scripts/seed-demo.mjs",
+    "db:remove-demo": "node --env-file=.env.local scripts/seed-demo.mjs --remove"
   },
   "dependencies": {
     "@vercel/functions": "^3.12.1",
@@ -16,7 +18,8 @@
     "next": "16.4.6",
     "pg": "^8.23.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

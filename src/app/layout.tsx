@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Poppins } from "next/font/google";
 import { FloatingButtons } from "@/components/floating-buttons";
 import { PromoBar } from "@/components/promo-bar";
 import { SiteFooter } from "@/components/site-footer";
+import { SiteChrome } from "@/components/site-chrome";
 import { SiteHeader } from "@/components/site-header";
-import { ThemePreview, themeBootScript } from "@/components/theme-preview";
 import { Toast } from "@/components/toast";
 import "./globals.css";
 
@@ -22,20 +23,21 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // The boot script sets data-theme before paint, so React must not flag the attribute.
-    <html lang="en" className={`${poppins.variable} h-full antialiased`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
-      </head>
+    <html lang="en" className={`${poppins.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <PromoBar />
-        <SiteHeader />
+        <SiteChrome>
+          <PromoBar />
+          <SiteHeader />
+        </SiteChrome>
         {children}
-        <SiteFooter />
-        <FloatingButtons />
+        <SiteChrome>
+          <SiteFooter />
+          {/* Reads the URL, so it needs its own Suspense boundary on dynamic routes. */}
+          <Suspense fallback={null}>
+            <FloatingButtons />
+          </Suspense>
+        </SiteChrome>
         <Toast />
-        {/* Design review only: remove once a colour theme is chosen. */}
-        <ThemePreview />
       </body>
     </html>
   );

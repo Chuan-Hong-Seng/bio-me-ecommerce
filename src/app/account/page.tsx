@@ -1,25 +1,44 @@
+import Image from "next/image";
+import Link from "next/link";
 import { Suspense } from "react";
+import { MobileSignOut } from "@/components/account/account-nav";
 import { ProfileForm } from "@/components/account/profile-form";
 import { AccountSkeleton, RequireSession } from "@/components/account/require-session";
 
-export const metadata = { title: "My details" };
+export const metadata = { title: "Personal information" };
 
 export default function AccountPage() {
   return (
-    <Suspense fallback={<AccountSkeleton />}>
-      <RequireSession next="/account">
-        {({ user }) => (
-          <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-1">
-              <h1 className="font-serif text-[30px] font-medium tracking-[-0.02em] text-ink md:text-[40px]">Hello, {user.name.split(" ")[0]}</h1>
-              <p className="text-ink-soft">Keep your details up to date for faster checkout.</p>
-            </div>
-            <ProfileForm
-              profile={{ name: user.name, email: user.email, phone: user.phone ?? "", address: user.address ?? "", postalCode: user.postalCode ?? "" }}
-            />
-          </div>
-        )}
-      </RequireSession>
-    </Suspense>
+    <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
+      <div>
+        <Suspense fallback={<AccountSkeleton />}>
+          <RequireSession next="/account">
+            {({ user }) => (
+              <ProfileForm
+                profile={{
+                  name: user.name,
+                  email: user.email,
+                  image: user.image,
+                  phone: user.phone ?? "",
+                  address: user.address ?? "",
+                  postalCode: user.postalCode ?? "",
+                }}
+              />
+            )}
+          </RequireSession>
+        </Suspense>
+        <MobileSignOut />
+      </div>
+
+      <aside className="relative hidden aspect-[4/5] overflow-hidden bg-blush lg:sticky lg:top-32 lg:block lg:self-start">
+        <Image src="/images/lifestyle/hair-model.jpg" alt="" fill sizes="45vw" className="object-cover object-[60%_center]" />
+        <Link
+          href="/shop?goal=beauty"
+          className="absolute bottom-10 left-1/2 -translate-x-1/2 border border-white/90 px-8 py-3 text-[13px] tracking-[0.14em] text-white backdrop-blur-[2px] transition-colors hover:bg-white hover:text-ink"
+        >
+          SHOP BEAUTY
+        </Link>
+      </aside>
+    </div>
   );
 }

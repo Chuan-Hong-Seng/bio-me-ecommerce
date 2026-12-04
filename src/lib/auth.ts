@@ -1,7 +1,11 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { admin } from "better-auth/plugins/admin";
 import { headers } from "next/headers";
 import { getPool } from "./db";
+
+/** Google sign-in is on once both keys are set (see README). */
+export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 /*
  * Customer accounts (Better Auth). Users, sessions and accounts live in our
@@ -12,6 +16,19 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+  },
+  socialProviders: googleEnabled
+    ? {
+        google: {
+          clientId: process.env.GOOGLE_CLIENT_ID as string,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+          prompt: "select_account",
+        },
+      }
+    : {},
+  account: {
+    // A Google login with the same (Google-verified) email joins the existing account.
+    accountLinking: { enabled: true, trustedProviders: ["google"] },
   },
   user: {
     // Delivery details kept on the customer's profile.
@@ -25,7 +42,8 @@ export const auth = betterAuth({
     // Signed cookie cache: most session reads skip the database.
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
-  plugins: [nextCookies()], // keep last
+  // Adds user.role ("user" by default, "admin" for store staff) and admin APIs.
+  plugins: [admin(), nextCookies()], // nextCookies keeps last
 });
 
 export type Session = typeof auth.$Infer.Session;
@@ -34,3 +52,6 @@ export type Session = typeof auth.$Infer.Session;
 export async function getSession() {
   return auth.api.getSession({ headers: await headers() });
 }
+
+/** True when this session belongs to store staff. */
+export const isAdmin = (session: Session | null) => session?.user.role === "admin";

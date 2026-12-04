@@ -23,8 +23,38 @@ npm run db:migrate         # create or update the tables
 
 Set `BETTER_AUTH_URL` in `.env.local` to the local address you use (for example `http://localhost:3002`).
 
-## Colour themes
+## Admin portal
 
-Three unisex themes are available for review (A Sage & Stone, B Charcoal & Sand, C Deep Teal, plus the original pink).
-Switch with the picker at the bottom of every page, or open any page with `?theme=a|b|c|original`.
-Remove `<ThemePreview />` from `src/app/layout.tsx` once a theme is chosen.
+Staff sign in at `/admin/sign-in` (separate from customer sign-in). Only users with `role = 'admin'` get in.
+
+- **Dashboard**: headline numbers, revenue per day (30 days), orders by status, revenue by product, recent orders. Charts use Recharts.
+
+Demo data (dummy staff logins, customers and orders, all `@biome.demo`):
+
+```bash
+npm run db:seed-demo     # create or reset demo data
+npm run db:remove-demo   # delete all demo data
+```
+
+Demo admin logins: `owner@biome.demo` and `manager@biome.demo`, password `BioMe-admin-2026`.
+Replace these with real staff accounts before launch: create the account, then set `role = 'admin'` on it.
+
+## Google sign-in
+
+"Continue with Google" shows on the sign-in and sign-up pages once both keys are set.
+
+1. Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID (type: Web application).
+2. Authorised redirect URIs:
+   - `http://localhost:3002/api/auth/callback/google`
+   - `https://<your-domain>/api/auth/callback/google` (for example the Vercel production URL)
+3. Add the keys (never commit them):
+   ```bash
+   vercel env add GOOGLE_CLIENT_ID      # production, preview, development
+   vercel env add GOOGLE_CLIENT_SECRET
+   vercel env pull .env.local --yes
+   ```
+4. Rebuild. A Google login with the same email as an existing account signs in to that account.
+
+## Colour theme
+
+Sage & Stone (soft green, warm off-white and charcoal). Colours live in `@theme` in `src/app/globals.css`.

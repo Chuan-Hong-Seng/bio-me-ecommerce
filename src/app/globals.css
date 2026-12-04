@@ -1,19 +1,11 @@
 @import "tailwindcss";
 
 /*
- * Colours are plain theme variables (not inline) so a colour theme can be
- * switched with <html data-theme="...">. Semantic names are kept from the
- * first design: "berry" = primary action, "wine" = dark text and bands,
- * "blush" = tinted sections, "sun/coral/mint" = soft pills.
- *
- * Themes (unisex options for review):
- *   a        Sage & Stone   (default)
- *   b        Charcoal & Sand
- *   c        Deep Teal
- *   original The first pink/berry design, kept for comparison
+ * Colour theme: Sage & Stone. Semantic names are kept from the first design:
+ * "berry" = primary action, "wine" = dark text and bands, "blush" = tinted
+ * sections, "sun/coral/mint" = soft pills.
  */
 @theme {
-  /* Theme A · Sage & Stone (default) */
   --color-berry: #3f5a4a;
   --color-berry-deep: #2f4538;
   --color-wine: #2a2a28;
@@ -56,90 +48,6 @@
   --color-success-soft: #e6f4ec;
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
-}
-
-[data-theme="b"] {
-  /* Theme B · Charcoal & Sand */
-  --color-berry: #a65a3e;
-  --color-berry-deep: #8a4730;
-  --color-wine: #2b2826;
-  --color-wine-deep: #1d1b1a;
-  --color-rose: #b9785a;
-  --color-highlight: #e8c3a8;
-  --color-blush: #f1e8dd;
-  --color-blush-soft: #f8f3ec;
-  --color-petal: #f4ece2;
-  --color-ink: #262321;
-  --color-ink-soft: #4a4540;
-  --color-muted: #75695f;
-  --color-faint: #a99d91;
-  --color-line: #e7ddd0;
-  --color-line-soft: #efe8de;
-  --color-paper: #fbf8f3;
-  --color-sun: #ebdcc4;
-  --color-coral: #eedacb;
-  --color-mint: #e6e2d6;
-  --color-tint-rose: #f4ebe3;
-  --color-tint-berry: #f1e9e1;
-  --color-tint-peach: #f6eadc;
-  --color-tint-gold: #f4eddb;
-  --color-tint-sky: #ebeae6;
-}
-
-[data-theme="c"] {
-  /* Theme C · Deep Teal */
-  --color-berry: #1f5f63;
-  --color-berry-deep: #164a4d;
-  --color-wine: #22302f;
-  --color-wine-deep: #162120;
-  --color-rose: #4d8c8f;
-  --color-highlight: #a9d4d2;
-  --color-blush: #e6efee;
-  --color-blush-soft: #f3f7f6;
-  --color-petal: #eaf1f0;
-  --color-ink: #1f2626;
-  --color-ink-soft: #3f4848;
-  --color-muted: #66706f;
-  --color-faint: #9ba5a4;
-  --color-line: #dce6e4;
-  --color-line-soft: #e9efee;
-  --color-paper: #f9faf8;
-  --color-sun: #e7e2d2;
-  --color-coral: #e3ebe8;
-  --color-mint: #dcebe8;
-  --color-tint-rose: #eef2f1;
-  --color-tint-berry: #ebf0ef;
-  --color-tint-peach: #f3eee6;
-  --color-tint-gold: #f2efe0;
-  --color-tint-sky: #e4eef1;
-}
-
-[data-theme="original"] {
-  /* The first pink/berry design, for comparison */
-  --color-berry: #a3214a;
-  --color-berry-deep: #841838;
-  --color-wine: #5c1730;
-  --color-wine-deep: #3f0f21;
-  --color-rose: #c9446b;
-  --color-highlight: #f7b6c9;
-  --color-blush: #f7e4ea;
-  --color-blush-soft: #fcf3f5;
-  --color-petal: #fbeaef;
-  --color-ink: #2b1a20;
-  --color-ink-soft: #4d3a40;
-  --color-muted: #7a6168;
-  --color-faint: #a8949a;
-  --color-line: #efdde3;
-  --color-line-soft: #f5e9ed;
-  --color-paper: #fcf8f5;
-  --color-sun: #efe2cb;
-  --color-coral: #f3ddd6;
-  --color-mint: #e2ebe4;
-  --color-tint-rose: #fbe3e9;
-  --color-tint-berry: #f8dfe6;
-  --color-tint-peach: #fde6d8;
-  --color-tint-gold: #fbf0d3;
-  --color-tint-sky: #e2edf7;
 }
 
 /* Fonts, type scale and shape (inline: they point at next/font variables). */
@@ -247,4 +155,9 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Admin pages have their own layout: hide the store header, footer and floating buttons. */
+body:has([data-admin]) [data-store-chrome] {
+  display: none;
 }

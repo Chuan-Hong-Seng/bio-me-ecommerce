@@ -11,8 +11,8 @@ export async function RequireSession({ next, children }: { next: string; childre
 export function AccountSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-busy="true">
-      <div className="h-10 w-56 animate-pulse rounded-xl bg-blush" />
-      <div className="h-40 animate-pulse rounded-[20px] bg-blush-soft" />
+      <div className="h-4 w-40 animate-pulse rounded bg-blush" />
+      <div className="h-32 animate-pulse rounded-xl bg-blush-soft" />
     </div>
   );
 }

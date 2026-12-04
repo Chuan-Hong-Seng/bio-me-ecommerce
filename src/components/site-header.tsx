@@ -52,6 +52,7 @@ function Logo() {
 function AccountLink({ active }: { active: boolean }) {
   const { data } = useSession();
   const name = data?.user.name;
+  const image = data?.user.image;
   return (
     <Link
       href={name ? "/account" : "/sign-in"}
@@ -59,7 +60,9 @@ function AccountLink({ active }: { active: boolean }) {
       aria-current={active ? "page" : undefined}
       className={`press hidden h-11 w-11 items-center justify-center rounded-full text-wine hover:bg-white/60 sm:flex ${active ? activeIcon : ""}`}
     >
-      {name ? (
+      {name && image ? (
+        <Image src={image} alt="" width={32} height={32} className="h-8 w-8 rounded-full object-cover" />
+      ) : name ? (
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-wine text-sm font-medium text-white">{name.trim().charAt(0).toUpperCase()}</span>
       ) : (
         <User className="h-6 w-6" strokeWidth={2} aria-hidden />
@@ -91,21 +94,20 @@ function WishlistLink({ active }: { active: boolean }) {
 
 /** Reads the shop filters from the URL; kept in its own Suspense boundary. */
 function HeaderWithSearch() {
-  return <HeaderView search={useSearchParams()} />;
+  return <HeaderView search={useSearchParams()} pathname={usePathname()} />;
 }
 
 export function SiteHeader() {
   return (
-    <Suspense fallback={<HeaderView search={null} />}>
+    <Suspense fallback={<HeaderView search={null} pathname="" />}>
       <HeaderWithSearch />
     </Suspense>
   );
 }
 
-function HeaderView({ search }: { search: URLSearchParams | null }) {
+function HeaderView({ search, pathname }: { search: URLSearchParams | null; pathname: string }) {
   const { data: session } = useSession();
   const count = useCartCount();
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const active = (href: string) => isActive(href, pathname, search);
 
@@ -221,7 +223,11 @@ function HeaderView({ search }: { search: URLSearchParams | null }) {
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 rounded-xl bg-white px-4 py-3.5 text-[15px] font-medium text-ink"
             >
-              <User className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+              {session?.user.image ? (
+                <Image src={session.user.image} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" />
+              ) : (
+                <User className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+              )}
               {session?.user ? `My account · ${session.user.name.split(" ")[0]}` : "Sign in or create an account"}
             </Link>
             <p className="mt-auto font-serif text-lg italic text-berry">{store.tagline}</p>

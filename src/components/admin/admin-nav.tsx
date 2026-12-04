@@ -1,0 +1,90 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowUpRight, LayoutDashboard, LogOut, ShoppingBag, Store } from "lucide-react";
+import { signOut } from "@/lib/auth-client";
+
+const sections = [
+  { title: "Overview", links: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard, external: false }] },
+  {
+    title: "Storefront",
+    links: [
+      { href: "/", label: "Home page", icon: Store, external: true },
+      { href: "/shop", label: "Shop", icon: ShoppingBag, external: true },
+    ],
+  },
+];
+
+function useSignOut() {
+  const router = useRouter();
+  return async () => {
+    await signOut();
+    router.push("/admin/sign-in");
+    router.refresh();
+  };
+}
+
+/** Sidebar links on a dark panel; `user` is the signed-in admin card shown at the bottom. */
+export function AdminNav({ user }: { user: React.ReactNode }) {
+  const pathname = usePathname();
+  const out = useSignOut();
+  const on = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+
+  return (
+    <nav aria-label="Admin" className="flex flex-1 flex-col gap-7 text-[13px]">
+      {sections.map((s) => (
+        <div key={s.title} className="flex flex-col gap-1">
+          <p className="px-3 pb-1 text-[10px] font-medium tracking-[0.16em] text-white/40 uppercase">{s.title}</p>
+          {s.links.map((l) => {
+            const active = !l.external && on(l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                target={l.external ? "_blank" : undefined}
+                aria-current={active ? "page" : undefined}
+                className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${
+                  active ? "bg-white/12 font-medium text-white" : "text-white/65 hover:bg-white/6 hover:text-white"
+                }`}
+              >
+                {active && <span aria-hidden className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r bg-[#9fd4b4]" />}
+                <l.icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+                <span className="flex-1">{l.label}</span>
+                {l.external && <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-60" aria-hidden />}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+
+      <div className="mt-auto flex items-center gap-2 rounded-xl bg-white/6 p-2.5">
+        <div className="min-w-0 flex-1">{user}</div>
+        <button
+          type="button"
+          onClick={out}
+          aria-label="Sign out"
+          title="Sign out"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+/** Sign-out button for small screens, where the sidebar is hidden. */
+export function AdminSignOut() {
+  const out = useSignOut();
+  return (
+    <button
+      type="button"
+      onClick={out}
+      aria-label="Sign out"
+      className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger lg:hidden"
+    >
+      <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+    </button>
+  );
+}

@@ -1,0 +1,241 @@
+import Image from "next/image";
+import { Suspense } from "react";
+import { AlertCircle, CalendarClock, Clock, Heart, Receipt, ShoppingBag, Tag, TrendingUp, Users, Wallet } from "lucide-react";
+import { GoalChart, PaymentChart, ProductChart, RevenueChart, StatusChart } from "@/components/admin/charts";
+import { Card, StatusBadge, TableSkeleton, money, sgDate, td, th } from "@/components/admin/admin-ui";
+import {
+  CHART_DAYS,
+  getDailySales,
+  getPaymentSplit,
+  getProductSales,
+  getPromoUsage,
+  getSignupMethods,
+  getStats,
+  getStatusCounts,
+  getWishlistCounts,
+  listRecentOrders,
+  requireAdmin,
+  salesByGoal,
+} from "@/lib/admin-data";
+import { products } from "@/lib/products";
+import { codeValueLabel, formatDay, sales, todaySG } from "@/lib/promotions";
+
+export const metadata = { title: "Dashboard" };
+
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+function Section({ title, text, icon: Icon, children, className = "" }: { title: string; text?: string; icon?: React.ElementType; children: React.ReactNode; className?: string }) {
+  return (
+    <Card className={`flex flex-col p-5 md:p-6 ${className}`}>
+      <div className="mb-5 flex items-start gap-3">
+        {Icon && (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blush text-berry">
+            <Icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+          </span>
+        )}
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-[15px] font-medium text-ink">{title}</h2>
+          {text && <p className="text-xs text-muted">{text}</p>}
+        </div>
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+function Tile({ label, value, note, icon: Icon }: { label: string; value: string; note: string; icon: React.ElementType }) {
+  return (
+    <Card className="flex flex-col gap-3 p-4 md:p-5">
+      <span className="flex items-center justify-between">
+        <span className="text-xs text-muted">{label}</span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blush text-berry">
+          <Icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+        </span>
+      </span>
+      <span className="text-[26px] font-medium leading-none tracking-[-0.02em] text-ink md:text-[30px]">{value}</span>
+      <span className="text-xs text-muted">{note}</span>
+    </Card>
+  );
+}
+
+async function Dashboard() {
+  const { user } = await requireAdmin("/admin");
+  const [stats, daily, statuses, productSales, payments, wishlist, promos, signups, recent] = await Promise.all([
+    getStats(),
+    getDailySales(),
+    getStatusCounts(),
+    getProductSales(),
+    getPaymentSplit(),
+    getWishlistCounts(),
+    getPromoUsage(),
+    getSignupMethods(),
+    listRecentOrders(6),
+  ]);
+  const today = todaySG();
+  const cancelled = statuses.find((s) => s.status === "cancelled")?.orders ?? 0;
+  const avg = stats.orders - cancelled > 0 ? stats.revenue / (stats.orders - cancelled) : 0;
+  const unpriced = products.filter((p) => p.price === null).length;
+  const activeSales = Object.entries(sales)
+    .filter(([, s]) => !s.endsOn || s.endsOn >= today)
+    .map(([slug, s]) => ({ ...s, name: products.find((p) => p.slug === slug)?.name ?? slug }));
+  const maxSaves = Math.max(...wishlist.map((w) => w.saves), 1);
+  const totalSaves = wishlist.reduce((t, w) => t + w.saves, 0);
+  const longDate = new Date(`${today}T00:00:00+08:00`).toLocaleDateString("en-SG", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Singapore" });
+
+  const attention = [
+    stats.pending > 0 && { icon: Clock, title: `${stats.pending} order${stats.pending === 1 ? "" : "s"} waiting to confirm`, text: "Check the payment, then confirm and pack." },
+    unpriced > 0 && { icon: AlertCircle, title: `${unpriced} of ${products.length} products have no price`, text: "Shoppers see “Price coming soon” and can’t check out." },
+    ...activeSales
+      .filter((s) => s.endsOn)
+      .map((s) => ({ icon: CalendarClock, title: `${s.name} sale ends ${formatDay(s.endsOn!)}`, text: `${s.percentOff}% off · ${daysBetween(today, s.endsOn!)} days left` })),
+  ].filter(Boolean) as { icon: React.ElementType; title: string; text: string }[];
+
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <p className="text-xs text-muted">{longDate}</p>
+        <h1 className="text-[24px] font-medium tracking-[-0.02em] text-ink md:text-[28px]">Welcome back, {user.name.split(" ")[0]}</h1>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+        <Tile icon={TrendingUp} label={`Revenue · ${CHART_DAYS} days`} value={money(stats.revenue30)} note={`${money(stats.revenue)} all time`} />
+        <Tile icon={Receipt} label="Orders" value={stats.orders.toLocaleString()} note={`${stats.pending} waiting to confirm`} />
+        <Tile icon={Wallet} label="Average order" value={money(avg)} note="Excludes cancelled orders" />
+        <Tile icon={Users} label="Customers" value={stats.customers.toLocaleString()} note={`${stats.newCustomers} new · ${signups.google} via Google`} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Section title="Revenue" text={`Per day, last ${CHART_DAYS} days · cancelled orders excluded`} className="lg:col-span-2">
+          <RevenueChart data={daily} />
+        </Section>
+        <Section title="Needs attention" text="From orders, products and promotions">
+          {attention.length === 0 ? (
+            <p className="py-6 text-center text-[13px] text-muted">All clear.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line-soft">
+              {attention.map((a) => (
+                <li key={a.title} className="flex gap-3 py-3 first:pt-0">
+                  <a.icon className="mt-0.5 h-4 w-4 shrink-0 text-berry" strokeWidth={1.8} aria-hidden />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-[13px] font-medium text-ink">{a.title}</span>
+                    <span className="text-xs text-muted">{a.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Section icon={ShoppingBag} title="Revenue by product" text="All six products · all time">
+          <ProductChart data={productSales} />
+        </Section>
+        <Section icon={TrendingUp} title="Revenue by shopping goal" text="The goals shoppers browse by on the shop page">
+          <GoalChart data={salesByGoal(productSales)} />
+        </Section>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Section icon={Heart} title="Most wishlisted" text={`${totalSaves} saves across all shoppers`}>
+          <ul className="flex flex-col gap-3.5">
+            {wishlist.map((w) => (
+              <li key={w.slug} className="flex items-center gap-3">
+                <Image src={w.image} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[13px] text-ink">{w.name}</span>
+                    <span className="shrink-0 text-xs font-medium text-ink">{w.saves}</span>
+                  </span>
+                  <span className="h-1.5 overflow-hidden rounded-full bg-blush">
+                    <span className="block h-full rounded-full bg-[#1f8a5c]" style={{ width: `${(w.saves / maxSaves) * 100}%` }} />
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+        <Section icon={Wallet} title="Payment methods" text="Orders by checkout option · cancelled excluded">
+          <PaymentChart data={payments} />
+        </Section>
+        <Section icon={Receipt} title="Orders by status" text="All orders">
+          <StatusChart data={statuses} />
+        </Section>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <h2 className="border-b border-line-soft px-5 py-4 text-[15px] font-medium text-ink md:px-6">Recent orders</h2>
+          {recent.length === 0 ? (
+            <p className="px-5 py-10 text-center text-[13px] text-muted">No orders yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px]">
+                <thead className="bg-blush-soft/60">
+                  <tr>
+                    <th className={th}>Order</th>
+                    <th className={th}>Customer</th>
+                    <th className={th}>Date</th>
+                    <th className={th}>Payment</th>
+                    <th className={th}>Status</th>
+                    <th className={`${th} text-right`}>Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line-soft">
+                  {recent.map((o) => (
+                    <tr key={o.number}>
+                      <td className={`${td} font-medium`}>{o.number}</td>
+                      <td className={td}>{o.customer.name}</td>
+                      <td className={`${td} text-ink-soft`}>{sgDate(o.createdAt)}</td>
+                      <td className={`${td} text-ink-soft`}>{o.paymentMethod}</td>
+                      <td className={td}>
+                        <StatusBadge status={o.status} />
+                      </td>
+                      <td className={`${td} text-right font-medium`}>{money(o.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Section icon={Tag} title="Promotions" text="Live on the storefront">
+          <p className="mb-2 text-[11px] font-medium tracking-[0.12em] text-muted uppercase">Product sales</p>
+          <ul className="mb-5 flex flex-col gap-2">
+            {activeSales.map((s) => (
+              <li key={s.name} className="flex items-center justify-between gap-3 text-[13px]">
+                <span className="truncate text-ink">{s.name}</span>
+                <span className="shrink-0 rounded-full bg-mint px-2 py-0.5 text-xs font-medium text-ink">{s.percentOff}% off</span>
+              </li>
+            ))}
+            {activeSales.length === 0 && <li className="text-[13px] text-muted">No sales running.</li>}
+          </ul>
+          <p className="mb-2 text-[11px] font-medium tracking-[0.12em] text-muted uppercase">Promo codes</p>
+          <ul className="flex flex-col divide-y divide-line-soft">
+            {promos.map((c) => (
+              <li key={c.code} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                <span className="flex flex-col gap-0.5">
+                  <span className="font-mono text-[13px] font-medium text-ink">{c.code}</span>
+                  <span className="text-xs text-muted">{codeValueLabel(c)}{c.expiresOn ? ` · until ${formatDay(c.expiresOn)}` : ""}</span>
+                </span>
+                <span className="flex flex-col items-end gap-0.5">
+                  <span className="text-[13px] font-medium text-ink">{c.orders} used</span>
+                  <span className="text-xs text-muted">{money(c.discount)} off</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      </div>
+    </>
+  );
+}
+
+export default function AdminDashboardPage() {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <Dashboard />
+    </Suspense>
+  );
+}

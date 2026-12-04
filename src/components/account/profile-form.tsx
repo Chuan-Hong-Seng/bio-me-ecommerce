@@ -1,13 +1,18 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Check } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
-type Profile = { name: string; email: string; phone: string; address: string; postalCode: string };
+type Profile = { name: string; email: string; phone: string; address: string; postalCode: string; image?: string | null };
 
 const field =
-  "h-12 w-full rounded-xl border border-line bg-white px-4 text-[15px] text-ink outline-none transition-colors placeholder:text-faint focus:border-ink/40 disabled:bg-blush-soft disabled:text-muted";
+  "h-11 w-full border-0 border-b border-ink/20 bg-transparent px-1 text-[15px] text-ink outline-none transition-colors placeholder:text-faint focus:border-ink read-only:cursor-default read-only:text-muted read-only:focus:border-ink/20";
+const label = "flex flex-col gap-1";
+const caption = "text-[13px] text-muted";
+const req = <span className="text-danger"> *</span>;
 
 export function ProfileForm({ profile }: { profile: Profile }) {
   const router = useRouter();
@@ -30,48 +35,50 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   }
 
   return (
-    <form onSubmit={onSubmit} onChange={() => status === "saved" && setStatus("idle")} className="flex flex-col gap-8">
-      <fieldset className="flex flex-col gap-4">
-        <legend className="mb-4 font-serif text-xl font-medium text-ink">Personal details</legend>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-ink">Full name</span>
-            <input name="name" required defaultValue={profile.name} autoComplete="name" placeholder="e.g. Alex Tan" className={field} />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-ink">Email</span>
-            <input value={profile.email} disabled readOnly className={field} />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-ink">Phone</span>
-            <input name="phone" type="tel" defaultValue={profile.phone} autoComplete="tel" placeholder="+65 9123 4567" className={field} />
-          </label>
-        </div>
-      </fieldset>
+    <form onSubmit={onSubmit} onChange={() => status !== "saving" && setStatus("idle")} className="flex flex-col gap-7">
+      {profile.image ? (
+        <Image src={profile.image} alt="" width={112} height={112} className="h-24 w-24 rounded-full object-cover md:h-28 md:w-28" />
+      ) : (
+        <span className="flex h-24 w-24 items-center justify-center rounded-full bg-blush text-3xl font-light text-ink-soft md:h-28 md:w-28">
+          {profile.name.trim().charAt(0).toUpperCase()}
+        </span>
+      )}
 
-      <fieldset className="flex flex-col gap-4">
-        <legend className="mb-4 font-serif text-xl font-medium text-ink">Delivery address</legend>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm text-ink">Address</span>
-          <input name="address" defaultValue={profile.address} autoComplete="street-address" placeholder="Block, street, unit number" className={field} />
-        </label>
-        <label className="flex flex-col gap-1.5 sm:max-w-[240px]">
-          <span className="text-sm text-ink">Postal code</span>
-          <input name="postalCode" defaultValue={profile.postalCode} autoComplete="postal-code" inputMode="numeric" placeholder="123456" className={field} />
-        </label>
-      </fieldset>
+      <label className={label}>
+        <span className={caption}>Full Name{req}</span>
+        <input name="name" required defaultValue={profile.name} autoComplete="name" placeholder="e.g. Alex Tan" className={field} />
+      </label>
+      <label className={label}>
+        <span className={caption}>Email</span>
+        <input value={profile.email} readOnly tabIndex={-1} className={field} />
+      </label>
+      <label className={label}>
+        <span className={caption}>Phone</span>
+        <input name="phone" type="tel" defaultValue={profile.phone} autoComplete="tel" placeholder="+65 9123 4567" className={field} />
+      </label>
 
-      <div className="flex items-center gap-4 border-t border-line pt-6">
+      <p className="mt-3 text-[15px] font-medium text-ink">Delivery Address</p>
+      <label className={label}>
+        <span className={caption}>Address</span>
+        <input name="address" defaultValue={profile.address} autoComplete="street-address" placeholder="Block, street, unit number" className={field} />
+      </label>
+      <label className={label}>
+        <span className={caption}>Postal Code</span>
+        <input name="postalCode" defaultValue={profile.postalCode} autoComplete="postal-code" inputMode="numeric" placeholder="123456" className={field} />
+      </label>
+
+      <div className="mt-4 flex flex-col gap-3">
         <button
           type="submit"
           disabled={status === "saving"}
-          className="press h-12 rounded-pill bg-berry px-8 text-sm font-medium tracking-[0.06em] text-white hover:bg-berry-deep disabled:opacity-60"
+          className="press h-12 w-full bg-ink text-[13px] font-medium tracking-[0.14em] text-white transition-colors hover:bg-berry disabled:opacity-60"
         >
-          {status === "saving" ? "Saving…" : "SAVE CHANGES"}
+          {status === "saving" ? "SAVING…" : "SAVE"}
         </button>
-        <span role="status" className={`text-sm ${status === "error" ? "text-danger" : "text-success"}`}>
+        <p role="status" className={`flex min-h-5 items-center justify-center gap-1.5 text-[13px] ${status === "error" ? "text-danger" : "text-success"}`}>
+          {status === "saved" && <Check className="h-4 w-4" aria-hidden />}
           {status === "saved" ? "Your details are saved." : status === "error" ? error : ""}
-        </span>
+        </p>
       </div>
     </form>
   );
