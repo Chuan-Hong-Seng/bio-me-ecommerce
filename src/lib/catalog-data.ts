@@ -72,13 +72,81 @@ const toProduct = (r: Record<string, unknown>): CatalogProduct => ({
   updatedAt: new Date(r.updated_at as string).toISOString(),
 });
 
-export async function listProducts() {
-  const { rows } = await getPool().query(`${productSelect} ORDER BY p.created_at, p.id`);
-  return rows.map(toProduct);
-}
-
 export async function getProduct(id: string) {
   if (!/^\d+$/.test(id)) return null;
   const { rows } = await getPool().query(`${productSelect} WHERE p.id = $1`, [id]);
   return rows[0] ? toProduct(rows[0]) : null;
+}
+
+export type ProductFilters = {
+  q?: string;
+  category?: string;
+  status?: string;
+  stock?: string;
+  price?: string;
+  sort?: string;
+  page?: number;
+};
+
+export const productSorts: Record<string, { label: string; sql: string }> = {
+  oldest: { label: "Oldest first", sql: "p.created_at, p.id" },
+  newest: { label: "Newest first", sql: "p.created_at DESC, p.id DESC" },
+  name: { label: "Name A–Z", sql: "p.name, p.id" },
+  "price-asc": { label: "Price: low to high", sql: "p.price ASC NULLS LAST, p.id" },
+  "price-desc": { label: "Price: high to low", sql: "p.price DESC NULLS LAST, p.id" },
+  updated: { label: "Recently edited", sql: "p.updated_at DESC, p.id DESC" },
+};
+
+export const productsPerPage = 10;
+
+/** One page of products matching the admin list filters, plus counts for the header. */
+export async function searchProducts(f: ProductFilters) {
+  const where: string[] = [];
+  const args: unknown[] = [];
+  const arg = (v: unknown) => {
+    args.push(v);
+    return `$${args.length}`;
+  };
+
+  const q = f.q?.trim();
+  if (q) {
+    const like = arg(`%${q.replace(/[\\%_]/g, "\\$&")}%`);
+    where.push(`(p.name ILIKE ${like} OR p.slug ILIKE ${like} OR p.tagline ILIKE ${like} OR p.format ILIKE ${like})`);
+  }
+  if (f.category === "none") where.push("p.category_id IS NULL");
+  else if (f.category && /^\d+$/.test(f.category)) where.push(`p.category_id = ${arg(f.category)}`);
+  if (f.status === "active" || f.status === "draft") where.push(`p.status = ${arg(f.status)}`);
+  if (f.stock === "in") where.push("p.in_stock");
+  if (f.stock === "out") where.push("NOT p.in_stock");
+  if (f.price === "unset") where.push("p.price IS NULL");
+  if (f.price === "set") where.push("p.price IS NOT NULL");
+
+  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const order = (productSorts[f.sort ?? ""] ?? productSorts.oldest).sql;
+
+  // Counts and the page of rows in one round trip; the database is far from the app.
+  const run = async (page: number) => {
+    const { rows } = await getPool().query(
+      `WITH matched AS (
+         SELECT p.*, c.name AS category_name, row_number() OVER (ORDER BY ${order}) AS rn
+           FROM product p LEFT JOIN category c ON c.id = p.category_id ${whereSql})
+       SELECT (SELECT count(*)::int FROM product) AS all,
+              (SELECT count(*)::int FROM product WHERE price IS NULL) AS unpriced,
+              (SELECT count(*)::int FROM matched) AS matching,
+              (SELECT coalesce(json_agg(m ORDER BY m.rn), '[]') FROM matched m
+                WHERE m.rn > ${(page - 1) * productsPerPage} AND m.rn <= ${page * productsPerPage}) AS rows`,
+      args,
+    );
+    return rows[0] as { all: number; unpriced: number; matching: number; rows: Record<string, unknown>[] };
+  };
+
+  let page = Math.max(1, f.page ?? 1);
+  let result = await run(page);
+  const pageCount = Math.max(1, Math.ceil(result.matching / productsPerPage));
+  if (page > pageCount) {
+    page = pageCount;
+    result = await run(page);
+  }
+  const { all, unpriced, matching, rows } = result;
+  return { products: rows.map(toProduct), total: all, unpriced, matching, page, pageCount };
 }

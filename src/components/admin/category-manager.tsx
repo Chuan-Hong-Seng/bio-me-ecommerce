@@ -5,6 +5,19 @@ import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { deleteCategory, saveCategory, type FormState } from "@/app/admin/(portal)/catalog-actions";
 import type { Category } from "@/lib/catalog-data";
 import { Card, Field, FormMessage, buttonPrimary, input, td, th } from "./admin-ui";
+import { Pagination } from "./pagination";
+import { ClearButton, FilterSelect, SearchBox, toolbarRow, type Filter } from "./table-toolbar";
+
+const perPage = 10;
+const usage: Filter = {
+  name: "usage",
+  label: "Products",
+  options: [
+    { value: "", label: "Any products" },
+    { value: "with", label: "Has products" },
+    { value: "empty", label: "Empty" },
+  ],
+};
 
 const toSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
@@ -166,6 +179,20 @@ function CategoryRow({ category }: { category: Category }) {
 
 export function CategoryManager({ categories }: { categories: Category[] }) {
   const nextOrder = Math.max(0, ...categories.map((c) => c.sortOrder)) + 1;
+  const [q, setQ] = useState("");
+  const [use, setUse] = useState("");
+  const [page, setPage] = useState(1);
+
+  const needle = q.trim().toLowerCase();
+  const matching = categories.filter(
+    (c) =>
+      (!needle || [c.name, c.slug, c.description].some((v) => v.toLowerCase().includes(needle))) &&
+      (use === "" || (use === "with" ? c.products > 0 : c.products === 0)),
+  );
+  const pageCount = Math.max(1, Math.ceil(matching.length / perPage));
+  const current = Math.min(page, pageCount);
+  const shown = matching.slice((current - 1) * perPage, current * perPage);
+
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[1fr_340px]">
       <Card className="overflow-hidden">
@@ -173,8 +200,40 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
           <h2 className="text-[15px] font-medium text-ink">All categories</h2>
           <span className="text-xs text-muted">{categories.length} total</span>
         </div>
+        {categories.length > 0 && (
+          <div className={toolbarRow}>
+            <SearchBox
+              placeholder="Search name or URL name"
+              aria-label="Search categories"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+            />
+            <FilterSelect
+              filter={usage}
+              value={use}
+              onChange={(v) => {
+                setUse(v);
+                setPage(1);
+              }}
+            />
+            {(q || use) && (
+              <ClearButton
+                onClick={() => {
+                  setQ("");
+                  setUse("");
+                  setPage(1);
+                }}
+              />
+            )}
+          </div>
+        )}
         {categories.length === 0 ? (
           <p className="px-5 py-12 text-center text-[13px] text-muted">No categories yet. Add the first one.</p>
+        ) : shown.length === 0 ? (
+          <p className="px-5 py-12 text-center text-[13px] text-muted">No categories match these filters.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px]">
@@ -190,16 +249,16 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft">
-                {categories.map((c) => (
+                {shown.map((c) => (
                   <CategoryRow key={c.id} category={c} />
                 ))}
               </tbody>
             </table>
           </div>
         )}
+        <Pagination page={current} pageCount={pageCount} total={matching.length} perPage={perPage} onPage={setPage} />
       </Card>
       <NewCategory nextOrder={nextOrder} />
     </div>
   );
 }
-
