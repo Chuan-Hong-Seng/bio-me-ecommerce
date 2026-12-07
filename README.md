@@ -28,6 +28,8 @@ Set `BETTER_AUTH_URL` in `.env.local` to the local address you use (for example 
 Staff sign in at `/admin/sign-in` (separate from customer sign-in). Only users with `role = 'admin'` get in.
 
 - **Dashboard**: headline numbers, revenue per day (30 days), orders by status, revenue by product, recent orders. Charts use Recharts.
+- **Products** and **Categories**: add and edit the catalogue (`category` and `product` tables, migration `002_catalog.sql`). `npm run db:seed-catalog` copies the current range from `src/lib/products.ts`. The storefront still reads `src/lib/products.ts` until it is switched to the database.
+- **Product images**: upload will use AWS S3 (not set up yet). Until then, add images by site path (`/images/...`) or https link. To turn uploads on, set `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and implement the upload in `src/lib/storage.ts`.
 
 Demo data (dummy staff logins, customers and orders, all `@biome.demo`):
 

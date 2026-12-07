@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ExternalLink } from "lucide-react";
-import { AdminNav, AdminSignOut } from "@/components/admin/admin-nav";
+import { AdminCrumb, AdminMobileNav, AdminNav, AdminSignOut } from "@/components/admin/admin-nav";
 import { requireAdmin } from "@/lib/admin-data";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · BioMe Admin" }, robots: { index: false } };
@@ -65,7 +65,10 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Image src="/images/brand/logo-dark.png" alt="BioMe wellness" width={1140} height={565} className="h-8 w-auto" />
           </Link>
           <span className="hidden text-[13px] text-muted lg:block">
-            Admin <span className="px-1.5 text-faint">/</span> <span className="text-ink">Dashboard</span>
+            Admin <span className="px-1.5 text-faint">/</span>{" "}
+            <Suspense fallback={null}>
+              <AdminCrumb />
+            </Suspense>
           </span>
           <span className="flex items-center gap-2">
             <Link
@@ -84,6 +87,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <AdminSignOut />
           </span>
         </header>
+        <Suspense fallback={null}>
+          <AdminMobileNav />
+        </Suspense>
         <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
           <div className="mx-auto flex max-w-[1200px] flex-col gap-5">{children}</div>
         </main>

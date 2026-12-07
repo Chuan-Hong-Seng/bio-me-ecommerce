@@ -51,3 +51,31 @@ export function TableSkeleton() {
 
 export const th = "px-4 py-3 text-left text-xs font-medium text-muted";
 export const td = "px-4 py-3.5 text-[13px] text-ink";
+
+/** Form controls shared by the catalogue pages. */
+export const input =
+  "h-10 w-full rounded-lg border border-line bg-white px-3 text-[13px] text-ink placeholder:text-faint transition-colors focus:border-berry focus:outline-none focus:ring-4 focus:ring-berry/10";
+export const textarea =
+  "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[13px] leading-relaxed text-ink placeholder:text-faint transition-colors focus:border-berry focus:outline-none focus:ring-4 focus:ring-berry/10";
+export const buttonPrimary =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-berry-deep px-4 text-[13px] font-medium text-white transition-colors hover:bg-ink disabled:opacity-60";
+export const buttonSecondary =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 text-[13px] text-ink transition-colors hover:border-ink disabled:opacity-60";
+
+export function Field({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={htmlFor} className="text-xs font-medium text-ink-soft">
+        {label}
+      </label>
+      {children}
+      {hint && <p className="text-[11px] text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+export function FormMessage({ state }: { state: { error?: string; ok?: string } }) {
+  if (state.error) return <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">{state.error}</p>;
+  if (state.ok) return <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-[13px] text-success">{state.ok}</p>;
+  return null;
+}

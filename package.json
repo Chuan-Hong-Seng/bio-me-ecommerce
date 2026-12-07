@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:migrate": "npx auth@latest migrate --config src/lib/auth.ts --yes && node --env-file=.env.local scripts/migrate.mjs",
+    "db:seed-catalog": "node --env-file=.env.local scripts/seed-catalog.mjs",
     "db:seed-demo": "node --env-file=.env.local scripts/seed-demo.mjs",
     "db:remove-demo": "node --env-file=.env.local scripts/seed-demo.mjs --remove"
   },

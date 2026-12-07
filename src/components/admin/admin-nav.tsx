@@ -2,11 +2,18 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, LayoutDashboard, LogOut, ShoppingBag, Store } from "lucide-react";
+import { ArrowUpRight, FolderTree, LayoutDashboard, LogOut, Package, ShoppingBag, Store } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 
 const sections = [
   { title: "Overview", links: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard, external: false }] },
+  {
+    title: "Catalogue",
+    links: [
+      { href: "/admin/products", label: "Products", icon: Package, external: false },
+      { href: "/admin/categories", label: "Categories", icon: FolderTree, external: false },
+    ],
+  },
   {
     title: "Storefront",
     links: [
@@ -70,6 +77,42 @@ export function AdminNav({ user }: { user: React.ReactNode }) {
           <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden />
         </button>
       </div>
+    </nav>
+  );
+}
+
+const crumbs: [string, string][] = [
+  ["/admin/products/new", "Products / Add product"],
+  ["/admin/products/", "Products / Edit"],
+  ["/admin/products", "Products"],
+  ["/admin/categories", "Categories"],
+];
+
+/** Page name in the top bar. */
+export function AdminCrumb() {
+  const pathname = usePathname();
+  const label = crumbs.find(([p]) => pathname.startsWith(p))?.[1] ?? "Dashboard";
+  return <span className="text-ink">{label}</span>;
+}
+
+/** Links for small screens, where the sidebar is hidden. */
+export function AdminMobileNav() {
+  const pathname = usePathname();
+  const items = sections.flatMap((s) => s.links).filter((l) => !l.external);
+  const on = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  return (
+    <nav aria-label="Admin" className="flex gap-1 overflow-x-auto border-b border-line bg-white px-4 py-2 lg:hidden">
+      {items.map((l) => (
+        <Link
+          key={l.href}
+          href={l.href}
+          aria-current={on(l.href) ? "page" : undefined}
+          className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-[13px] ${on(l.href) ? "bg-berry-deep text-white" : "text-ink-soft hover:bg-blush"}`}
+        >
+          <l.icon className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+          {l.label}
+        </Link>
+      ))}
     </nav>
   );
 }
