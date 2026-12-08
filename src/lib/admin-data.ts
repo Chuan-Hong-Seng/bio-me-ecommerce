@@ -63,6 +63,12 @@ const toOrder = (r: Row): AdminOrder => ({
   items: (r.items as { slug: string; name: string; quantity: number; unitPrice: string }[]).map((i) => ({ ...i, unitPrice: Number(i.unitPrice) })),
 });
 
+/** Every order one customer has placed, newest first. */
+export async function listOrdersForUser(userId: string) {
+  const { rows } = await getPool().query(`${orderSelect} WHERE o.user_id = $1 GROUP BY o.id, u.id ORDER BY o.created_at DESC`, [userId]);
+  return rows.map(toOrder);
+}
+
 export async function listRecentOrders(limit = 6) {
   const { rows } = await getPool().query(`${orderSelect} GROUP BY o.id, u.id ORDER BY o.created_at DESC LIMIT $1`, [limit]);
   return rows.map(toOrder);

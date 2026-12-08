@@ -2,18 +2,40 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, FolderTree, LayoutDashboard, LogOut, Package, ShoppingBag, Store } from "lucide-react";
+import { ArrowUpRight, FolderTree, LayoutDashboard, LogOut, Package, ShoppingBag, Store, Users } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
+import { Tooltip, TooltipBubble } from "./tooltip";
 
 const sections = [
-  { title: "Overview", links: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard, external: false }] },
+  {
+    title: "Overview",
+    links: [
+      {
+        href: "/admin",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        external: false,
+      },
+    ],
+  },
   {
     title: "Catalogue",
     links: [
-      { href: "/admin/products", label: "Products", icon: Package, external: false },
-      { href: "/admin/categories", label: "Categories", icon: FolderTree, external: false },
+      {
+        href: "/admin/products",
+        label: "Products",
+        icon: Package,
+        external: false,
+      },
+      {
+        href: "/admin/categories",
+        label: "Categories",
+        icon: FolderTree,
+        external: false,
+      },
     ],
   },
+  { title: "People", links: [{ href: "/admin/users", label: "Users", icon: Users, external: false }] },
   {
     title: "Storefront",
     links: [
@@ -39,10 +61,11 @@ export function AdminNav({ user }: { user: React.ReactNode }) {
   const on = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
   return (
-    <nav aria-label="Admin" className="flex flex-1 flex-col gap-7 text-[13px]">
+    <nav aria-label="Admin" className="flex flex-1 flex-col gap-7 text-[13px] group-data-[collapsed=true]/sb:gap-4">
       {sections.map((s) => (
         <div key={s.title} className="flex flex-col gap-1">
-          <p className="px-3 pb-1 text-[10px] font-medium tracking-[0.16em] text-white/40 uppercase">{s.title}</p>
+          <p className="px-3 pb-1 text-[10px] font-medium tracking-[0.16em] whitespace-nowrap text-white/40 uppercase group-data-[collapsed=true]/sb:hidden">{s.title}</p>
+          <span aria-hidden className="mx-auto mb-2 hidden h-px w-6 bg-white/15 group-data-[collapsed=true]/sb:block" />
           {s.links.map((l) => {
             const active = !l.external && on(l.href);
             return (
@@ -51,47 +74,53 @@ export function AdminNav({ user }: { user: React.ReactNode }) {
                 href={l.href}
                 target={l.external ? "_blank" : undefined}
                 aria-current={active ? "page" : undefined}
-                className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${
+                aria-label={l.label}
+                className={`group/tip group relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors group-data-[collapsed=true]/sb:justify-center group-data-[collapsed=true]/sb:px-0 ${
                   active ? "bg-white/12 font-medium text-white" : "text-white/65 hover:bg-white/6 hover:text-white"
                 }`}
               >
                 {active && <span aria-hidden className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r bg-[#9fd4b4]" />}
-                <l.icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
-                <span className="flex-1">{l.label}</span>
-                {l.external && <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-60" aria-hidden />}
+                <l.icon className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden />
+                <span className="flex-1 whitespace-nowrap group-data-[collapsed=true]/sb:hidden">{l.label}</span>
+                {l.external && <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-60 group-data-[collapsed=true]/sb:hidden" aria-hidden />}
+                <TooltipBubble label={l.external ? `${l.label} (opens in new tab)` : l.label} side="right" className="hidden group-data-[collapsed=true]/sb:block" />
               </Link>
             );
           })}
         </div>
       ))}
 
-      <div className="mt-auto flex items-center gap-2 rounded-xl bg-white/6 p-2.5">
+      <div className="mt-auto flex items-center gap-2 rounded-xl bg-white/6 p-2.5 group-data-[collapsed=true]/sb:flex-col group-data-[collapsed=true]/sb:px-1.5">
         <div className="min-w-0 flex-1">{user}</div>
-        <button
-          type="button"
-          onClick={out}
-          aria-label="Sign out"
-          title="Sign out"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white"
-        >
-          <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden />
-        </button>
+        <Tooltip label="Sign out" side="right">
+          <button
+            type="button"
+            onClick={out}
+            aria-label="Sign out"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+          </button>
+        </Tooltip>
       </div>
     </nav>
   );
 }
 
-const crumbs: [string, string][] = [
-  ["/admin/products/new", "Products / Add product"],
-  ["/admin/products/", "Products / Edit"],
-  ["/admin/products", "Products"],
-  ["/admin/categories", "Categories"],
+const crumbs: [RegExp, string][] = [
+  [/^\/admin\/products\/new/, "Products / Add product"],
+  [/^\/admin\/products\/[^/]+\/edit/, "Products / Edit"],
+  [/^\/admin\/products\/[^/]+/, "Products / Details"],
+  [/^\/admin\/products/, "Products"],
+  [/^\/admin\/categories/, "Categories"],
+  [/^\/admin\/users\/[^/]+/, "Users / Profile"],
+  [/^\/admin\/users/, "Users"],
 ];
 
 /** Page name in the top bar. */
 export function AdminCrumb() {
   const pathname = usePathname();
-  const label = crumbs.find(([p]) => pathname.startsWith(p))?.[1] ?? "Dashboard";
+  const label = crumbs.find(([p]) => p.test(pathname))?.[1] ?? "Dashboard";
   return <span className="text-ink">{label}</span>;
 }
 
@@ -121,13 +150,12 @@ export function AdminMobileNav() {
 export function AdminSignOut() {
   const out = useSignOut();
   return (
-    <button
-      type="button"
-      onClick={out}
-      aria-label="Sign out"
-      className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger lg:hidden"
-    >
-      <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden />
-    </button>
+    <span className="lg:hidden">
+      <Tooltip label="Sign out" side="bottom">
+        <button type="button" onClick={out} aria-label="Sign out" className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">
+          <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+        </button>
+      </Tooltip>
+    </span>
   );
 }

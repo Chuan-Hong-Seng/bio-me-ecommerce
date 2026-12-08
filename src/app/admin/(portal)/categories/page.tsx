@@ -13,11 +13,15 @@ async function Categories() {
 
 export default function CategoriesPage() {
   return (
-    <>
-      <PageHeader title="Categories" text="Group products so shoppers can browse by what they need." />
-      <Suspense fallback={<TableSkeleton />}>
-        <Categories />
-      </Suspense>
-    </>
+    <Suspense
+      fallback={
+        <>
+          <PageHeader title="Categories" text="Group products so shoppers can browse by what they need." />
+          <TableSkeleton />
+        </>
+      }
+    >
+      <Categories />
+    </Suspense>
   );
 }

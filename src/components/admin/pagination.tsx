@@ -13,10 +13,13 @@ function pageList(page: number, pageCount: number): (number | "gap")[] {
   return out;
 }
 
-const cell = "flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[13px] transition-colors";
+const button =
+  "inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg border text-[13px] font-medium transition-colors disabled:cursor-not-allowed";
+const idle = "border-line bg-white text-ink hover:border-ink hover:bg-blush-soft disabled:border-line disabled:bg-white disabled:text-faint";
+const current = "border-berry-deep bg-berry-deep text-white disabled:cursor-default";
 
 /**
- * Footer for a table: "Showing 1–10 of 34" and page links.
+ * Footer for a table: "Showing 1–10 of 34" and page buttons.
  * Pass `link` to make pages URLs (server pages), or `onPage` for client-side paging.
  */
 export function Pagination({
@@ -38,23 +41,27 @@ export function Pagination({
   const from = (page - 1) * perPage + 1;
   const to = Math.min(total, page * perPage);
 
-  const item = (p: number, label: React.ReactNode, aria: string, disabled = false, current = false) => {
-    const cls = `${cell} ${current ? "bg-berry-deep font-medium text-white" : "text-ink-soft hover:bg-blush"} ${disabled ? "pointer-events-none opacity-35" : ""}`;
-    if (disabled || current) {
+  const item = (p: number, label: React.ReactNode, aria: string, opts: { disabled?: boolean; isCurrent?: boolean; wide?: boolean } = {}) => {
+    const cls = `${button} ${opts.isCurrent ? current : idle} ${opts.wide ? "px-3" : "px-2"}`;
+    if (opts.disabled || opts.isCurrent || !link) {
       return (
-        <span key={aria} aria-label={aria} aria-current={current ? "page" : undefined} aria-disabled={disabled || undefined} className={cls}>
+        <button
+          key={aria}
+          type="button"
+          disabled={opts.disabled || opts.isCurrent}
+          onClick={onPage ? () => onPage(p) : undefined}
+          aria-label={aria}
+          aria-current={opts.isCurrent ? "page" : undefined}
+          className={cls}
+        >
           {label}
-        </span>
+        </button>
       );
     }
-    return link ? (
+    return (
       <Link key={aria} href={link(p)} aria-label={aria} scroll={false} className={cls}>
         {label}
       </Link>
-    ) : (
-      <button key={aria} type="button" onClick={() => onPage?.(p)} aria-label={aria} className={cls}>
-        {label}
-      </button>
     );
   };
 
@@ -64,21 +71,35 @@ export function Pagination({
         Showing <span className="font-medium text-ink">{from}</span>–<span className="font-medium text-ink">{to}</span> of{" "}
         <span className="font-medium text-ink">{total}</span>
       </p>
-      {pageCount > 1 && (
-        <nav aria-label="Pages" className="flex items-center gap-1">
-          {item(page - 1, <ChevronLeft className="h-4 w-4" aria-hidden />, "Previous page", page === 1)}
-          {pageList(page, pageCount).map((p, i) =>
-            p === "gap" ? (
-              <span key={`gap-${i}`} className="px-1 text-xs text-faint">
-                …
-              </span>
-            ) : (
-              item(p, p, `Page ${p}`, false, p === page)
-            ),
-          )}
-          {item(page + 1, <ChevronRight className="h-4 w-4" aria-hidden />, "Next page", page === pageCount)}
-        </nav>
-      )}
+      <nav aria-label="Pages" className="flex items-center gap-1.5">
+        {item(
+          page - 1,
+          <>
+            <ChevronLeft className="h-4 w-4" aria-hidden />
+            <span className="hidden sm:inline">Previous</span>
+          </>,
+          "Previous page",
+          { disabled: page === 1, wide: true },
+        )}
+        {pageList(page, pageCount).map((p, i) =>
+          p === "gap" ? (
+            <span key={`gap-${i}`} className="px-1 text-xs text-faint">
+              …
+            </span>
+          ) : (
+            item(p, p, `Page ${p}`, { isCurrent: p === page })
+          ),
+        )}
+        {item(
+          page + 1,
+          <>
+            <span className="hidden sm:inline">Next</span>
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          </>,
+          "Next page",
+          { disabled: page === pageCount, wide: true },
+        )}
+      </nav>
     </div>
   );
 }

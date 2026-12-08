@@ -1,14 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ImageOff, Plus } from "lucide-react";
-import { Card, PageHeader, TableSkeleton, buttonPrimary, money, td, th } from "@/components/admin/admin-ui";
+import { Eye, ImageOff, Pencil, Plus } from "lucide-react";
+import { Card, PageHeader, TableSkeleton, buttonPrimary, money, num, row, td, th, thead } from "@/components/admin/admin-ui";
 import { requireAdmin } from "@/lib/admin-data";
 import { listCategories, productSorts, productsPerPage, searchProducts } from "@/lib/catalog-data";
 import { Pagination } from "@/components/admin/pagination";
 import { UrlTableToolbar } from "@/components/admin/table-toolbar";
 
 export const metadata = { title: "Products" };
+
+const action =
+  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-blush-soft";
 
 function Thumb({ src }: { src?: string }) {
   if (!src) {
@@ -83,24 +86,25 @@ async function Products({ searchParams }: { searchParams: PageProps<"/admin/prod
         <p className="px-5 py-12 text-center text-[13px] text-muted">{total === 0 ? "No products yet." : "No products match these filters."}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px]">
-            <thead className="bg-blush-soft/60">
+          <table className="w-full min-w-[860px]">
+            <thead className={thead}>
               <tr>
                 <th className={th}>Product</th>
                 <th className={th}>Category</th>
                 <th className={th}>Status</th>
                 <th className={th}>Stock</th>
                 <th className={`${th} text-right`}>Price</th>
+                <th className={`${th} text-right`}>Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line-soft">
               {products.map((p) => (
-                <tr key={p.id} className="relative transition-colors hover:bg-blush-soft/50">
+                <tr key={p.id} className={row}>
                   <td className={td}>
                     <span className="flex items-center gap-3">
                       <Thumb src={p.images[0]} />
                       <span className="min-w-0">
-                        <Link href={`/admin/products/${p.id}`} className="block font-medium after:absolute after:inset-0 hover:text-berry">
+                        <Link href={`/admin/products/${p.id}`} className="block font-medium hover:text-berry">
                           {p.name}
                         </Link>
                         <span className="block text-xs text-muted">{[p.format, p.size].filter(Boolean).join(" · ")}</span>
@@ -116,7 +120,19 @@ async function Products({ searchParams }: { searchParams: PageProps<"/admin/prod
                     </span>
                   </td>
                   <td className={`${td} ${p.inStock ? "text-ink-soft" : "text-danger"}`}>{p.inStock ? "In stock" : "Out of stock"}</td>
-                  <td className={`${td} text-right font-medium`}>{p.price === null ? <span className="font-normal text-muted">Not set</span> : money(p.price)}</td>
+                  <td className={`${td} ${num} text-right font-medium`}>{p.price === null ? <span className="font-normal text-muted">Not set</span> : money(p.price)}</td>
+                  <td className={`${td} text-right`}>
+                    <span className="inline-flex gap-1.5">
+                      <Link href={`/admin/products/${p.id}`} aria-label={`View details of ${p.name}`} className={action}>
+                        <Eye className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+                        View
+                      </Link>
+                      <Link href={`/admin/products/${p.id}/edit`} aria-label={`Edit ${p.name}`} className={action}>
+                        <Pencil className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+                        Edit
+                      </Link>
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -131,7 +147,7 @@ async function Products({ searchParams }: { searchParams: PageProps<"/admin/prod
 export default function ProductsPage({ searchParams }: PageProps<"/admin/products">) {
   return (
     <>
-      <PageHeader title="Products" text="Everything in the shop. Click a product to edit it.">
+      <PageHeader title="Products" text="Everything in the shop. Use View for details or Edit to make changes.">
         <Link href="/admin/products/new" className={buttonPrimary}>
           <Plus className="h-4 w-4" strokeWidth={1.8} aria-hidden />
           Add product

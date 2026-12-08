@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Suspense } from "react";
 import { AlertCircle, CalendarClock, Clock, Heart, Receipt, ShoppingBag, Tag, TrendingUp, Users, Wallet } from "lucide-react";
 import { GoalChart, PaymentChart, ProductChart, RevenueChart, StatusChart } from "@/components/admin/charts";
-import { Card, StatusBadge, TableSkeleton, money, sgDate, td, th } from "@/components/admin/admin-ui";
+import { Card, StatusBadge, TableSkeleton, money, sgDate, num, row, td, th, thead } from "@/components/admin/admin-ui";
 import {
   CHART_DAYS,
   getDailySales,
@@ -171,7 +171,7 @@ async function Dashboard() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px]">
-                <thead className="bg-blush-soft/60">
+                <thead className={thead}>
                   <tr>
                     <th className={th}>Order</th>
                     <th className={th}>Customer</th>
@@ -183,7 +183,7 @@ async function Dashboard() {
                 </thead>
                 <tbody className="divide-y divide-line-soft">
                   {recent.map((o) => (
-                    <tr key={o.number}>
+                    <tr key={o.number} className={row}>
                       <td className={`${td} font-medium`}>{o.number}</td>
                       <td className={td}>{o.customer.name}</td>
                       <td className={`${td} text-ink-soft`}>{sgDate(o.createdAt)}</td>
@@ -191,7 +191,7 @@ async function Dashboard() {
                       <td className={td}>
                         <StatusBadge status={o.status} />
                       </td>
-                      <td className={`${td} text-right font-medium`}>{money(o.total)}</td>
+                      <td className={`${td} ${num} text-right font-medium`}>{money(o.total)}</td>
                     </tr>
                   ))}
                 </tbody>

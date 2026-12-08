@@ -1,3 +1,6 @@
+import Image from "next/image";
+import { Mail, ShieldCheck, UserRound } from "lucide-react";
+import { GoogleLogo } from "@/components/google-logo";
 import type { OrderStatus } from "@/lib/account-data";
 
 export const sgDate = (iso: string, withTime = false) =>
@@ -49,8 +52,12 @@ export function TableSkeleton() {
   );
 }
 
-export const th = "px-4 py-3 text-left text-xs font-medium text-muted";
+/** Shared table styling for every admin list. */
+export const thead = "border-b border-line-soft bg-[#fafaf6]";
+export const th = "px-4 py-3 text-left text-[11px] font-medium tracking-[0.06em] whitespace-nowrap text-muted uppercase";
 export const td = "px-4 py-3.5 text-[13px] text-ink";
+export const row = "transition-colors hover:bg-[#fafaf6]";
+export const num = "tabular-nums";
 
 /** Form controls shared by the catalogue pages. */
 export const input =
@@ -78,4 +85,71 @@ export function FormMessage({ state }: { state: { error?: string; ok?: string } 
   if (state.error) return <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">{state.error}</p>;
   if (state.ok) return <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-[13px] text-success">{state.ok}</p>;
   return null;
+}
+
+const avatarSizes = { sm: "h-9 w-9 text-xs", lg: "h-16 w-16 text-xl" };
+
+/** Soft background/text pairs for letter avatars; picked from the name so each person keeps a colour. */
+const avatarColours = [
+  "bg-[#e3efe7] text-[#2f5c45]",
+  "bg-[#f6e6ec] text-[#8a2f4f]",
+  "bg-[#e5ecf7] text-[#2f4f8a]",
+  "bg-[#f7eedf] text-[#87561c]",
+  "bg-[#ece6f6] text-[#56408a]",
+  "bg-[#e2f0f1] text-[#2b6468]",
+];
+export const tintFor = (key: string) => avatarColours[[...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % avatarColours.length];
+
+/** Profile photo, or the initials of the name on a soft circle. */
+export function UserAvatar({ name, email, image, size = "sm" }: { name: string; email: string; image: string | null; size?: keyof typeof avatarSizes }) {
+  const px = size === "lg" ? 64 : 36;
+  if (image) return <Image src={image} alt="" width={px} height={px} className={`${avatarSizes[size]} shrink-0 rounded-full object-cover ring-2 ring-white`} />;
+  const initials = (name || email)
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("");
+  return <span className={`${avatarSizes[size]} ${tintFor(email)} flex shrink-0 items-center justify-center rounded-full font-medium ring-2 ring-white`}>{initials}</span>;
+}
+
+export function RoleBadge({ role }: { role: "admin" | "customer" }) {
+  return role === "admin" ? (
+    <span className="inline-flex items-center gap-1 rounded-full bg-berry-deep px-2.5 py-1 text-[11px] font-medium text-white">
+      <ShieldCheck className="h-3 w-3" strokeWidth={2} aria-hidden />
+      Admin
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1 rounded-full bg-blush-soft px-2.5 py-1 text-[11px] font-medium text-ink-soft ring-1 ring-line ring-inset">
+      <UserRound className="h-3 w-3" strokeWidth={2} aria-hidden />
+      Customer
+    </span>
+  );
+}
+
+/** How the person signed up: Google (with Google's logo) or email and password. */
+export function SignupBadge({ google }: { google: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white py-1 pr-2.5 pl-1.5 text-xs text-ink">
+      {google ? (
+        <GoogleLogo className="h-3.5 w-3.5" />
+      ) : (
+        <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-ink-soft text-white">
+          <Mail className="h-2 w-2" strokeWidth={2.5} aria-hidden />
+        </span>
+      )}
+      {google ? "Google" : "Email"}
+    </span>
+  );
+}
+
+/** "today", "3 days ago", "2 months ago" relative to `now`. */
+export function ago(iso: string, now: number) {
+  const days = Math.floor((now - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 30) return `${days} days ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return months === 1 ? "1 month ago" : `${months} months ago`;
+  const years = Math.floor(days / 365);
+  return years <= 1 ? "1 year ago" : `${years} years ago`;
 }
