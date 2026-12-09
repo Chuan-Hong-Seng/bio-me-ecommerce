@@ -2,7 +2,7 @@
  * Product search, filters and sorting for the shop. Filter options are built
  * from the catalogue, so new products and flavours show up without code changes.
  */
-import { goalLabel, goals, productTag, products, type Goal, type Product } from "./products";
+import type { Goal, Product } from "./products";
 import { getSale, pricing } from "./promotions";
 
 export type SortKey = "featured" | "new" | "name-asc" | "name-desc" | "price-asc" | "price-desc";
@@ -35,17 +35,19 @@ const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p
 /** Everything a shopper might type to find a product. */
 function searchText(p: Product) {
   return norm(
-    [p.name, p.tagline, p.promise, p.format, p.flavour, p.size, goalLabel(p.goal), productTag[p.slug], ...p.dietary, ...p.highlights.flatMap((h) => [h.title, h.text])].join(" "),
+    [p.name, p.tagline, p.promise, p.format, p.flavour, p.size, p.goalLabel, p.tag, ...p.dietary, ...p.highlights.flatMap((h) => [h.title, h.text])].join(" "),
   );
 }
 
-const index = new Map(products.map((p) => [p.slug, searchText(p)]));
+// Search text per product object; the catalogue is replaced whole when it changes.
+const index = new WeakMap<Product, string>();
 
 /** Every word typed must appear somewhere in the product's text. */
 export function matchesQuery(p: Product, q: string) {
   const words = norm(q).split(/\s+/).filter(Boolean);
   if (!words.length) return true;
-  const text = index.get(p.slug) ?? searchText(p);
+  let text = index.get(p);
+  if (text === undefined) index.set(p, (text = searchText(p)));
   return words.every((w) => text.includes(w));
 }
 
@@ -104,7 +106,8 @@ export type FacetGroup = { key: FacetKey; label: string; options: { value: strin
 /** Filter groups with live counts (each count ignores its own group's selection). */
 export function facets(list: Product[], f: ShopFilters): FacetGroup[] {
   const groups: { key: FacetKey; label: string; order?: string[]; label_?: (v: string) => string }[] = [
-    { key: "goal", label: "Goal", order: goals.map((g) => g.id), label_: (v) => goalLabel(v as Goal) },
+    // Goals keep catalogue order (categories' display order), labelled by name.
+    { key: "goal", label: "Goal", order: [...new Set(list.map((p) => p.goal))], label_: (v) => list.find((p) => p.goal === v)?.goalLabel ?? v },
     { key: "format", label: "Format" },
     { key: "flavour", label: "Flavour" },
     { key: "diet", label: "Dietary" },
@@ -132,11 +135,11 @@ const list = (v: string | string[] | undefined) =>
 
 /** Reads filters from URL search params (e.g. ?q=sleep&goal=beauty,sleep&sort=name-asc). */
 export function parseFilters(sp: Record<string, string | string[] | undefined>): ShopFilters {
-  const validGoals = goals.map((g) => g.id) as string[];
   const sort = sortOptions.some((o) => o.id === sp.sort) ? (sp.sort as SortKey) : "featured";
   return {
     q: typeof sp.q === "string" ? sp.q : "",
-    goal: list(sp.goal).filter((g) => validGoals.includes(g)) as Goal[],
+    // Category URL names; one that no longer exists simply matches nothing.
+    goal: list(sp.goal).filter((g) => /^[a-z0-9-]{1,80}$/.test(g)),
     format: list(sp.format),
     flavour: list(sp.flavour),
     diet: list(sp.diet),

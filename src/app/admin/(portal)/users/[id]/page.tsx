@@ -116,7 +116,9 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
                     {orders.map((o) => (
                       <tr key={o.number} className={row}>
                         <td className={td}>
-                          <span className="block font-medium">{o.number}</span>
+                          <Link href={`/admin/orders/${o.number}`} className="block font-medium hover:text-berry">
+                            {o.number}
+                          </Link>
                           <span className="block text-xs text-muted">{sgDate(o.createdAt, true)}</span>
                         </td>
                         <td className={`${td} max-w-[220px]`}>

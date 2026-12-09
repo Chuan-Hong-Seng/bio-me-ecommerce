@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { ProductCard } from "@/components/product-card";
-import { goalLabel, goals, products, type Goal } from "@/lib/products";
+import { useCatalog } from "./catalog-provider";
 import { activeCount, applyFilters, emptyFilters, facets, filtersToQuery, ON_SALE, selectedValues, sortOptions, toggleValue, type FacetGroup, type FacetKey, type ShopFilters, type SortKey } from "@/lib/search";
 
 
@@ -47,8 +47,9 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const results = useMemo(() => applyFilters(products, filters), [filters]);
-  const groups = useMemo(() => facets(products, filters), [filters]);
+  const { products, goals, goalLabel } = useCatalog();
+  const results = useMemo(() => applyFilters(products, filters), [products, filters]);
+  const groups = useMemo(() => facets(products, filters), [products, filters]);
   const nActive = activeCount(filters);
 
   // Keep the URL in step so filtered views can be shared and survive a reload.
@@ -77,7 +78,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
   const chips = [
     ...(filters.q.trim() ? [{ key: "q", label: `“${filters.q.trim()}”`, remove: () => setFilters((f) => ({ ...f, q: "" })) }] : []),
     ...(["goal", "format", "flavour", "diet"] as const).flatMap((k) =>
-      (filters[k] as string[]).map((v) => ({ key: `${k}-${v}`, label: k === "goal" ? goalLabel(v as Goal) : v, remove: () => toggle(k, v) })),
+      (filters[k] as string[]).map((v) => ({ key: `${k}-${v}`, label: k === "goal" ? goalLabel(v) : v, remove: () => toggle(k, v) })),
     ),
     ...(filters.sale ? [{ key: "sale", label: ON_SALE, remove: () => toggle("offer", ON_SALE) }] : []),
   ];

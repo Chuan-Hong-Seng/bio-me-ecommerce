@@ -1,0 +1,67 @@
+/*
+ * The live storefront catalogue: active products and their categories from the database.
+ * Cached under the "catalog" tag; admin saves call updateTag("catalog") so the shop
+ * shows changes straight away.
+ */
+import { cacheLife, cacheTag } from "next/cache";
+import { getPool } from "./db";
+import { designFor, type GoalInfo, type Product } from "./products";
+
+export type Catalog = { products: Product[]; goals: GoalInfo[] };
+
+/** Shown when a product has no image yet. */
+const PLACEHOLDER_IMAGE = "/images/brand/logo-card-light.jpg";
+
+export async function getCatalog(): Promise<Catalog> {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("max");
+
+  const [{ rows: cats }, { rows }] = await Promise.all([
+    getPool().query(
+      `SELECT c.slug, c.name, c.description FROM category c
+        WHERE EXISTS (SELECT 1 FROM product p WHERE p.category_id = c.id AND p.status = 'active')
+        ORDER BY c.sort_order, c.name`,
+    ),
+    getPool().query(
+      `SELECT p.*, c.slug AS goal, c.name AS goal_label
+         FROM product p JOIN category c ON c.id = p.category_id
+        WHERE p.status = 'active'
+        ORDER BY p.created_at, p.id`,
+    ),
+  ]);
+
+  const products: Product[] = rows.map((r, i) => {
+    const design = designFor(r.slug, i);
+    const images = (r.images as string[]).length ? (r.images as string[]) : [PLACEHOLDER_IMAGE];
+    return {
+      slug: r.slug,
+      collectionNo: design.collectionNo,
+      name: r.name,
+      tagline: r.tagline,
+      promise: r.description,
+      goal: r.goal,
+      goalLabel: r.goal_label,
+      tag: design.tag ?? r.goal_label,
+      format: r.format,
+      size: r.size,
+      flavour: r.flavour,
+      highlights: r.highlights,
+      howToUse: r.how_to_use || null,
+      dietary: r.dietary,
+      certifications: r.certifications,
+      contains: r.contains || null,
+      price: r.price === null ? null : Number(r.price),
+      accent: design.accent,
+      images: { card: images[0], gallery: images },
+      inStock: r.in_stock,
+    };
+  });
+
+  return { products, goals: cats.map((c) => ({ id: c.slug, label: c.name, blurb: c.description })) };
+}
+
+/** One active product by URL name, or undefined. */
+export async function getCatalogProduct(slug: string) {
+  return (await getCatalog()).products.find((p) => p.slug === slug);
+}

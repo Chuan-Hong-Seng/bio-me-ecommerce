@@ -6,24 +6,29 @@ import { AddToCartPanel } from "@/components/add-to-cart";
 import { DietaryBadges } from "@/components/dietary-badges";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductRow } from "@/components/product-row";
-import { getProduct, goalLabel, products, tintClass } from "@/lib/products";
+import { getCatalog } from "@/lib/catalog";
+import { tintClass } from "@/lib/products";
 import { PriceTag } from "@/components/price-tag";
 import { WishlistButton } from "@/components/wishlist-button";
 import { formatDay, getSale } from "@/lib/promotions";
 import { store } from "@/lib/store-config";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  // Products added later render on first visit.
+  return (await getCatalog()).products.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata(props: PageProps<"/products/[slug]">): Promise<Metadata> {
-  const p = getProduct((await props.params).slug);
+  const { slug } = await props.params;
+  const p = (await getCatalog()).products.find((x) => x.slug === slug);
   if (!p) return {};
   return { title: p.name, description: `${p.tagline} ${p.size}, ${p.flavour.toLowerCase()} flavour.` };
 }
 
 export default async function ProductPage(props: PageProps<"/products/[slug]">) {
-  const p = getProduct((await props.params).slug);
+  const { slug } = await props.params;
+  const { products } = await getCatalog();
+  const p = products.find((x) => x.slug === slug);
   if (!p) notFound();
 
   const sale = getSale(p.slug);
@@ -43,7 +48,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
               href={`/shop?goal=${p.goal}`}
               className="press inline-flex h-9 items-center gap-1.5 rounded-pill border border-berry/40 bg-white px-4 font-display text-xs font-medium tracking-[0.08em] text-berry hover:border-berry"
             >
-              SHOP {goalLabel(p.goal).toUpperCase()} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              SHOP {p.goalLabel.toUpperCase()} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>
 

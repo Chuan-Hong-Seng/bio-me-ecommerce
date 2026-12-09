@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-data";
 import { getPool } from "@/lib/db";
@@ -44,6 +44,7 @@ export async function saveCategory(_prev: FormState, form: FormData): Promise<Fo
     if (isUniqueViolation(e)) return { error: `Another category already uses the URL name “${slug}”.` };
     throw e;
   }
+  updateTag("catalog");
   refresh();
   return { ok: id ? "Category updated." : `“${name}” added.`, at: Date.now() };
 }
@@ -54,6 +55,7 @@ export async function deleteCategory(_prev: FormState, form: FormData): Promise<
   const { rows } = await getPool().query("SELECT count(*)::int AS n FROM product WHERE category_id = $1", [id]);
   if (rows[0].n > 0) return { error: `Move its ${rows[0].n} product${rows[0].n === 1 ? "" : "s"} to another category first.` };
   await getPool().query("DELETE FROM category WHERE id = $1", [id]);
+  updateTag("catalog");
   refresh();
   return { ok: "Category deleted.", at: Date.now() };
 }
@@ -107,11 +109,13 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
     if (isUniqueViolation(e)) return { error: `Another product already uses the URL name “${slug}”.` };
     throw e;
   }
+  updateTag("catalog");
   redirect(`/admin/products?saved=${encodeURIComponent(name)}`);
 }
 
 export async function deleteProduct(form: FormData) {
   await requireAdmin("/admin/products");
   await getPool().query("DELETE FROM product WHERE id = $1", [String(form.get("id") ?? "")]);
+  updateTag("catalog");
   redirect("/admin/products");
 }

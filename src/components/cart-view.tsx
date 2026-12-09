@@ -2,22 +2,26 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Tag, Trash2, X } from "lucide-react";
 import { cartActions, setPromoCode, showToast, useCartLines, usePromoCode } from "@/lib/cart";
-import { getProduct, type Product } from "@/lib/products";
-import { checkCode, codeValueLabel, pricing, todaySG } from "@/lib/promotions";
-import { formatPrice, store } from "@/lib/store-config";
+import type { Product } from "@/lib/products";
+import { useCatalog } from "./catalog-provider";
+import { lookupPromoCode } from "@/app/cart/actions";
+import { checkCode, codeValueLabel, parsePromo, pricing, todaySG } from "@/lib/promotions";
+import { deliveryFeeFor, formatPrice, store } from "@/lib/store-config";
 
 const minus = (n: number | null) => (n === null ? null : -n);
 
 function PromoBox({ subtotal }: { subtotal: number | null }) {
-  const applied = usePromoCode();
+  const promo = parsePromo(usePromoCode());
+  const applied = promo?.code;
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
+  const [checking, startChecking] = useTransition();
 
   // Re-check the applied code as the cart changes (e.g. falls below the minimum spend).
-  const check = applied ? checkCode(applied, subtotal, todaySG()) : null;
+  const check = promo ? checkCode(promo, subtotal, todaySG()) : null;
 
   if (applied && check) {
     return (
@@ -46,15 +50,18 @@ function PromoBox({ subtotal }: { subtotal: number | null }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        const r = checkCode(input, subtotal, todaySG());
-        if (!r.ok) {
-          setError(r.error);
-          return;
-        }
-        setPromoCode(r.promo.code);
-        setInput("");
-        setError("");
-        showToast(`${r.promo.code} applied · ${codeValueLabel(r.promo)}`);
+        startChecking(async () => {
+          const found = await lookupPromoCode(input);
+          const r = found.ok ? checkCode(found.promo, subtotal, todaySG()) : found;
+          if (!r.ok) {
+            setError(r.error);
+            return;
+          }
+          setPromoCode(JSON.stringify(r.promo));
+          setInput("");
+          setError("");
+          showToast(`${r.promo.code} applied · ${codeValueLabel(r.promo)}`);
+        });
       }}
       className="flex flex-col gap-2"
     >
@@ -75,8 +82,12 @@ function PromoBox({ subtotal }: { subtotal: number | null }) {
           aria-describedby={error ? "promo-error" : undefined}
           className="h-11 min-w-0 flex-1 rounded-xl border border-line px-3 font-display tracking-[0.04em] outline-none placeholder:font-sans placeholder:tracking-normal focus:border-berry aria-[invalid=true]:border-danger"
         />
-        <button type="submit" className="press h-11 rounded-xl border border-wine/15 bg-sun px-4 font-display text-sm font-medium tracking-[0.06em] text-wine">
-          APPLY
+        <button
+          type="submit"
+          disabled={checking}
+          className="press h-11 rounded-xl border border-wine/15 bg-sun px-4 font-display text-sm font-medium tracking-[0.06em] text-wine disabled:opacity-60"
+        >
+          {checking ? "CHECKING…" : "APPLY"}
         </button>
       </span>
       {error && (
@@ -90,7 +101,8 @@ function PromoBox({ subtotal }: { subtotal: number | null }) {
 
 export function CartView() {
   const lines = useCartLines();
-  const appliedCode = usePromoCode();
+  const { getProduct } = useCatalog();
+  const appliedPromo = parsePromo(usePromoCode());
   const rows = Object.entries(lines)
     .map(([slug, qty]) => ({ product: getProduct(slug), qty }))
     .filter((r): r is { product: Product; qty: number } => !!r.product)
@@ -103,9 +115,9 @@ export function CartView() {
   const saleSavings = regularTotal !== null && subtotal !== null ? regularTotal - subtotal : null;
   const hasSale = rows.some((r) => r.onSale);
 
-  const code = appliedCode ? checkCode(appliedCode, subtotal, todaySG()) : null;
+  const code = appliedPromo ? checkCode(appliedPromo, subtotal, todaySG()) : null;
   const codeDiscount = code?.ok ? code.discount : null;
-  const total = subtotal === null ? null : Math.max(0, subtotal - (codeDiscount ?? 0));
+  const total = subtotal === null ? null : Math.max(0, subtotal - (codeDiscount ?? 0)) + deliveryFeeFor(subtotal - (codeDiscount ?? 0));
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-24 pt-8 sm:px-6 md:pt-12">
@@ -208,7 +220,7 @@ export function CartView() {
               )}
               <div className="flex justify-between">
                 <dt>Delivery</dt>
-                <dd>Calculated at checkout</dd>
+                <dd>{subtotal === null ? "Calculated at checkout" : deliveryFeeFor(subtotal - (codeDiscount ?? 0)) === 0 ? "Free" : formatPrice(deliveryFeeFor(subtotal - (codeDiscount ?? 0)))}</dd>
               </div>
             </dl>
             <span className="h-0.5 bg-line-soft" />
@@ -221,9 +233,15 @@ export function CartView() {
                 You save {formatPrice(saleSavings + (codeDiscount ?? 0))} on this order
               </p>
             )}
-            <button type="button" disabled className="h-[52px] cursor-not-allowed rounded-pill bg-faint font-semibold text-white">
-              Checkout opens soon
-            </button>
+            {total === null ? (
+              <button type="button" disabled className="h-[52px] cursor-not-allowed rounded-pill bg-faint font-semibold text-white">
+                Prices coming soon
+              </button>
+            ) : (
+              <Link href="/checkout" className="press inline-flex h-[52px] items-center justify-center gap-2 rounded-pill bg-berry font-semibold text-white hover:bg-berry-deep">
+                Checkout <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            )}
             <p className="text-xs leading-relaxed text-muted">We accept {store.paymentMethods.join(", ").toLowerCase()}.</p>
           </aside>
         </div>

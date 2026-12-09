@@ -8,7 +8,7 @@ import { Heart, LayoutGrid, Menu, ShoppingBag, Star, User, X } from "lucide-reac
 import { SearchPanel } from "./search-panel";
 import { useSession } from "@/lib/auth-client";
 import { useCartCount } from "@/lib/cart";
-import { goals } from "@/lib/products";
+import { useCatalog } from "./catalog-provider";
 import { store } from "@/lib/store-config";
 import { useWishlist } from "@/lib/wishlist";
 
@@ -20,7 +20,6 @@ const pills = [
   { href: "/#goals", label: "Shop by goal", className: "border border-wine/15 bg-mint text-wine", grid: true },
 ];
 
-const textLinks = goals.map((g) => ({ href: `/shop?goal=${g.id}`, label: g.label }));
 
 /** Shop filters that decide which nav link is "current". */
 const SHOP_KEYS = ["goal", "sale", "sort"] as const;
@@ -110,6 +109,8 @@ function HeaderView({ search, pathname }: { search: URLSearchParams | null; path
   const count = useCartCount();
   const [open, setOpen] = useState(false);
   const active = (href: string) => isActive(href, pathname, search);
+  const { goals } = useCatalog();
+  const textLinks = goals.map((g) => ({ href: `/shop?goal=${g.id}`, label: g.label }));
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">

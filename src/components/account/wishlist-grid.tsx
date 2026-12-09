@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { EmptyState } from "./empty-state";
 import { ProductCard } from "@/components/product-card";
-import { getProduct, type Product } from "@/lib/products";
+import type { Product } from "@/lib/products";
+import { useCatalog } from "../catalog-provider";
 import { useWishlist } from "@/lib/wishlist";
 
 export function WishlistGrid({ showGuestNote = false }: { showGuestNote?: boolean }) {
   const { items, ready, signedIn } = useWishlist();
+  const { getProduct } = useCatalog();
   const products = items.map(getProduct).filter((p): p is Product => !!p);
 
   if (!ready) return <div className="h-40 animate-pulse rounded-xl bg-blush-soft" />;

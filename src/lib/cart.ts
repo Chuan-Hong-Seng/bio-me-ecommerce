@@ -78,8 +78,8 @@ export function useCartCount() {
   return Object.values(lines).reduce((a, b) => a + b, 0);
 }
 
-/* Promo code applied in the cart, kept with the cart in localStorage. */
-const PROMO_KEY = "biome-promo";
+/* Promo code applied in the cart, kept with the cart in localStorage as JSON (see parsePromo). */
+const PROMO_KEY = "biome-promo-v2";
 const promoListeners = new Set<() => void>();
 
 function readPromo() {
@@ -90,9 +90,9 @@ function readPromo() {
   }
 }
 
-export function setPromoCode(code: string) {
+export function setPromoCode(promo: string) {
   try {
-    if (code) localStorage.setItem(PROMO_KEY, code);
+    if (promo) localStorage.setItem(PROMO_KEY, promo);
     else localStorage.removeItem(PROMO_KEY);
   } catch {
     // Storage blocked: the code lasts until the page reloads.

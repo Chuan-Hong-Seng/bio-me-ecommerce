@@ -1,9 +1,14 @@
 /*
- * BioMe Daily Collection. Copy comes from the product labels and banners.
- * Prices and stock are not supplied yet, so price stays null ("Price coming soon").
+ * Product types and presentation helpers for the storefront.
+ *
+ * The live catalogue comes from the database (see catalog.ts), managed in the admin portal.
+ * `seedProducts` / `seedGoals` below are the original launch collection: they seed the
+ * database (scripts/seed-catalog.mjs) and supply design details the admin doesn't edit
+ * (card accent colour, collection number, short tag).
  */
 
-export type Goal = "beauty" | "immunity" | "sleep" | "digestion";
+/** A category's URL name, e.g. "beauty". */
+export type Goal = string;
 
 export type Highlight = { title: string; text: string };
 
@@ -16,7 +21,7 @@ export type Product = {
   /** Short line on the label, e.g. "Support your natural beauty". */
   promise: string;
   goal: Goal;
-  format: "Gummies" | "Powder";
+  format: string;
   size: string;
   flavour: string;
   highlights: Highlight[];
@@ -30,18 +35,28 @@ export type Product = {
   /** Tailwind colour token name used as the product's accent. */
   accent: "berry" | "rose" | "amber" | "gold" | "navy";
   images: { card: string; gallery: string[] };
+  /** Category name, e.g. "Sleep & calm". */
+  goalLabel: string;
+  /** Short outline tag shown on product cards. */
+  tag: string;
+  inStock: boolean;
 };
+
+export type GoalInfo = { id: Goal; label: string; blurb: string };
+
+/** A launch-collection product as written below, before the catalogue adds labels. */
+export type SeedProduct = Omit<Product, "goalLabel" | "tag" | "inStock">;
 
 const gummyBadges = ["Zero sugar", "Vegan", "Gelatin free", "Gluten free"];
 
-export const goals: { id: Goal; label: string; blurb: string }[] = [
+export const seedGoals: GoalInfo[] = [
   { id: "beauty", label: "Beauty", blurb: "Hair, skin and nails" },
   { id: "immunity", label: "Immunity", blurb: "Everyday defence" },
   { id: "sleep", label: "Sleep & calm", blurb: "Rest and recharge" },
   { id: "digestion", label: "Digestion", blurb: "A lighter you" },
 ];
 
-export const products: Product[] = [
+export const seedProducts: SeedProduct[] = [
   {
     slug: "marine-collagen-powder",
     collectionNo: "01",
@@ -206,8 +221,6 @@ export const products: Product[] = [
   },
 ];
 
-export const getProduct = (slug: string) => products.find((p) => p.slug === slug);
-
 /** Short outline tag shown on product cards. */
 export const productTag: Record<string, string> = {
   "marine-collagen-powder": "Beauty powder",
@@ -236,4 +249,14 @@ export const accentClass: Record<Product["accent"], string> = {
   navy: "bg-navy",
 };
 
-export const goalLabel = (g: Goal) => goals.find((x) => x.id === g)?.label ?? g;
+const accents: Product["accent"][] = ["berry", "rose", "amber", "gold", "navy"];
+
+/** Design details for a product: the launch values by slug, or a rotating accent for new products. */
+export function designFor(slug: string, index: number) {
+  const seed = seedProducts.find((p) => p.slug === slug);
+  return {
+    accent: seed?.accent ?? accents[index % accents.length],
+    collectionNo: seed?.collectionNo ?? String(index + 1).padStart(2, "0"),
+    tag: productTag[slug] as string | undefined,
+  };
+}

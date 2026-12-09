@@ -1,8 +1,8 @@
 /*
  * Discounts: per-product sale prices and cart promo codes.
  *
- * SAMPLE DATA: the sales and codes below are placeholders so the UI can be
- * reviewed. Replace them with real promotions (later from the admin panel).
+ * SAMPLE DATA: the sales below are placeholders so the UI can be reviewed.
+ * Promo codes live in the database and are managed on the admin Promotions page.
  */
 import type { Product } from "./products";
 
@@ -15,6 +15,7 @@ export type Sale = {
   endsOn?: string;
 };
 
+/** What the cart needs to know about a promo code; the full record is in promo-data.ts. */
 export type PromoCode = {
   code: string;
   type: "percent" | "amount";
@@ -32,11 +33,6 @@ export const sales: Record<string, Sale> = {
   "marine-collagen-powder": { percentOff: 20, label: "Launch offer", endsOn: "2026-12-31" },
   "hair-health-gummies": { percentOff: 15, label: "Launch offer", endsOn: "2026-12-31" },
 };
-
-export const promoCodes: PromoCode[] = [
-  { code: "WELCOME10", type: "percent", value: 10, description: "10% off your first order" },
-  { code: "BIOME5", type: "amount", value: 5, minSpend: 40, expiresOn: "2027-01-31", description: "S$5 off orders over S$40" },
-];
 
 export const getSale = (slug: string): Sale | null => sales[slug] ?? null;
 
@@ -65,14 +61,11 @@ export type CodeCheck =
   | { ok: false; error: string };
 
 /**
- * Validates a promo code against the cart.
+ * Checks a promo code (already looked up on the server) against the cart.
  * `subtotal` is null while any product in the cart has no price yet.
  */
-export function checkCode(input: string, subtotal: number | null, today: string): CodeCheck {
-  const code = input.trim().toUpperCase();
-  if (!code) return { ok: false, error: "Enter a promo code." };
-  const promo = promoCodes.find((c) => c.code === code);
-  if (!promo) return { ok: false, error: `“${code}” is not a valid code.` };
+export function checkCode(promo: PromoCode, subtotal: number | null, today: string): CodeCheck {
+  const { code } = promo;
   if (promo.expiresOn && today > promo.expiresOn) return { ok: false, error: `“${code}” expired on ${formatDay(promo.expiresOn)}.` };
   if (promo.minSpend !== undefined && subtotal !== null && subtotal < promo.minSpend) {
     return { ok: false, error: `Spend S$${round2(promo.minSpend - subtotal).toFixed(2)} more to use “${code}”.` };
@@ -82,5 +75,16 @@ export function checkCode(input: string, subtotal: number | null, today: string)
   return { ok: true, promo, discount: round2(Math.min(raw, subtotal)) };
 }
 
+/** Reads a promo saved in the cart; anything unreadable counts as no code. */
+export function parsePromo(raw: string): PromoCode | null {
+  if (!raw) return null;
+  try {
+    const p = JSON.parse(raw) as PromoCode;
+    return typeof p?.code === "string" && (p.type === "percent" || p.type === "amount") && typeof p.value === "number" ? p : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Short label for a code's value, e.g. "10% off" or "S$5 off". */
-export const codeValueLabel = (c: PromoCode) => (c.type === "percent" ? `${c.value}% off` : `S$${c.value} off`);
+export const codeValueLabel = (c: Pick<PromoCode, "type" | "value">) => (c.type === "percent" ? `${c.value}% off` : `S$${c.value} off`);

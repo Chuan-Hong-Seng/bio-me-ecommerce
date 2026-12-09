@@ -7,8 +7,11 @@ export const store = {
   currency: "SGD",
   /** Short label shown in the header. */
   currencyLabel: "SGD $",
-  /** MVP launch: manual payment and cash on delivery; gateway follows. */
-  paymentMethods: ["Mobile wallet QR", "Bank transfer", "Cash on delivery"],
+  /** Flat delivery fee in SGD, waived from `freeDeliveryFrom` (after discounts). */
+  deliveryFee: 4,
+  freeDeliveryFrom: 60,
+  /** Offered through Stripe Checkout. No cash on delivery. */
+  paymentMethods: ["Card", "PayNow", "Apple Pay", "Google Pay"],
   trustLine: "Premium quality · USA formulation",
   /** WhatsApp number in international format without "+", e.g. "6591234567". Empty hides the chat button. */
   whatsapp: "",
@@ -38,3 +41,6 @@ export function formatPrice(value: number | null) {
   if (value === null) return "Price coming soon";
   return `S${money.format(value)}`;
 }
+
+/** Delivery fee for an order total after discounts. */
+export const deliveryFeeFor = (amount: number) => (amount >= store.freeDeliveryFrom ? 0 : store.deliveryFee);

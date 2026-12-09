@@ -161,3 +161,15 @@ body {
 body:has([data-admin]) [data-store-chrome] {
   display: none;
 }
+
+/* Admin confirm dialog entrance. */
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

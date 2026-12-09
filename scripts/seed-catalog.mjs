@@ -4,7 +4,7 @@
 //
 //   node --env-file=.env.local scripts/seed-catalog.mjs
 import pg from "pg";
-import { goals, products } from "../src/lib/products.ts";
+import { seedGoals as goals, seedProducts as products } from "../src/lib/products.ts";
 
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL });
 await db.connect();

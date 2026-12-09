@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
-import { goals, products } from "@/lib/products";
+import { useCatalog } from "./catalog-provider";
 import { pricing } from "@/lib/promotions";
 import { matchesQuery } from "@/lib/search";
 import { formatPrice } from "@/lib/store-config";
@@ -17,6 +17,7 @@ const popular = ["Biotin", "Collagen", "Sleep", "Zinc", "Vegan"];
  * header (positioned against the sticky <header>), with suggestions and products.
  */
 export function SearchPanel() {
+  const { products, goals } = useCatalog();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");

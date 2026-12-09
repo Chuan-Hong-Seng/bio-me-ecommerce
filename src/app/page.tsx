@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Banknote, QrCode, Truck } from "lucide-react";
+import { ArrowRight, CreditCard, QrCode, Truck } from "lucide-react";
 import { BrandEyebrow, BrandMark } from "@/components/brand-mark";
 import { DietaryBadges } from "@/components/dietary-badges";
 import { HeroCarousel, type HeroSlide } from "@/components/hero-carousel";
 import { ProductRow } from "@/components/product-row";
-import { goals, products } from "@/lib/products";
+import { getCatalog } from "@/lib/catalog";
 import { brand } from "@/lib/store-config";
 
 const slides: HeroSlide[] = [
@@ -135,7 +135,8 @@ function BrandStory() {
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const { products, goals } = await getCatalog();
   return (
     <main className="flex flex-col gap-16 pb-24 md:gap-24">
       <HeroCarousel slides={slides} />
@@ -157,10 +158,10 @@ export default function Home() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
           {goals.map((g) => (
             <Link key={g.id} href={`/shop?goal=${g.id}`} className="group relative aspect-[4/5] overflow-hidden rounded-[24px] border border-wine/10 bg-blush">
-              <Image src={goalImage[g.id]} alt="" fill sizes="(min-width: 768px) 340px, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.05]" />
+              <Image src={goalImage[g.id] ?? products.find((p) => p.goal === g.id)?.images.card ?? "/images/brand/logo-card-light.jpg"} alt="" fill sizes="(min-width: 768px) 340px, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.05]" />
               <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_50%,color-mix(in_oklab,var(--color-wine-deep)_80%,transparent)_100%)]" />
               <span className="absolute inset-x-3 bottom-3 flex flex-col items-start gap-1.5 md:inset-x-5 md:bottom-5">
-                <span className={`rounded-pill border border-wine/15 px-3 py-1 font-display text-xs font-medium tracking-[0.08em] text-wine md:px-4 md:py-1.5 md:text-sm ${goalPill[g.id]}`}>
+                <span className={`rounded-pill border border-wine/15 px-3 py-1 font-display text-xs font-medium tracking-[0.08em] text-wine md:px-4 md:py-1.5 md:text-sm ${goalPill[g.id] ?? "bg-white"}`}>
                   {g.label.toUpperCase()}
                 </span>
                 <span className="font-display text-sm font-semibold text-white md:text-base">{g.blurb}</span>
@@ -196,8 +197,8 @@ export default function Home() {
         <SectionHead eyebrow="EASY ORDERING" title="Pay your way" />
         <div className="grid gap-3 md:grid-cols-3">
           {[
-            { icon: QrCode, title: "Mobile wallet or transfer", text: "Scan a QR code or pay by bank transfer, then upload your receipt.", bg: "bg-tint-berry" },
-            { icon: Banknote, title: "Cash on delivery", text: "Pay when your order arrives at your door.", bg: "bg-tint-gold" },
+            { icon: CreditCard, title: "Card, Apple Pay or Google Pay", text: "Pay securely through Stripe. Your card details never touch our site.", bg: "bg-tint-berry" },
+            { icon: QrCode, title: "PayNow", text: "Scan the PayNow QR at checkout with your banking app.", bg: "bg-tint-gold" },
             { icon: Truck, title: "We confirm every order", text: "Our team checks your order and lets you know when it ships.", bg: "bg-tint-sky" },
           ].map((s) => (
             <div key={s.title} className={`flex gap-4 rounded-[24px] border border-wine/10 p-5 md:p-6 ${s.bg}`}>

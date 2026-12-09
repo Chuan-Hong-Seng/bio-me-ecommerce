@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AlertCircle, CalendarClock, Clock, Heart, Receipt, ShoppingBag, Tag, TrendingUp, Users, Wallet } from "lucide-react";
 import { GoalChart, PaymentChart, ProductChart, RevenueChart, StatusChart } from "@/components/admin/charts";
@@ -7,6 +8,7 @@ import {
   CHART_DAYS,
   getDailySales,
   getPaymentSplit,
+  getAdminCatalog,
   getProductSales,
   getPromoUsage,
   getSignupMethods,
@@ -17,7 +19,6 @@ import {
   requireAdmin,
   salesByGoal,
 } from "@/lib/admin-data";
-import { products } from "@/lib/products";
 import { codeValueLabel, formatDay, sales, todaySG } from "@/lib/promotions";
 
 export const metadata = { title: "Dashboard" };
@@ -60,13 +61,15 @@ function Tile({ label, value, note, icon: Icon }: { label: string; value: string
 
 async function Dashboard() {
   const { user } = await requireAdmin("/admin");
+  const catalog = await getAdminCatalog();
+  const { products } = catalog;
   const [stats, daily, statuses, productSales, payments, wishlist, promos, signups, recent] = await Promise.all([
     getStats(),
     getDailySales(),
     getStatusCounts(),
-    getProductSales(),
+    getProductSales(catalog),
     getPaymentSplit(),
-    getWishlistCounts(),
+    getWishlistCounts(catalog),
     getPromoUsage(),
     getSignupMethods(),
     listRecentOrders(6),
@@ -132,7 +135,7 @@ async function Dashboard() {
           <ProductChart data={productSales} />
         </Section>
         <Section icon={TrendingUp} title="Revenue by shopping goal" text="The goals shoppers browse by on the shop page">
-          <GoalChart data={salesByGoal(productSales)} />
+          <GoalChart data={salesByGoal(productSales, catalog)} />
         </Section>
       </div>
 
@@ -141,7 +144,7 @@ async function Dashboard() {
           <ul className="flex flex-col gap-3.5">
             {wishlist.map((w) => (
               <li key={w.slug} className="flex items-center gap-3">
-                <Image src={w.image} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                <Image src={w.image?.startsWith("/") ? w.image : "/images/brand/logo-card-light.jpg"} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-[13px] text-ink">{w.name}</span>
@@ -165,7 +168,12 @@ async function Dashboard() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <h2 className="border-b border-line-soft px-5 py-4 text-[15px] font-medium text-ink md:px-6">Recent orders</h2>
+          <div className="flex items-center justify-between border-b border-line-soft px-5 py-4 md:px-6">
+            <h2 className="text-[15px] font-medium text-ink">Recent orders</h2>
+            <Link href="/admin/orders" className="text-[13px] font-medium text-berry hover:text-ink">
+              View all orders →
+            </Link>
+          </div>
           {recent.length === 0 ? (
             <p className="px-5 py-10 text-center text-[13px] text-muted">No orders yet.</p>
           ) : (
@@ -184,7 +192,11 @@ async function Dashboard() {
                 <tbody className="divide-y divide-line-soft">
                   {recent.map((o) => (
                     <tr key={o.number} className={row}>
-                      <td className={`${td} font-medium`}>{o.number}</td>
+                      <td className={`${td} font-medium`}>
+                        <Link href={`/admin/orders/${o.number}`} className="hover:text-berry">
+                          {o.number}
+                        </Link>
+                      </td>
                       <td className={td}>{o.customer.name}</td>
                       <td className={`${td} text-ink-soft`}>{sgDate(o.createdAt)}</td>
                       <td className={`${td} text-ink-soft`}>{o.paymentMethod}</td>
@@ -226,6 +238,9 @@ async function Dashboard() {
               </li>
             ))}
           </ul>
+          <Link href="/admin/promotions" className="mt-4 text-[13px] font-medium text-berry hover:text-ink">
+            Manage promo codes →
+          </Link>
         </Section>
       </div>
     </>

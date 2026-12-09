@@ -6,9 +6,7 @@ import { redirect } from "next/navigation";
 import { getSession, isAdmin } from "./auth";
 import type { OrderStatus } from "./account-data";
 import { getPool } from "./db";
-import { goals, products } from "./products";
-import { promoCodes } from "./promotions";
-import { store } from "./store-config";
+import { listPromos } from "./promo-data";
 
 export const orderStatuses: OrderStatus[] = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
 
@@ -120,8 +118,25 @@ export async function getStatusCounts() {
   return orderStatuses.map((status) => ({ status, orders: by.get(status) ?? 0 }));
 }
 
-/** Revenue and units per product (all six listed, best first; cancelled orders excluded). */
-export async function getProductSales() {
+/** Every product (draft or active) with its category, for dashboard charts. */
+export async function getAdminCatalog() {
+  const [{ rows: products }, { rows: goals }] = await Promise.all([
+    getPool().query(
+      `SELECT p.slug, p.name, p.price::float AS price, p.images->>0 AS image, c.slug AS goal
+         FROM product p LEFT JOIN category c ON c.id = p.category_id ORDER BY p.created_at, p.id`,
+    ),
+    getPool().query("SELECT slug AS id, name AS label FROM category ORDER BY sort_order, name"),
+  ]);
+  return {
+    products: products as { slug: string; name: string; price: number | null; image: string | null; goal: string | null }[],
+    goals: goals as { id: string; label: string }[],
+  };
+}
+
+type AdminCatalog = Awaited<ReturnType<typeof getAdminCatalog>>;
+
+/** Revenue and units per product (every product listed, best first; cancelled orders excluded). */
+export async function getProductSales({ products }: AdminCatalog) {
   const { rows } = await getPool().query(
     `SELECT i.product_slug AS slug, sum(i.quantity)::int AS units, sum(i.quantity * i.unit_price) AS revenue
        FROM customer_order_item i
@@ -131,12 +146,12 @@ export async function getProductSales() {
   );
   const by = new Map(rows.map((r) => [r.slug as string, { units: r.units as number, revenue: Number(r.revenue) }]));
   return products
-    .map((p) => ({ slug: p.slug, name: p.name, goal: p.goal, image: p.images.card, units: by.get(p.slug)?.units ?? 0, revenue: by.get(p.slug)?.revenue ?? 0 }))
+    .map((p) => ({ slug: p.slug, name: p.name, goal: p.goal, image: p.image, units: by.get(p.slug)?.units ?? 0, revenue: by.get(p.slug)?.revenue ?? 0 }))
     .sort((a, b) => b.revenue - a.revenue);
 }
 
 /** Product revenue rolled up to the shop's wellness goals. */
-export function salesByGoal(sales: Awaited<ReturnType<typeof getProductSales>>) {
+export function salesByGoal(sales: Awaited<ReturnType<typeof getProductSales>>, { goals }: AdminCatalog) {
   return goals
     .map((g) => {
       const rows = sales.filter((s) => s.goal === g.id);
@@ -145,35 +160,28 @@ export function salesByGoal(sales: Awaited<ReturnType<typeof getProductSales>>) 
     .sort((a, b) => b.revenue - a.revenue);
 }
 
-/** Orders and revenue per payment method offered at checkout (cancelled orders excluded). */
+/** Orders and revenue per payment method used (cancelled orders excluded). */
 export async function getPaymentSplit() {
   const { rows } = await getPool().query(
-    `SELECT payment_method, count(*)::int AS orders, sum(total) AS revenue
-       FROM customer_order WHERE status <> 'cancelled' GROUP BY payment_method`,
+    `SELECT payment_method AS method, count(*)::int AS orders, sum(total)::float AS revenue
+       FROM customer_order WHERE status <> 'cancelled' GROUP BY payment_method ORDER BY orders DESC`,
   );
-  const by = new Map(rows.map((r) => [r.payment_method as string, { orders: r.orders as number, revenue: Number(r.revenue) }]));
-  return store.paymentMethods
-    .map((method) => ({ method, orders: by.get(method)?.orders ?? 0, revenue: by.get(method)?.revenue ?? 0 }))
-    .sort((a, b) => b.orders - a.orders);
+  return rows as { method: string; orders: number; revenue: number }[];
 }
 
 /** How many shoppers saved each product to their wishlist, most saved first. */
-export async function getWishlistCounts() {
+export async function getWishlistCounts({ products }: AdminCatalog) {
   const { rows } = await getPool().query("SELECT product_slug, count(*)::int AS saves FROM wishlist_item GROUP BY product_slug");
   const by = new Map(rows.map((r) => [r.product_slug as string, r.saves as number]));
   return products
-    .map((p) => ({ slug: p.slug, name: p.name, image: p.images.card, saves: by.get(p.slug) ?? 0 }))
+    .map((p) => ({ slug: p.slug, name: p.name, image: p.image, saves: by.get(p.slug) ?? 0 }))
     .sort((a, b) => b.saves - a.saves);
 }
 
-/** Times each promo code was used and the discount it gave (cancelled orders excluded). */
+/** Promo codes with how often each was used (cancelled orders excluded). */
 export async function getPromoUsage() {
-  const { rows } = await getPool().query(
-    `SELECT upper(promo_code) AS code, count(*)::int AS orders, sum(discount) AS discount
-       FROM customer_order WHERE promo_code IS NOT NULL AND status <> 'cancelled' GROUP BY 1`,
-  );
-  const by = new Map(rows.map((r) => [r.code as string, { orders: r.orders as number, discount: Number(r.discount) }]));
-  return promoCodes.map((c) => ({ ...c, orders: by.get(c.code)?.orders ?? 0, discount: by.get(c.code)?.discount ?? 0 }));
+  const { promos } = await listPromos();
+  return promos.map((p) => ({ ...p, orders: p.used, discount: p.discountGiven }));
 }
 
 /** Customers by how they signed up: Google or email and password. */

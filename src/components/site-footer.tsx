@@ -2,10 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { BrandMark } from "./brand-mark";
-import { goals } from "@/lib/products";
+import { getCatalog } from "@/lib/catalog";
 import { store } from "@/lib/store-config";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const { goals } = await getCatalog();
   return (
     <footer className="relative mt-auto overflow-hidden bg-wine text-white/75">
       <BrandMark className="pointer-events-none absolute -right-16 top-10 w-[320px] text-white/[0.04] md:-right-10 md:w-[560px]" />

@@ -153,3 +153,19 @@ export function ago(iso: string, now: number) {
   const years = Math.floor(days / 365);
   return years <= 1 ? "1 year ago" : `${years} years ago`;
 }
+
+const paymentStyle = {
+  paid: { label: "Paid", cls: "bg-success-soft text-success", dot: "bg-success" },
+  unpaid: { label: "Unpaid", cls: "bg-sun/50 text-ink", dot: "bg-[#c98a12]" },
+  refunded: { label: "Refunded", cls: "bg-blush text-ink-soft", dot: "bg-faint" },
+} as const;
+
+export function PaymentBadge({ status }: { status: keyof typeof paymentStyle }) {
+  const s = paymentStyle[status];
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${s.cls}`}>
+      <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
+      {s.label}
+    </span>
+  );
+}

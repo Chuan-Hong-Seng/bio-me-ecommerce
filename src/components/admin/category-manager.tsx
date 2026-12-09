@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
 import { AlertTriangle, Check, CheckCircle2, FolderTree, Package, Pencil, Plus, Trash2, X } from "lucide-react";
 import { deleteCategory, saveCategory, type FormState } from "@/app/admin/(portal)/catalog-actions";
 import type { Category } from "@/lib/catalog-data";
 import { Card, Field, FormMessage, PageHeader, buttonPrimary, buttonSecondary, input, row, tintFor, td, th, thead } from "./admin-ui";
+import { ConfirmDialog } from "./confirm-dialog";
 import { Pagination } from "./pagination";
 import { Tooltip } from "./tooltip";
 import { ClearButton, FilterSelect, SearchBox, toolbarRow, type Filter } from "./table-toolbar";
@@ -136,6 +138,7 @@ function CategoryRow({ category, maxProducts }: { category: Category; maxProduct
     if (result.ok) setEditing(false);
     return result;
   }, {});
+  const router = useRouter();
   const [deleteState, remove, deleting] = useActionState<FormState, FormData>(deleteCategory, {});
   const formId = `cat-${category.id}`;
 
@@ -242,24 +245,38 @@ function CategoryRow({ category, maxProducts }: { category: Category; maxProduct
               <Pencil className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
               Edit
             </button>
-            <form
-              action={remove}
-              onSubmit={(e) => {
-                if (!confirm(`Delete the “${category.name}” category?`)) e.preventDefault();
-              }}
-            >
+            <form id={`delete-cat-${category.id}`} action={remove}>
               <input type="hidden" name="id" value={category.id} />
-              <Tooltip label={category.products ? "Move its products first" : "Delete category"} side="left">
-                <button
-                  type="submit"
-                  disabled={deleting}
-                  aria-label={`Delete ${category.name}`}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-danger/40 hover:bg-danger-soft hover:text-danger"
-                >
-                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
-                </button>
-              </Tooltip>
             </form>
+            <ConfirmDialog
+              {...(category.products
+                ? {
+                    tone: "neutral" as const,
+                    title: `“${category.name}” still has products`,
+                    message: `Move its ${category.products} product${category.products === 1 ? "" : "s"} to another category first, then delete it.`,
+                    confirmLabel: "View its products",
+                    onConfirm: () => router.push(`/admin/products?category=${category.id}`),
+                  }
+                : {
+                    title: `Delete “${category.name}”?`,
+                    message: "It will disappear from the shop menu. This can't be undone.",
+                    confirmLabel: "Delete category",
+                    formId: `delete-cat-${category.id}`,
+                  })}
+              trigger={(open) => (
+                <Tooltip label={category.products ? "Move its products first" : "Delete category"} side="left">
+                  <button
+                    type="button"
+                    onClick={open}
+                    disabled={deleting}
+                    aria-label={`Delete ${category.name}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-danger/40 hover:bg-danger-soft hover:text-danger"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+                  </button>
+                </Tooltip>
+              )}
+            />
           </span>
         </td>
       </tr>

@@ -93,11 +93,19 @@ try {
       const discount = discountFor(code, subtotal);
       const delivery = subtotal - discount >= 60 ? 0 : 4;
       const { rows } = await db.query(
-        `INSERT INTO customer_order (order_number, user_id, status, payment_method, promo_code, subtotal, discount, delivery_fee, total, shipping, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now() - make_interval(days => $11) - interval '3 hours')
+        `INSERT INTO customer_order (order_number, user_id, status, payment_method, promo_code, subtotal, discount, delivery_fee, total, shipping, created_at,
+                                     payment_status, paid_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now() - make_interval(days => $11) - interval '3 hours',
+                 CASE WHEN $3 IN ('confirmed', 'shipped', 'delivered') THEN 'paid' ELSE 'unpaid' END,
+                 CASE WHEN $3 IN ('confirmed', 'shipped', 'delivered') THEN now() - make_interval(days => $11) ELSE NULL END)
          RETURNING id`,
         [`DEMO-${n++}`, ids[ci], status, payment, code, subtotal.toFixed(2), discount.toFixed(2), delivery,
           (subtotal - discount + delivery).toFixed(2), { name: c.name, phone: c.phone, address: c.address, postalCode: c.postalCode }, daysAgo],
+      );
+      await db.query(
+        `INSERT INTO order_event (order_id, kind, message, created_at)
+         SELECT id, 'placed', 'Order placed', created_at FROM customer_order WHERE id = $1`,
+        [rows[0].id],
       );
       for (const i of items) {
         await db.query(`INSERT INTO customer_order_item (order_id, product_slug, name, quantity, unit_price) VALUES ($1, $2, $3, $4, $5)`, [
