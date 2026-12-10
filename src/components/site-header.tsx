@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { createPortal } from "react-dom";
 import { Heart, LayoutGrid, Menu, ShoppingBag, Star, User, X } from "lucide-react";
 import { SearchPanel } from "./search-panel";
 import { useSession } from "@/lib/auth-client";
@@ -19,7 +20,6 @@ const pills = [
   { href: "/shop?sale=1", label: "Sale", className: "border border-wine/15 bg-sun text-wine" },
   { href: "/#goals", label: "Shop by goal", className: "border border-wine/15 bg-mint text-wine", grid: true },
 ];
-
 
 /** Shop filters that decide which nav link is "current". */
 const SHOP_KEYS = ["goal", "sale", "sort"] as const;
@@ -83,9 +83,7 @@ function WishlistLink({ active }: { active: boolean }) {
     >
       <Heart className="h-[22px] w-[22px]" strokeWidth={1.9} aria-hidden />
       {n > 0 && (
-        <span className="animate-pop-in absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-berry px-1 text-[10px] font-semibold text-white">
-          {n}
-        </span>
+        <span className="animate-pop-in absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-berry px-1 text-[10px] font-semibold text-white">{n}</span>
       )}
     </Link>
   );
@@ -115,12 +113,7 @@ function HeaderView({ search, pathname }: { search: URLSearchParams | null; path
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
       <div className="flex h-[64px] items-stretch md:h-[84px]">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open menu"
-          className="flex w-14 items-center justify-center bg-blush text-wine lg:hidden"
-        >
+        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="flex w-14 items-center justify-center bg-blush text-wine lg:hidden">
           <Menu className="h-6 w-6" aria-hidden />
         </button>
         <Logo />
@@ -172,69 +165,66 @@ function HeaderView({ search, pathname }: { search: URLSearchParams | null; path
           >
             <ShoppingBag className="h-5 w-5" strokeWidth={2.4} aria-hidden />
             {count > 0 && (
-              <span className="animate-pop-in absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-berry px-1 text-[10px] font-bold text-white">
-                {count}
-              </span>
+              <span className="animate-pop-in absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-berry px-1 text-[10px] font-bold text-white">{count}</span>
             )}
           </Link>
         </div>
       </div>
 
-      {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-wine-deep/45" />
-          <div className="animate-pop-in absolute inset-y-0 left-0 flex w-[86%] max-w-[340px] flex-col gap-5 overflow-y-auto bg-blush p-5">
-            <div className="flex items-center justify-between">
-              <Image src="/images/brand/logo-dark.png" alt="BioMe wellness" width={1140} height={565} className="h-12 w-auto" />
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-wine">
-                <X className="h-5 w-5" aria-hidden />
-              </button>
+      {open &&
+        // Portalled to <body>: the header's backdrop blur would otherwise trap this fixed overlay inside the header.
+        createPortal(
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+            <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-wine-deep/45" />
+            <div className="animate-pop-in absolute inset-y-0 left-0 flex w-[86%] max-w-[340px] flex-col gap-5 overflow-y-auto bg-blush p-5">
+              <div className="flex items-center justify-between">
+                <Image src="/images/brand/logo-dark.png" alt="BioMe wellness" width={1140} height={565} className="h-12 w-auto" />
+                <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-wine">
+                  <X className="h-5 w-5" aria-hidden />
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {pills.map((p) => (
+                  <Link
+                    key={p.label}
+                    href={p.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={active(p.href) ? "page" : undefined}
+                    className={`inline-flex h-10 items-center gap-1.5 rounded-pill px-4 font-display text-sm font-medium tracking-wide ${
+                      active(p.href) ? activePill : `${p.className} ${p.star ? "border border-wine/15 bg-white" : ""}`
+                    }`}
+                  >
+                    {p.label.toUpperCase()}
+                  </Link>
+                ))}
+              </div>
+              <nav aria-label="Mobile" className="flex flex-col">
+                {goals.map((g) => (
+                  <Link
+                    key={g.id}
+                    href={`/shop?goal=${g.id}`}
+                    onClick={() => setOpen(false)}
+                    aria-current={active(`/shop?goal=${g.id}`) ? "page" : undefined}
+                    className={`flex items-baseline justify-between border-b border-wine/10 py-3.5 font-display text-lg font-bold ${active(`/shop?goal=${g.id}`) ? "text-berry" : "text-wine"}`}
+                  >
+                    {g.label.toUpperCase()}
+                    <span className="font-sans text-xs font-normal text-muted">{g.blurb}</span>
+                  </Link>
+                ))}
+              </nav>
+              <Link href={session?.user ? "/account" : "/sign-in"} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl bg-white px-4 py-3.5 text-[15px] font-medium text-ink">
+                {session?.user.image ? (
+                  <Image src={session.user.image} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" />
+                ) : (
+                  <User className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+                )}
+                {session?.user ? `My account · ${session.user.name.split(" ")[0]}` : "Sign in or create an account"}
+              </Link>
+              <p className="mt-auto font-serif text-lg italic text-berry">{store.tagline}</p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {pills.map((p) => (
-                <Link
-                  key={p.label}
-                  href={p.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={active(p.href) ? "page" : undefined}
-                  className={`inline-flex h-10 items-center gap-1.5 rounded-pill px-4 font-display text-sm font-medium tracking-wide ${
-                    active(p.href) ? activePill : `${p.className} ${p.star ? "border border-wine/15 bg-white" : ""}`
-                  }`}
-                >
-                  {p.label.toUpperCase()}
-                </Link>
-              ))}
-            </div>
-            <nav aria-label="Mobile" className="flex flex-col">
-              {goals.map((g) => (
-                <Link
-                  key={g.id}
-                  href={`/shop?goal=${g.id}`}
-                  onClick={() => setOpen(false)}
-                  aria-current={active(`/shop?goal=${g.id}`) ? "page" : undefined}
-                  className={`flex items-baseline justify-between border-b border-wine/10 py-3.5 font-display text-lg font-bold ${active(`/shop?goal=${g.id}`) ? "text-berry" : "text-wine"}`}
-                >
-                  {g.label.toUpperCase()}
-                  <span className="font-sans text-xs font-normal text-muted">{g.blurb}</span>
-                </Link>
-              ))}
-            </nav>
-            <Link
-              href={session?.user ? "/account" : "/sign-in"}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-xl bg-white px-4 py-3.5 text-[15px] font-medium text-ink"
-            >
-              {session?.user.image ? (
-                <Image src={session.user.image} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" />
-              ) : (
-                <User className="h-5 w-5" strokeWidth={1.8} aria-hidden />
-              )}
-              {session?.user ? `My account · ${session.user.name.split(" ")[0]}` : "Sign in or create an account"}
-            </Link>
-            <p className="mt-auto font-serif text-lg italic text-berry">{store.tagline}</p>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </header>
   );
 }

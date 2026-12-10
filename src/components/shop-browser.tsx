@@ -1,42 +1,73 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { Check, Leaf, Minus, Plus, Search, ShieldCheck, SlidersHorizontal, Truck, X } from "lucide-react";
+import { store } from "@/lib/store-config";
+import { BrandEyebrow, BrandMark } from "./brand-mark";
 import { ProductCard } from "@/components/product-card";
+import { SortMenu } from "./sort-menu";
 import { useCatalog } from "./catalog-provider";
 import { activeCount, applyFilters, emptyFilters, facets, filtersToQuery, ON_SALE, selectedValues, sortOptions, toggleValue, type FacetGroup, type FacetKey, type ShopFilters, type SortKey } from "@/lib/search";
 
 
+/** Lists longer than this collapse behind "Show more". */
+const VISIBLE_OPTIONS = 5;
+
+function FacetGroupView({ group: g, filters, onToggle }: { group: FacetGroup; filters: ShopFilters; onToggle: (k: FacetKey, v: string) => void }) {
+  const [showAll, setShowAll] = useState(false);
+  const selected = selectedValues(filters, g.key);
+  // Selected options always stay visible, even when the list is collapsed.
+  const options = showAll ? g.options : g.options.filter((o, i) => i < VISIBLE_OPTIONS || selected.includes(o.value));
+  const hidden = g.options.length - options.length;
+
+  return (
+    <details open className="group/facet border-b border-line-soft py-4 last:border-b-0">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+        <span className="text-[12px] font-semibold tracking-[0.12em] text-ink uppercase">
+          {g.label}
+          {selected.length > 0 && <span className="ml-1.5 font-normal tracking-normal text-muted normal-case">({selected.length})</span>}
+        </span>
+        <Plus className="h-4 w-4 text-ink-soft group-open/facet:hidden" strokeWidth={1.75} aria-hidden />
+        <Minus className="hidden h-4 w-4 text-ink-soft group-open/facet:block" strokeWidth={1.75} aria-hidden />
+      </summary>
+
+      <ul className="mt-3 flex flex-col gap-0.5">
+        {options.map((o) => {
+          const on = selected.includes(o.value);
+          const disabled = !on && o.count === 0;
+          return (
+            <li key={o.value}>
+              <label className={`group/opt flex items-center gap-3 rounded-md py-1.5 text-[14px] ${disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}>
+                <input type="checkbox" checked={on} disabled={disabled} onChange={() => onToggle(g.key, o.value)} className="peer sr-only" />
+                <span
+                  aria-hidden
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-berry/40 peer-focus-visible:ring-offset-1 ${
+                    on ? "border-ink bg-ink text-white" : "border-ink/30 bg-white group-hover/opt:border-ink/60"
+                  }`}
+                >
+                  {on && <Check className="h-3 w-3" strokeWidth={3} />}
+                </span>
+                <span className={`flex-1 ${on ? "font-medium text-ink" : "text-ink-soft group-hover/opt:text-ink"}`}>{g.key === "offer" ? "On sale" : o.label}</span>
+                <span className="text-xs text-faint tabular-nums">{o.count}</span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      {(hidden > 0 || showAll) && g.options.length > VISIBLE_OPTIONS && (
+        <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-1.5 text-[13px] font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+          {showAll ? "Show less" : `Show ${hidden} more`}
+        </button>
+      )}
+    </details>
+  );
+}
+
 function FacetList({ groups, filters, onToggle }: { groups: FacetGroup[]; filters: ShopFilters; onToggle: (k: FacetKey, v: string) => void }) {
   return (
-    <div className="flex flex-col divide-y divide-line-soft">
+    <div className="flex flex-col">
       {groups.map((g) => (
-        <fieldset key={g.key} className="py-4 first:pt-0">
-          {/* Floated so the legend sits in normal flow instead of on the fieldset border. */}
-          <legend className="float-left mb-2 w-full font-display text-sm font-medium tracking-[0.1em] text-wine">{g.label.toUpperCase()}</legend>
-          <div className="clear-both flex flex-col gap-1">
-            {g.options.map((o) => {
-              const on = selectedValues(filters, g.key).includes(o.value);
-              const disabled = !on && o.count === 0;
-              return (
-                <label
-                  key={o.value}
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-[14px] transition-colors ${disabled ? "cursor-default opacity-40" : "hover:bg-blush-soft"}`}
-                >
-                  <input type="checkbox" checked={on} disabled={disabled} onChange={() => onToggle(g.key, o.value)} className="peer sr-only" />
-                  <span
-                    aria-hidden
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border peer-focus-visible:ring-2 peer-focus-visible:ring-berry/40 ${on ? "border-berry bg-berry text-white" : "border-line bg-white"}`}
-                  >
-                    {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-                  </span>
-                  <span className="flex-1 text-ink">{o.label}</span>
-                  <span className="text-xs tabular-nums text-muted">{o.count}</span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+        <FacetGroupView key={g.key} group={g} filters={filters} onToggle={onToggle} />
       ))}
     </div>
   );
@@ -57,6 +88,18 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
     const t = setTimeout(() => window.history.replaceState(null, "", `/shop${filtersToQuery(filters)}`), 250);
     return () => clearTimeout(t);
   }, [filters]);
+
+  // "/" jumps to the search box, like most stores.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
+      e.preventDefault();
+      searchRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Lock page scroll while the phone filter sheet is open.
   useEffect(() => {
@@ -85,16 +128,59 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <span className="font-display text-xs font-bold tracking-[0.14em] text-berry md:text-[14px]">BIOME DAILY COLLECTION</span>
-        <h1 className="font-serif text-[30px] font-medium leading-[1.05] tracking-[-0.01em] text-ink md:text-[48px]">{filters.sale && !singleGoal ? "Sale" : singleGoal ? singleGoal.label : "Shop all"}</h1>
-        <p className="font-display text-ink-soft md:text-lg">{filters.sale && !singleGoal ? "Limited-time offers on BioMe favourites." : singleGoal ? singleGoal.blurb : "Find the right support for every you."}</p>
+      {/* Header band: title, trust points and quick goal tabs */}
+      <div className="relative overflow-hidden rounded-[32px] border border-wine/10 bg-tint-berry px-5 pt-7 pb-5 md:px-10 md:pt-10 md:pb-7">
+        <BrandMark className="pointer-events-none absolute -top-10 -right-8 hidden w-[260px] text-wine/[0.05] md:block" />
+        <div className="relative flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+          <div className="flex flex-col gap-2">
+            <BrandEyebrow>BIOME DAILY COLLECTION</BrandEyebrow>
+            <h1 className="font-serif text-[32px] font-medium leading-[1.02] tracking-[-0.02em] text-ink md:text-[52px]">
+              {filters.sale && !singleGoal ? "Sale" : singleGoal ? singleGoal.label : "Shop all"}
+            </h1>
+            <p className="font-display text-ink-soft md:text-lg">
+              {filters.sale && !singleGoal ? "Limited-time offers on BioMe favourites." : singleGoal ? singleGoal.blurb : "Find the right support for every you."}
+            </p>
+          </div>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-soft">
+            {[
+              { icon: Leaf, text: "Zero sugar, vegan gummies" },
+              { icon: Truck, text: `Free delivery from S$${store.freeDeliveryFrom}` },
+              { icon: ShieldCheck, text: "Secure checkout" },
+            ].map((t) => (
+              <li key={t.text} className="inline-flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-mint-deep">
+                  <t.icon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+                </span>
+                {t.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <nav aria-label="Shop by goal" className="relative -mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-1">
+          {[{ id: "", label: "All products", count: products.length }, ...goals.map((g) => ({ id: g.id, label: g.label, count: products.filter((p) => p.goal === g.id).length }))].map((g) => {
+            const active = g.id ? filters.goal.length === 1 && filters.goal[0] === g.id : filters.goal.length === 0;
+            return (
+              <button
+                key={g.id || "all"}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilters((f) => ({ ...f, goal: g.id ? [g.id] : [] }))}
+                className={`press inline-flex h-10 shrink-0 items-center gap-2 rounded-pill border px-4 font-display text-sm font-medium transition-colors ${
+                  active ? "border-ink bg-ink text-white" : "border-wine/15 bg-white text-wine hover:border-wine/40"
+                }`}
+              >
+                {g.label}
+                <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${active ? "bg-white/20" : "bg-blush text-ink-soft"}`}>{g.count}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       {/* Search + sort bar */}
       <div className="flex flex-wrap items-center gap-2.5">
         <form role="search" onSubmit={(e) => e.preventDefault()} className="relative min-w-0 flex-1 basis-full sm:basis-auto">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-wine" aria-hidden />
           <input
             ref={searchRef}
             type="search"
@@ -102,8 +188,14 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
             onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
             placeholder="Search products, ingredients or goals"
             aria-label="Search products"
-            className="h-13 w-full rounded-pill border border-wine/20 bg-white pl-12 pr-12 text-[14px] outline-none placeholder:text-faint focus:border-berry [&::-webkit-search-cancel-button]:hidden"
+            className="peer h-13 w-full rounded-pill border border-wine/15 bg-white pr-14 pl-12 text-[15px] text-ink transition-[border-color,box-shadow] outline-none placeholder:text-faint hover:border-wine/40 focus:border-ink focus:shadow-[0_0_0_4px_rgb(28_28_26/0.06)] [&::-webkit-search-cancel-button]:hidden"
           />
+          {!filters.q && (
+            <kbd className="pointer-events-none absolute top-1/2 right-4 hidden h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded-md border border-line bg-blush-soft px-1.5 font-sans text-xs text-muted transition-opacity peer-focus:opacity-0 sm:flex">
+              /
+            </kbd>
+          )}
+          <Search className="pointer-events-none absolute top-1/2 left-5 h-[18px] w-[18px] -translate-y-1/2 text-muted transition-colors peer-focus:text-ink" aria-hidden />
           {filters.q && (
             <button
               type="button"
@@ -126,35 +218,37 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
           <SlidersHorizontal className="h-4 w-4" aria-hidden />
           FILTERS{nActive > 0 && ` (${nActive})`}
         </button>
-        <label className="relative flex-1 sm:flex-none">
-          <span className="sr-only">Sort by</span>
-          <select
-            value={filters.sort}
-            onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value as SortKey }))}
-            className="h-13 w-full cursor-pointer appearance-none rounded-pill border border-wine/20 bg-white pl-4 pr-9 sm:pl-5 sm:pr-11 font-display text-sm font-bold text-wine outline-none focus:border-berry sm:w-[220px]"
-          >
-            {sortOptions.map((o) => (
-              <option key={o.id} value={o.id}>
-                Sort: {o.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wine sm:right-4" aria-hidden />
-        </label>
+        <SortMenu value={filters.sort} options={sortOptions} onChange={(sort: SortKey) => setFilters((f) => ({ ...f, sort }))} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[260px_1fr] lg:gap-8">
         {/* Desktop filters */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-32 rounded-[24px] border border-line bg-white p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <span className="font-display text-lg font-medium text-ink">Filters</span>
+        <aside className="hidden lg:block" aria-label="Filters">
+          <div className="sticky top-32 rounded-[20px] border border-line bg-white px-5 pt-5 pb-2">
+            <div className="flex items-center justify-between border-b border-line pb-4">
+              <h2 className="font-display text-base font-medium text-ink">Filters</h2>
               {nActive > 0 && (
-                <button type="button" onClick={clearAll} className="text-sm font-semibold text-berry hover:underline">
-                  Clear all
+                <button type="button" onClick={clearAll} className="text-[13px] text-ink-soft underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
+                  Clear all ({nActive})
                 </button>
               )}
             </div>
+            {chips.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 border-b border-line-soft py-3">
+                {chips.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={c.remove}
+                    aria-label={`Remove ${c.label}`}
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-blush-soft px-2 text-[12px] text-ink hover:border-ink/40"
+                  >
+                    {c.label}
+                    <X className="h-3 w-3 text-muted" aria-hidden />
+                  </button>
+                ))}
+              </div>
+            )}
             <FacetList groups={groups} filters={filters} onToggle={toggle} />
           </div>
         </aside>
@@ -170,14 +264,14 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
                 type="button"
                 onClick={c.remove}
                 aria-label={`Remove ${c.label}`}
-                className="press inline-flex h-8 items-center gap-1.5 rounded-pill bg-blush px-3 text-[12px] font-semibold text-wine hover:bg-tint-berry"
+                className="press inline-flex h-8 items-center gap-1.5 rounded-pill bg-blush px-3 text-[12px] font-semibold text-wine hover:bg-tint-berry lg:hidden"
               >
                 {c.label}
                 <X className="h-3.5 w-3.5" aria-hidden />
               </button>
             ))}
             {chips.length > 1 && (
-              <button type="button" onClick={() => setFilters((f) => ({ ...emptyFilters, sort: f.sort }))} className="text-[12px] font-semibold text-berry hover:underline">
+              <button type="button" onClick={() => setFilters((f) => ({ ...emptyFilters, sort: f.sort }))} className="text-[12px] font-semibold text-berry hover:underline lg:hidden">
                 Clear all
               </button>
             )}
@@ -186,7 +280,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
           {results.length > 0 ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
               {results.map((p, i) => (
-                <ProductCard key={p.slug} product={p} priority={i < 3} className="rounded-[24px] border border-wine/10" />
+                <ProductCard key={p.slug} product={p} priority={i < 3} className="rounded-[24px] border border-wine/10 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lift" />
               ))}
             </div>
           ) : (

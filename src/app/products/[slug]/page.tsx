@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowRight, BadgeCheck, Clock, Tag } from "lucide-react";
+import { AlertTriangle, ArrowRight, BadgeCheck, Check, ChevronRight, Clock, Minus, Plus, ShieldCheck, Sparkles, Tag, Truck } from "lucide-react";
 import { AddToCartPanel } from "@/components/add-to-cart";
 import { DietaryBadges } from "@/components/dietary-badges";
 import { ProductGallery } from "@/components/product-gallery";
@@ -35,100 +35,150 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
   const related = products.filter((x) => x.slug !== p.slug && x.goal === p.goal).concat(products.filter((x) => x.goal !== p.goal));
 
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-3 pb-24 pt-5 md:px-6 md:pt-8">
-      <section className="grid gap-6 rounded-[32px] border border-line bg-white p-3 md:p-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10 lg:p-10">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-4 pt-5 pb-24 md:px-6 md:pt-8">
+      <nav aria-label="Breadcrumb" className="-mb-10 flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+        <Link href="/" className="hover:text-ink">
+          Home
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5 text-faint" aria-hidden />
+        <Link href="/shop" className="hover:text-ink">
+          Shop
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5 text-faint" aria-hidden />
+        <Link href={`/shop?goal=${p.goal}`} className="hover:text-ink">
+          {p.goalLabel}
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5 text-faint" aria-hidden />
+        <span className="text-ink">{p.name}</span>
+      </nav>
+
+      <section className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
         <ProductGallery images={p.images.gallery} name={p.name} tint={tintClass[p.accent]} />
 
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-2.5">
-            <span className="inline-flex h-9 items-center rounded-pill bg-berry px-4 font-display text-xs font-medium tracking-[0.08em] text-white">
-              NO. {p.collectionNo}
-            </span>
-            <Link
-              href={`/shop?goal=${p.goal}`}
-              className="press inline-flex h-9 items-center gap-1.5 rounded-pill border border-berry/40 bg-white px-4 font-display text-xs font-medium tracking-[0.08em] text-berry hover:border-berry"
-            >
-              SHOP {p.goalLabel.toUpperCase()} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+        <div className="flex flex-col">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-display text-xs font-semibold tracking-[0.16em] text-berry">NO. {p.collectionNo}</span>
+            <span aria-hidden className="h-1 w-1 rounded-full bg-faint" />
+            <Link href={`/shop?goal=${p.goal}`} className="font-display text-xs font-semibold tracking-[0.16em] text-ink-soft hover:text-berry">
+              {p.goalLabel.toUpperCase()}
             </Link>
           </div>
+          <h1 className="mt-3 font-serif text-[30px] font-medium leading-[1.05] tracking-[-0.02em] text-ink md:text-[42px]">{p.name}</h1>
+          <p className="mt-2 text-[15px] text-ink-soft md:text-lg">{p.tagline}</p>
 
-          <div className="flex flex-col gap-5 rounded-[28px] border border-line p-5 md:p-7">
-            <span className="h-1 w-14 rounded-pill bg-rose" aria-hidden />
-            <div className="flex flex-col gap-2">
-              <nav aria-label="Breadcrumb" className="flex flex-wrap gap-1.5 text-xs text-muted">
-                <Link href="/" className="hover:text-berry">
-                  Home
-                </Link>
-                <span>/</span>
-                <Link href="/shop" className="hover:text-berry">
-                  Shop
-                </Link>
-              </nav>
-              <h1 className="font-serif text-[22px] font-medium leading-[1.2] tracking-[-0.01em] text-ink md:text-[26px]">
-                [BioMe] {p.name} {p.format === "Powder" ? "300g" : ""}
-              </h1>
-              <p className="text-sm text-ink-soft md:text-[15px]">{p.tagline}</p>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <PriceTag product={p} size="page" />
-              {sale && (
-                <p className="inline-flex w-fit items-center gap-2 rounded-pill border border-wine/15 bg-sun px-2.5 py-1 font-display text-[10.5px] font-medium tracking-[0.08em] text-wine">
-                  <Tag className="h-3.5 w-3.5" aria-hidden />
-                  {(sale.label ?? "Sale").toUpperCase()} · SAVE {sale.percentOff}%{sale.endsOn && ` · ENDS ${formatDay(sale.endsOn).toUpperCase()}`}
-                </p>
-              )}
-              <p className="text-[13px] leading-relaxed text-muted">
-                {p.size} · {p.flavour} flavour · Pay by {store.paymentMethods.join(", ").toLowerCase()}
-              </p>
-            </div>
-
-            <AddToCartPanel slug={p.slug} name={p.name} />
-            <WishlistButton slug={p.slug} name={p.name} variant="full" />
-
-            {p.dietary.length > 0 && <DietaryBadges items={p.dietary} />}
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <PriceTag product={p} size="page" />
+            {sale && (
+              <span className="inline-flex items-center gap-1.5 rounded-pill border border-wine/15 bg-sun px-3 py-1 font-display text-[11px] font-medium tracking-[0.06em] text-wine">
+                <Tag className="h-3.5 w-3.5" aria-hidden />
+                {(sale.label ?? "Sale").toUpperCase()}
+                {sale.endsOn && ` · ENDS ${formatDay(sale.endsOn).toUpperCase()}`}
+              </span>
+            )}
           </div>
 
-          <ul className="grid grid-cols-2 gap-2.5 sm:gap-3">
-            {p.highlights.map((h) => (
-              <li key={h.title} className={`flex flex-col gap-1 rounded-2xl p-4 ${tintClass[p.accent]}`}>
-                <span className="font-display text-sm font-semibold text-wine">{h.title}</span>
-                <span className="text-[13px] leading-relaxed text-ink-soft">{h.text}</span>
+          <ul className="mt-5 flex flex-wrap gap-2 text-[13px] text-ink-soft">
+            {[p.format, p.size, `${p.flavour} flavour`].filter(Boolean).map((t) => (
+              <li key={t} className="rounded-pill border border-line bg-white px-3 py-1.5">
+                {t}
               </li>
             ))}
           </ul>
 
-          <div className="flex flex-col divide-y divide-line-soft rounded-2xl border border-line">
-            {p.howToUse && (
-              <p className="flex gap-3 p-4 text-sm">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-berry" aria-hidden />
-                <span>
-                  <b className="font-display font-bold text-wine">How to use.</b> {p.howToUse}
-                </span>
-              </p>
-            )}
-            <p className="flex gap-3 p-4 text-sm">
-              <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-berry" aria-hidden />
-              <span>
-                <b className="font-display font-bold text-wine">Quality.</b> {p.certifications.join(" · ")}
-              </span>
-            </p>
-            {p.contains && (
-              <p className="flex gap-3 p-4 text-sm">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
-                <span>
-                  <b className="font-display font-bold text-wine">Allergens.</b> Contains {p.contains.toLowerCase()}.
-                </span>
-              </p>
-            )}
+          {p.dietary.length > 0 && (
+            <div className="mt-4">
+              <DietaryBadges items={p.dietary} />
+            </div>
+          )}
+
+          <div className="mt-6 flex flex-col gap-3 border-t border-line pt-6">
+            <AddToCartPanel slug={p.slug} name={p.name} />
+            <WishlistButton slug={p.slug} name={p.name} variant="full" />
           </div>
-          <p className="text-xs leading-relaxed text-faint">
+
+          <ul className="mt-5 grid gap-2 rounded-[20px] bg-blush-soft p-4 text-[13px] text-ink-soft sm:grid-cols-3">
+            {[
+              { icon: Truck, title: "Free delivery", text: `On orders from S$${store.freeDeliveryFrom}` },
+              { icon: ShieldCheck, title: "Secure checkout", text: "Card, PayNow, Apple Pay" },
+              { icon: BadgeCheck, title: "Quality tested", text: "USA formulation" },
+            ].map((t) => (
+              <li key={t.title} className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-mint-deep">
+                  <t.icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+                </span>
+                <span className="flex flex-col leading-tight">
+                  <span className="font-medium text-ink">{t.title}</span>
+                  <span className="text-xs text-muted">{t.text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          {p.highlights.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-[12px] font-semibold tracking-[0.12em] text-ink uppercase">Why you&apos;ll love it</h2>
+              <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {p.highlights.map((h) => (
+                  <li key={h.title} className="flex gap-3 rounded-2xl border border-line bg-white p-4">
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tintClass[p.accent]} text-wine`}>
+                      <Sparkles className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+                    </span>
+                    <span className="flex flex-col gap-0.5">
+                      <span className="font-display text-sm font-semibold text-ink">{h.title}</span>
+                      <span className="text-[13px] leading-relaxed text-ink-soft">{h.text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="mt-8 border-t border-line">
+            {[
+              p.howToUse && { icon: Clock, title: "How to use", body: <p>{p.howToUse}</p> },
+              p.certifications.length > 0 && {
+                icon: BadgeCheck,
+                title: "Quality and certifications",
+                body: (
+                  <ul className="flex flex-wrap gap-2">
+                    {p.certifications.map((c) => (
+                      <li key={c} className="inline-flex items-center gap-1.5 rounded-pill bg-blush-soft px-3 py-1.5 text-[13px] text-ink">
+                        <Check className="h-3.5 w-3.5 text-mint-deep" strokeWidth={2.5} aria-hidden />
+                        {c}
+                      </li>
+                    ))}
+                  </ul>
+                ),
+              },
+              p.contains && { icon: AlertTriangle, title: "Allergens", body: <p>Contains {p.contains.toLowerCase()}.</p> },
+            ]
+              .filter((x): x is { icon: typeof Clock; title: string; body: React.JSX.Element } => !!x)
+              .map((d, i) => (
+                <details key={d.title} open={i === 0} className="group/acc border-b border-line">
+                  <summary className="flex cursor-pointer list-none items-center gap-3 py-4 [&::-webkit-details-marker]:hidden">
+                    <d.icon className={`h-4 w-4 shrink-0 ${d.title === "Allergens" ? "text-danger" : "text-berry"}`} strokeWidth={1.8} aria-hidden />
+                    <span className="flex-1 font-display text-[15px] font-medium text-ink">{d.title}</span>
+                    <Plus className="h-4 w-4 text-ink-soft group-open/acc:hidden" strokeWidth={1.75} aria-hidden />
+                    <Minus className="hidden h-4 w-4 text-ink-soft group-open/acc:block" strokeWidth={1.75} aria-hidden />
+                  </summary>
+                  <div className="pb-5 pl-7 text-[14px] leading-relaxed text-ink-soft">{d.body}</div>
+                </details>
+              ))}
+          </div>
+
+          <p className="mt-5 text-xs leading-relaxed text-faint">
             Food supplements should not replace a varied, balanced diet. Speak to your doctor before use if you are pregnant, nursing or taking medication.
           </p>
         </div>
       </section>
 
       <section className="flex flex-col gap-6">
-        <h2 className="font-serif text-[24px] font-medium leading-none tracking-[-0.01em] text-ink md:text-[32px]">You may also like</h2>
+        <div className="flex items-end justify-between gap-4">
+          <h2 className="font-serif text-[26px] font-medium leading-none tracking-[-0.01em] text-ink md:text-[36px]">You may also like</h2>
+          <Link href="/shop" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink underline decoration-line decoration-2 underline-offset-[6px] hover:text-berry hover:decoration-berry">
+            Shop all <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
         <ProductRow products={related} />
       </section>
     </main>
