@@ -9,7 +9,18 @@ type Option<T extends string> = { id: T; label: string };
  * A styled replacement for <select>: a button that opens a listbox.
  * Keyboard: Enter/Space/↓ opens, ↑↓ Home End move, Enter picks, Esc closes.
  */
-export function SortMenu<T extends string>({ value, options, onChange }: { value: T; options: Option<T>[]; onChange: (value: T) => void }) {
+export function SortMenu<T extends string>({
+  value,
+  options,
+  onChange,
+  compact = false,
+}: {
+  value: T;
+  options: Option<T>[];
+  onChange: (value: T) => void;
+  /** Small pill for tight rows (phones). */
+  compact?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -54,7 +65,7 @@ export function SortMenu<T extends string>({ value, options, onChange }: { value
   };
 
   return (
-    <div ref={root} className="relative flex-1 sm:flex-none">
+    <div ref={root} className={compact ? "relative shrink-0" : "relative flex-1 sm:flex-none"}>
       <button
         ref={button}
         type="button"
@@ -68,14 +79,16 @@ export function SortMenu<T extends string>({ value, options, onChange }: { value
             show();
           }
         }}
-        className={`flex h-13 w-full items-center gap-2.5 rounded-pill border bg-white pr-4 pl-4 text-left transition-[border-color,box-shadow] outline-none sm:w-[248px] sm:pl-5 ${
+        className={`flex items-center rounded-pill border bg-white text-left transition-[border-color,box-shadow] outline-none ${
+          compact ? "h-9 gap-1.5 px-3" : "h-13 w-full gap-2.5 pr-4 pl-4 sm:w-[248px] sm:pl-5"
+        } ${
           open ? "border-ink shadow-[0_0_0_4px_rgb(28_28_26/0.06)]" : "border-wine/15 hover:border-wine/40 focus-visible:border-ink focus-visible:shadow-[0_0_0_4px_rgb(28_28_26/0.06)]"
         }`}
       >
-        <ArrowDownUp className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+        <ArrowDownUp className={`shrink-0 text-muted ${compact ? "h-3.5 w-3.5" : "h-4 w-4"}`} aria-hidden />
         <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-          <span className="shrink-0 text-[13px] text-muted">Sort by</span>
-          <span className="truncate font-display text-sm font-semibold text-ink">{current.label}</span>
+          {!compact && <span className="shrink-0 text-[13px] text-muted">Sort by</span>}
+          <span className={`truncate font-display font-semibold text-ink ${compact ? "text-[13px]" : "text-sm"}`}>{current.label}</span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-ink-soft transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>

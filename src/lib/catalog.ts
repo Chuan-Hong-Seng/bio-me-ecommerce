@@ -5,9 +5,10 @@
  */
 import { cacheLife, cacheTag } from "next/cache";
 import { getPool } from "./db";
+import { activeKeywords } from "./search-data";
 import { designFor, type GoalInfo, type Product } from "./products";
 
-export type Catalog = { products: Product[]; goals: GoalInfo[] };
+export type Catalog = { products: Product[]; goals: GoalInfo[]; /** Keywords under the search bar, picked in Admin → Search. */ popularSearches: string[] };
 
 /** Shown when a product has no image yet. */
 const PLACEHOLDER_IMAGE = "/images/brand/logo-card-light.jpg";
@@ -17,7 +18,7 @@ export async function getCatalog(): Promise<Catalog> {
   cacheTag("catalog");
   cacheLife("max");
 
-  const [{ rows: cats }, { rows }] = await Promise.all([
+  const [{ rows: cats }, { rows }, popularSearches] = await Promise.all([
     getPool().query(
       `SELECT c.slug, c.name, c.description FROM category c
         WHERE EXISTS (SELECT 1 FROM product p WHERE p.category_id = c.id AND p.status = 'active')
@@ -29,6 +30,8 @@ export async function getCatalog(): Promise<Catalog> {
         WHERE p.status = 'active'
         ORDER BY p.created_at, p.id`,
     ),
+    // Before migration 006 runs there is no keyword table; show none rather than fail.
+    activeKeywords().catch(() => [] as string[]),
   ]);
 
   const products: Product[] = rows.map((r, i) => {
@@ -58,7 +61,7 @@ export async function getCatalog(): Promise<Catalog> {
     };
   });
 
-  return { products, goals: cats.map((c) => ({ id: c.slug, label: c.name, blurb: c.description })) };
+  return { products, goals: cats.map((c) => ({ id: c.slug, label: c.name, blurb: c.description })), popularSearches };
 }
 
 /** One active product by URL name, or undefined. */

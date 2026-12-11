@@ -120,7 +120,7 @@ export function CartView() {
   const total = subtotal === null ? null : Math.max(0, subtotal - (codeDiscount ?? 0)) + deliveryFeeFor(subtotal - (codeDiscount ?? 0));
 
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-24 pt-8 sm:px-6 md:pt-12">
+    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-4 pb-16 pt-6 sm:px-6 md:gap-6 md:pb-24 md:pt-12">
       <h1 className="font-serif text-[28px] font-medium tracking-[-0.01em] text-ink md:text-[44px]">
         Your cart {count > 0 && <span className="font-sans text-lg font-normal normal-case tracking-normal text-muted">({count} {count === 1 ? "item" : "items"})</span>}
       </h1>

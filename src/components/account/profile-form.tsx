@@ -35,11 +35,11 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   }
 
   return (
-    <form onSubmit={onSubmit} onChange={() => status !== "saving" && setStatus("idle")} className="flex flex-col gap-7">
+    <form onSubmit={onSubmit} onChange={() => status !== "saving" && setStatus("idle")} className="flex flex-col gap-5 md:gap-7">
       {profile.image ? (
-        <Image src={profile.image} alt="" width={112} height={112} className="h-24 w-24 rounded-full object-cover md:h-28 md:w-28" />
+        <Image src={profile.image} alt="" width={112} height={112} className="h-16 w-16 rounded-full object-cover md:h-28 md:w-28" />
       ) : (
-        <span className="flex h-24 w-24 items-center justify-center rounded-full bg-blush text-3xl font-light text-ink-soft md:h-28 md:w-28">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-blush text-2xl md:text-3xl font-light text-ink-soft md:h-28 md:w-28">
           {profile.name.trim().charAt(0).toUpperCase()}
         </span>
       )}
@@ -57,7 +57,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         <input name="phone" type="tel" defaultValue={profile.phone} autoComplete="tel" placeholder="+65 9123 4567" className={field} />
       </label>
 
-      <p className="mt-3 text-[15px] font-medium text-ink">Delivery Address</p>
+      <p className="mt-1 text-[15px] font-medium text-ink md:mt-3">Delivery Address</p>
       <label className={label}>
         <span className={caption}>Address</span>
         <input name="address" defaultValue={profile.address} autoComplete="street-address" placeholder="Block, street, unit number" className={field} />
@@ -67,7 +67,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         <input name="postalCode" defaultValue={profile.postalCode} autoComplete="postal-code" inputMode="numeric" placeholder="123456" className={field} />
       </label>
 
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="mt-2 flex flex-col gap-3 md:mt-4">
         <button
           type="submit"
           disabled={status === "saving"}

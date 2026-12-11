@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, FolderTree, LayoutDashboard, LogOut, Package, Receipt, ShoppingBag, Store, Tag, Users } from "lucide-react";
+import { ArrowUpRight, FolderTree, LayoutDashboard, LogOut, Package, Receipt, Search, ShoppingBag, Store, Tag, Users } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { Tooltip, TooltipBubble } from "./tooltip";
 
@@ -36,7 +36,13 @@ const sections = [
       },
     ],
   },
-  { title: "Marketing", links: [{ href: "/admin/promotions", label: "Promotions", icon: Tag, external: false }] },
+  {
+    title: "Marketing",
+    links: [
+      { href: "/admin/promotions", label: "Promotions", icon: Tag, external: false },
+      { href: "/admin/search", label: "Search", icon: Search, external: false },
+    ],
+  },
   { title: "People", links: [{ href: "/admin/users", label: "Users", icon: Users, external: false }] },
   {
     title: "Storefront",
@@ -116,6 +122,7 @@ const crumbs: [RegExp, string][] = [
   [/^\/admin\/products/, "Products"],
   [/^\/admin\/categories/, "Categories"],
   [/^\/admin\/promotions/, "Promotions"],
+  [/^\/admin\/search/, "Search"],
   [/^\/admin\/orders\/[^/]+/, "Orders / Details"],
   [/^\/admin\/orders/, "Orders"],
   [/^\/admin\/users\/[^/]+/, "Users / Profile"],

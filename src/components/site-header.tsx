@@ -16,7 +16,7 @@ import { useWishlist } from "@/lib/wishlist";
 /** Bold pill links on the left of the nav. */
 const pills = [
   { href: "/shop?sort=new", label: "New", className: "border border-wine/15 bg-coral text-wine", dot: true },
-  { href: "/shop", label: "Bestsellers", className: "text-wine", star: true },
+  { href: "/#bestsellers", label: "Bestsellers", className: "text-wine", star: true },
   { href: "/shop?sale=1", label: "Sale", className: "border border-wine/15 bg-sun text-wine" },
   { href: "/#goals", label: "Shop by goal", className: "border border-wine/15 bg-mint text-wine", grid: true },
 ];

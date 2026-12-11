@@ -1,12 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check, CreditCard, QrCode, Truck } from "lucide-react";
+import { ArrowRight, CreditCard, Flame, QrCode, Truck } from "lucide-react";
 import { BrandEyebrow, BrandMark } from "@/components/brand-mark";
 import { DietaryBadges } from "@/components/dietary-badges";
 import { HeroCarousel, type HeroSlide } from "@/components/hero-carousel";
+import { ProductCard } from "@/components/product-card";
 import { ProductRow } from "@/components/product-row";
+import { getBestsellers } from "@/lib/bestsellers";
+import type { Product } from "@/lib/products";
 import { getCatalog } from "@/lib/catalog";
-import { brand } from "@/lib/store-config";
 
 const slides: HeroSlide[] = [
   {
@@ -101,106 +103,40 @@ function SectionHead({ eyebrow, title, sub, cta }: { eyebrow: string; title: str
 }
 
 /** Brand story: what the name means, told plainly. */
-function BrandStory() {
+
+/** Top sellers by units sold, each with its rank. */
+function Bestsellers({ products }: { products: Product[] }) {
+  if (!products.length) return null;
   return (
-    <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
-      <div className="relative overflow-hidden rounded-[28px] border border-wine/10 bg-tint-berry px-4 pt-4 pb-7 sm:px-5 sm:py-8 md:rounded-[32px] md:px-12 md:py-14">
-        <BrandMark className="pointer-events-none absolute -top-16 -right-14 hidden w-[320px] text-wine/[0.04] lg:block" />
-
-        <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-          <div className="relative">
-            <div className="relative aspect-[16/9] overflow-hidden rounded-[20px] bg-blush shadow-lift ring-4 ring-white md:rounded-[24px]">
-              <Image src="/images/banners/range.jpg" alt="The BioMe daily essentials: hair, sleep, skin and immunity" fill sizes="(min-width: 1024px) 700px, 100vw" className="object-cover" />
-            </div>
-            <span className="absolute -bottom-3.5 left-4 inline-flex items-center gap-2 rounded-pill border border-wine/10 bg-white px-3.5 py-1.5 font-display text-[11px] font-semibold tracking-[0.06em] text-wine shadow md:-bottom-4 md:left-8 md:px-4 md:py-2 md:text-sm">
-              <span aria-hidden className="h-2 w-2 rounded-full bg-mint-deep" />6 DAILY ESSENTIALS
+    <section id="bestsellers" className="mx-auto w-full max-w-[1440px] scroll-mt-28 px-4 md:px-6">
+      <SectionHead eyebrow="MOST LOVED · BEST SELLERS" title="Best sellers" sub="The BioMe favourites shoppers come back for." cta={{ href: "/shop", label: "Shop all" }} />
+      <ol className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0">
+        {products.map((p, i) => (
+          <li key={p.slug} className="flex w-[68%] shrink-0 snap-start flex-col gap-2.5 sm:w-[42%] md:w-auto">
+            <span className="flex items-center gap-2">
+              <span className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-display text-sm font-bold tabular-nums ${i === 0 ? "bg-berry text-white" : "bg-tint-berry text-wine"}`}>
+                {i + 1}
+              </span>
+              <span className="inline-flex items-center gap-1 font-display text-[11px] font-semibold tracking-[0.12em] text-ink-soft md:text-xs">
+                {i === 0 && <Flame className="h-3.5 w-3.5 text-berry" aria-hidden />}
+                {i === 0 ? "NO. 1 BEST SELLER" : `TOP ${i + 1}`}
+              </span>
             </span>
-          </div>
-
-          <div className="flex flex-col pt-2 lg:pt-0">
-            <BrandEyebrow>WHY WE ARE CALLED BIOME</BrandEyebrow>
-            <h2 className="mt-3 font-serif text-[38px] font-medium leading-[1] tracking-[-0.03em] text-ink md:mt-4 md:text-[52px]">
-              <span className="block sm:inline">Better Bio.</span> <span className="block text-berry sm:inline">Better Me.</span>
-            </h2>
-
-            {/* Phones: one compact card, word on the left. Larger screens: two cards joined by a plus. */}
-            <dl className="mt-6 divide-y divide-line-soft rounded-[20px] border border-wine/10 bg-white sm:hidden">
-              {brand.definitions.map((d) => (
-                <div key={d.word} className="grid grid-cols-[64px_1fr] items-start gap-3 px-4 py-4">
-                  <dt className="font-serif text-[30px] leading-none font-medium tracking-[-0.02em] text-ink">{d.word}</dt>
-                  <dd className="flex flex-col gap-0.5">
-                    <span className="text-[11px] text-faint italic">{d.kind}</span>
-                    <span className="text-[14px] leading-snug text-ink-soft">{d.meaning}</span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <dl className="mt-8 hidden gap-3 sm:grid sm:grid-cols-2">
-              {brand.definitions.map((d, i) => (
-                <div key={d.word} className="relative flex flex-col gap-2 rounded-[20px] border border-wine/10 bg-white p-5">
-                  <dt className="flex items-baseline gap-2">
-                    <span className="font-serif text-[34px] font-medium leading-none tracking-[-0.02em] text-ink">{d.word}</span>
-                    <span className="text-xs text-faint italic">{d.kind}</span>
-                  </dt>
-                  <dd className="text-[14px] leading-relaxed text-ink-soft">{d.meaning}</dd>
-                  {i === 0 && (
-                    <span aria-hidden className="absolute top-1/2 -right-[18px] z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-berry font-display text-lg font-medium text-white sm:flex">
-                      +
-                    </span>
-                  )}
-                </div>
-              ))}
-            </dl>
-
-            <p className="mt-5 max-w-[520px] text-[15px] leading-relaxed text-ink md:mt-6 md:text-[17px]">{brand.statement}</p>
-
-            <ul className="mt-5 grid grid-cols-2 gap-2 sm:mt-6 sm:flex sm:flex-wrap">
-              {brand.facts.map((f) => (
-                <li key={f} className="inline-flex items-center gap-1.5 rounded-pill border border-wine/10 bg-white/70 px-3 py-1.5 text-[12.5px] text-ink-soft sm:text-[13px]">
-                  <Check className="h-3.5 w-3.5 text-mint-deep" strokeWidth={2.5} aria-hidden />
-                  {f}
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-7 flex flex-col items-stretch gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-              <Link href="/shop" className="press inline-flex h-12 items-center justify-center gap-2.5 rounded-pill bg-ink px-6 font-display text-sm font-bold tracking-[0.08em] text-white hover:bg-berry">
-                SHOP THE COLLECTION <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-              <Link
-                href="/#goals"
-                className="inline-flex h-12 items-center justify-center rounded-pill border border-wine/15 bg-white text-sm font-medium text-ink transition-colors hover:border-ink sm:h-auto sm:border-0 sm:bg-transparent sm:underline sm:decoration-line sm:decoration-2 sm:underline-offset-[6px] sm:hover:text-berry sm:hover:decoration-berry"
-              >
-                Find your goal
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+            <ProductCard product={p} className="flex-1 rounded-[24px] border border-wine/15 transition-shadow hover:shadow-lift" />
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
 export default async function Home() {
   const { products, goals } = await getCatalog();
+  const bestsellers = await getBestsellers(products);
   return (
-    <main className="flex flex-col gap-16 pb-24 md:gap-24">
+    <main className="flex flex-col gap-10 pb-16 md:gap-24 md:pb-24">
       <HeroCarousel slides={slides} />
 
-      <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
-        <Link href="/shop" className="group relative mx-auto block aspect-[16/9] w-full max-w-[1000px] overflow-hidden rounded-[28px] border border-wine/10 bg-blush shadow-lift">
-          <Image
-            src="/images/banners/small-gummies-singapore-day.jpg"
-            alt="The BioMe range in front of the Singapore skyline: Small Gummies. Big Energy."
-            fill
-            sizes="(min-width: 1032px) 1000px, 100vw"
-            className="object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-          />
-          <span className="sr-only">Shop the range</span>
-        </Link>
-      </section>
-
-      <BrandStory />
 
       <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
         <SectionHead
@@ -211,6 +147,8 @@ export default async function Home() {
         />
         <ProductRow products={products} />
       </section>
+
+      <Bestsellers products={bestsellers} />
 
       <section id="goals" className="mx-auto w-full max-w-[1440px] scroll-mt-28 px-4 md:px-6">
         <SectionHead eyebrow="SHOP BY GOAL" title="What does your body need?" />
@@ -231,10 +169,16 @@ export default async function Home() {
       </section>
 
       <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
-        <div className="relative grid overflow-hidden rounded-[32px] bg-wine md:grid-cols-2">
+        <div className="relative grid overflow-hidden rounded-[32px] bg-wine md:grid-cols-[1.3fr_1fr]">
           <BrandMark className="pointer-events-none absolute -bottom-10 -right-8 hidden w-[340px] text-white/[0.05] md:block" />
-          <div className="relative aspect-square md:aspect-auto md:min-h-[520px]">
-            <Image src="/images/lifestyle/collagen-drink.jpg" alt="A woman enjoying a strawberry collagen drink" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+          <div className="relative aspect-[16/9] md:aspect-auto md:min-h-[440px]">
+            <Image
+              src="/images/banners/small-gummies-singapore-day.jpg"
+              alt="The BioMe range in front of the Singapore skyline: Small Gummies. Big Energy."
+              fill
+              sizes="(min-width: 768px) 56vw, 100vw"
+              className="object-cover"
+            />
           </div>
           <div className="flex flex-col justify-center gap-5 p-6 text-white md:p-14">
             <BrandEyebrow className="text-highlight">WHY BIOME</BrandEyebrow>

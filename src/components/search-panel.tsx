@@ -9,15 +9,14 @@ import { useCatalog } from "./catalog-provider";
 import { pricing } from "@/lib/promotions";
 import { matchesQuery } from "@/lib/search";
 import { formatPrice } from "@/lib/store-config";
-
-const popular = ["Biotin", "Collagen", "Sleep", "Zinc", "Vegan"];
+import { logSearch } from "@/app/search-actions";
 
 /**
  * Search icon in the header. Opens a full-width bar that drops down under the
  * header (positioned against the sticky <header>), with suggestions and products.
  */
 export function SearchPanel() {
-  const { products, goals } = useCatalog();
+  const { products, goals, popularSearches: popular } = useCatalog();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -26,7 +25,7 @@ export function SearchPanel() {
   const term = q.trim();
   const hits = term ? products.filter((p) => matchesQuery(p, term)) : products.slice(0, 4);
   const suggestions = term
-    ? [...popular, ...goals.map((g) => g.label)].filter((s) => s.toLowerCase().includes(term.toLowerCase()) && s.toLowerCase() !== term.toLowerCase())
+    ? [...new Set([...popular, ...goals.map((g) => g.label)])].filter((s) => s.toLowerCase().includes(term.toLowerCase()) && s.toLowerCase() !== term.toLowerCase())
     : popular;
 
   useEffect(() => {
@@ -123,7 +122,14 @@ export function SearchPanel() {
                     <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0">
                       {hits.slice(0, 4).map((p) => (
                         <li key={p.slug} className="w-[150px] shrink-0 md:w-auto">
-                          <Link href={`/products/${p.slug}`} onClick={close} className="group flex flex-col gap-2.5">
+                          <Link
+                            href={`/products/${p.slug}`}
+                            onClick={() => {
+                              if (term) void logSearch(term);
+                              close();
+                            }}
+                            className="group flex flex-col gap-2.5"
+                          >
                             <span className="relative aspect-square overflow-hidden rounded-2xl bg-blush">
                               <Image src={p.images.card} alt="" fill sizes="(min-width: 768px) 240px, 150px" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                             </span>

@@ -7,6 +7,7 @@ import { BrandEyebrow, BrandMark } from "./brand-mark";
 import { ProductCard } from "@/components/product-card";
 import { SortMenu } from "./sort-menu";
 import { useCatalog } from "./catalog-provider";
+import { logSearch } from "@/app/search-actions";
 import { activeCount, applyFilters, emptyFilters, facets, filtersToQuery, ON_SALE, selectedValues, sortOptions, toggleValue, type FacetGroup, type FacetKey, type ShopFilters, type SortKey } from "@/lib/search";
 
 
@@ -78,7 +79,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { products, goals, goalLabel } = useCatalog();
+  const { products, goals, goalLabel, popularSearches } = useCatalog();
   const results = useMemo(() => applyFilters(products, filters), [products, filters]);
   const groups = useMemo(() => facets(products, filters), [products, filters]);
   const nActive = activeCount(filters);
@@ -88,6 +89,18 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
     const t = setTimeout(() => window.history.replaceState(null, "", `/shop${filtersToQuery(filters)}`), 250);
     return () => clearTimeout(t);
   }, [filters]);
+
+  // Count a search once the shopper stops typing (feeds Admin → Search).
+  const lastLogged = useRef("");
+  useEffect(() => {
+    const term = filters.q.trim().toLowerCase();
+    if (term.length < 2 || term === lastLogged.current) return;
+    const t = setTimeout(() => {
+      lastLogged.current = term;
+      void logSearch(term);
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [filters.q]);
 
   // "/" jumps to the search box, like most stores.
   useEffect(() => {
@@ -129,19 +142,19 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
   return (
     <>
       {/* Header band: title, trust points and quick goal tabs */}
-      <div className="relative overflow-hidden rounded-[32px] border border-wine/10 bg-tint-berry px-5 pt-7 pb-5 md:px-10 md:pt-10 md:pb-7">
+      <div className="relative overflow-hidden rounded-[24px] border border-wine/10 bg-tint-berry px-4 pt-5 pb-4 md:rounded-[32px] md:px-10 md:pt-10 md:pb-7">
         <BrandMark className="pointer-events-none absolute -top-10 -right-8 hidden w-[260px] text-wine/[0.05] md:block" />
         <div className="relative flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-          <div className="flex flex-col gap-2">
-            <BrandEyebrow>BIOME DAILY COLLECTION</BrandEyebrow>
-            <h1 className="font-serif text-[32px] font-medium leading-[1.02] tracking-[-0.02em] text-ink md:text-[52px]">
+          <div className="flex flex-col gap-1.5 md:gap-2">
+            <BrandEyebrow className="text-berry text-[11px] md:text-[13px]">BIOME DAILY COLLECTION</BrandEyebrow>
+            <h1 className="font-serif text-[28px] font-medium leading-[1.02] tracking-[-0.02em] text-ink md:text-[52px]">
               {filters.sale && !singleGoal ? "Sale" : singleGoal ? singleGoal.label : "Shop all"}
             </h1>
-            <p className="font-display text-ink-soft md:text-lg">
+            <p className="font-display text-sm text-ink-soft md:text-lg">
               {filters.sale && !singleGoal ? "Limited-time offers on BioMe favourites." : singleGoal ? singleGoal.blurb : "Find the right support for every you."}
             </p>
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-soft">
+          <ul className="hidden flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-soft md:flex">
             {[
               { icon: Leaf, text: "Zero sugar, vegan gummies" },
               { icon: Truck, text: `Free delivery from S$${store.freeDeliveryFrom}` },
@@ -157,7 +170,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
           </ul>
         </div>
 
-        <nav aria-label="Shop by goal" className="relative -mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-1">
+        <nav aria-label="Shop by goal" className="no-scrollbar relative -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1 md:mt-6">
           {[{ id: "", label: "All products", count: products.length }, ...goals.map((g) => ({ id: g.id, label: g.label, count: products.filter((p) => p.goal === g.id).length }))].map((g) => {
             const active = g.id ? filters.goal.length === 1 && filters.goal[0] === g.id : filters.goal.length === 0;
             return (
@@ -166,7 +179,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilters((f) => ({ ...f, goal: g.id ? [g.id] : [] }))}
-                className={`press inline-flex h-10 shrink-0 items-center gap-2 rounded-pill border px-4 font-display text-sm font-medium transition-colors ${
+                className={`press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border px-3.5 font-display text-[13px] font-medium md:h-10 md:gap-2 md:px-4 md:text-sm transition-colors ${
                   active ? "border-ink bg-ink text-white" : "border-wine/15 bg-white text-wine hover:border-wine/40"
                 }`}
               >
@@ -179,23 +192,23 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
       </div>
 
       {/* Search + sort bar */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        <form role="search" onSubmit={(e) => e.preventDefault()} className="relative min-w-0 flex-1 basis-full sm:basis-auto">
+      <div className="flex items-center gap-2 md:gap-2.5">
+        <form role="search" onSubmit={(e) => e.preventDefault()} className="relative min-w-0 flex-1">
           <input
             ref={searchRef}
             type="search"
             value={filters.q}
             onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
-            placeholder="Search products, ingredients or goals"
+            placeholder="Search products"
             aria-label="Search products"
-            className="peer h-13 w-full rounded-pill border border-wine/15 bg-white pr-14 pl-12 text-[15px] text-ink transition-[border-color,box-shadow] outline-none placeholder:text-faint hover:border-wine/40 focus:border-ink focus:shadow-[0_0_0_4px_rgb(28_28_26/0.06)] [&::-webkit-search-cancel-button]:hidden"
+            className="peer h-12 w-full rounded-pill border border-wine/15 bg-white pr-12 pl-11 text-[15px] md:h-13 md:pr-14 md:pl-12 text-ink transition-[border-color,box-shadow] outline-none placeholder:text-faint hover:border-wine/40 focus:border-ink focus:shadow-[0_0_0_4px_rgb(28_28_26/0.06)] [&::-webkit-search-cancel-button]:hidden"
           />
           {!filters.q && (
             <kbd className="pointer-events-none absolute top-1/2 right-4 hidden h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded-md border border-line bg-blush-soft px-1.5 font-sans text-xs text-muted transition-opacity peer-focus:opacity-0 sm:flex">
               /
             </kbd>
           )}
-          <Search className="pointer-events-none absolute top-1/2 left-5 h-[18px] w-[18px] -translate-y-1/2 text-muted transition-colors peer-focus:text-ink" aria-hidden />
+          <Search className="pointer-events-none absolute top-1/2 left-4 h-[18px] w-[18px] md:left-5 -translate-y-1/2 text-muted transition-colors peer-focus:text-ink" aria-hidden />
           {filters.q && (
             <button
               type="button"
@@ -213,13 +226,37 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          className="press flex h-13 flex-1 items-center justify-center gap-2 rounded-pill border border-wine/15 bg-sun px-5 font-display text-sm font-medium tracking-[0.06em] text-wine sm:flex-none lg:hidden"
+          aria-label={`Filters${nActive ? ` (${nActive} on)` : ""}`}
+          className="press relative flex h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-pill border border-wine/15 bg-sun font-display text-sm font-medium tracking-[0.06em] text-wine sm:w-auto sm:px-5 md:h-13 lg:hidden"
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden />
-          FILTERS{nActive > 0 && ` (${nActive})`}
+          <span className="hidden sm:inline">FILTERS{nActive > 0 && ` (${nActive})`}</span>
+          {nActive > 0 && (
+            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[11px] font-semibold tracking-normal text-white sm:hidden">{nActive}</span>
+          )}
         </button>
-        <SortMenu value={filters.sort} options={sortOptions} onChange={(sort: SortKey) => setFilters((f) => ({ ...f, sort }))} />
+        <div className="hidden sm:block">
+          <SortMenu value={filters.sort} options={sortOptions} onChange={(sort: SortKey) => setFilters((f) => ({ ...f, sort }))} />
+        </div>
       </div>
+
+      {/* Popular searches, picked in Admin → Search */}
+      {!filters.q && popularSearches.length > 0 && (
+        <div className="no-scrollbar -mx-4 -mt-1 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 text-[12px] md:mx-0 md:gap-2 md:px-0 md:text-[13px]">
+          <span className="shrink-0 pl-1 text-muted">Popular:</span>
+          {popularSearches.map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setFilters((f) => ({ ...f, q: k }))}
+              className="press inline-flex h-7 shrink-0 items-center gap-1.5 rounded-pill border border-wine/15 bg-white px-3 text-ink-soft md:h-8 md:px-3.5 transition-colors hover:border-ink hover:text-ink"
+            >
+              <Search className="h-3 w-3 text-faint" aria-hidden />
+              {k}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[260px_1fr] lg:gap-8">
         {/* Desktop filters */}
@@ -275,6 +312,9 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
                 Clear all
               </button>
             )}
+            <span className="ml-auto sm:hidden">
+              <SortMenu compact value={filters.sort} options={sortOptions} onChange={(sort: SortKey) => setFilters((f) => ({ ...f, sort }))} />
+            </span>
           </div>
 
           {results.length > 0 ? (

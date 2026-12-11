@@ -35,8 +35,8 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
   const related = products.filter((x) => x.slug !== p.slug && x.goal === p.goal).concat(products.filter((x) => x.goal !== p.goal));
 
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-4 pt-5 pb-24 md:px-6 md:pt-8">
-      <nav aria-label="Breadcrumb" className="-mb-10 flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 pt-4 pb-16 md:gap-16 md:px-6 md:pt-8 md:pb-24">
+      <nav aria-label="Breadcrumb" className="-mb-7 flex flex-wrap items-center gap-1.5 text-xs text-muted md:-mb-10 md:text-[13px]">
         <Link href="/" className="hover:text-ink">
           Home
         </Link>
@@ -52,7 +52,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         <span className="text-ink">{p.name}</span>
       </nav>
 
-      <section className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+      <section className="grid gap-5 md:gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
         <ProductGallery images={p.images.gallery} name={p.name} tint={tintClass[p.accent]} />
 
         <div className="flex flex-col">
@@ -63,10 +63,10 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
               {p.goalLabel.toUpperCase()}
             </Link>
           </div>
-          <h1 className="mt-3 font-serif text-[30px] font-medium leading-[1.05] tracking-[-0.02em] text-ink md:text-[42px]">{p.name}</h1>
-          <p className="mt-2 text-[15px] text-ink-soft md:text-lg">{p.tagline}</p>
+          <h1 className="mt-2 font-serif text-[26px] md:mt-3 font-medium leading-[1.05] tracking-[-0.02em] text-ink md:text-[42px]">{p.name}</h1>
+          <p className="mt-1.5 text-[14px] text-ink-soft md:mt-2 md:text-lg">{p.tagline}</p>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-5">
             <PriceTag product={p} size="page" />
             {sale && (
               <span className="inline-flex items-center gap-1.5 rounded-pill border border-wine/15 bg-sun px-3 py-1 font-display text-[11px] font-medium tracking-[0.06em] text-wine">
@@ -77,9 +77,9 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             )}
           </div>
 
-          <ul className="mt-5 flex flex-wrap gap-2 text-[13px] text-ink-soft">
+          <ul className="mt-4 flex flex-wrap gap-1.5 text-xs text-ink-soft md:mt-5 md:gap-2 md:text-[13px]">
             {[p.format, p.size, `${p.flavour} flavour`].filter(Boolean).map((t) => (
-              <li key={t} className="rounded-pill border border-line bg-white px-3 py-1.5">
+              <li key={t} className="rounded-pill border border-line bg-white px-2.5 py-1 md:px-3 md:py-1.5">
                 {t}
               </li>
             ))}
@@ -91,35 +91,35 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             </div>
           )}
 
-          <div className="mt-6 flex flex-col gap-3 border-t border-line pt-6">
+          <div className="mt-5 flex flex-col gap-3 border-t border-line pt-5 md:mt-6 md:pt-6">
             <AddToCartPanel slug={p.slug} name={p.name} />
             <WishlistButton slug={p.slug} name={p.name} variant="full" />
           </div>
 
-          <ul className="mt-5 grid gap-2 rounded-[20px] bg-blush-soft p-4 text-[13px] text-ink-soft sm:grid-cols-3">
+          <ul className="mt-4 grid grid-cols-3 gap-2 rounded-[20px] bg-blush-soft p-3 text-[12px] text-ink-soft md:mt-5 md:p-4 md:text-[13px]">
             {[
               { icon: Truck, title: "Free delivery", text: `On orders from S$${store.freeDeliveryFrom}` },
               { icon: ShieldCheck, title: "Secure checkout", text: "Card, PayNow, Apple Pay" },
               { icon: BadgeCheck, title: "Quality tested", text: "USA formulation" },
             ].map((t) => (
-              <li key={t.title} className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-mint-deep">
+              <li key={t.title} className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2.5 sm:text-left">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-mint-deep md:h-9 md:w-9">
                   <t.icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
                 </span>
                 <span className="flex flex-col leading-tight">
                   <span className="font-medium text-ink">{t.title}</span>
-                  <span className="text-xs text-muted">{t.text}</span>
+                  <span className="hidden text-xs text-muted sm:block">{t.text}</span>
                 </span>
               </li>
             ))}
           </ul>
 
           {p.highlights.length > 0 && (
-            <div className="mt-8">
+            <div className="mt-6 md:mt-8">
               <h2 className="text-[12px] font-semibold tracking-[0.12em] text-ink uppercase">Why you&apos;ll love it</h2>
-              <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2 md:gap-2.5">
                 {p.highlights.map((h) => (
-                  <li key={h.title} className="flex gap-3 rounded-2xl border border-line bg-white p-4">
+                  <li key={h.title} className="flex gap-3 rounded-2xl border border-line bg-white p-3 md:p-4">
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tintClass[p.accent]} text-wine`}>
                       <Sparkles className="h-4 w-4" strokeWidth={1.8} aria-hidden />
                     </span>
@@ -133,7 +133,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             </div>
           )}
 
-          <div className="mt-8 border-t border-line">
+          <div className="mt-6 border-t border-line md:mt-8">
             {[
               p.howToUse && { icon: Clock, title: "How to use", body: <p>{p.howToUse}</p> },
               p.certifications.length > 0 && {
@@ -172,7 +172,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
         </div>
       </section>
 
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-4 md:gap-6">
         <div className="flex items-end justify-between gap-4">
           <h2 className="font-serif text-[26px] font-medium leading-none tracking-[-0.01em] text-ink md:text-[36px]">You may also like</h2>
           <Link href="/shop" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink underline decoration-line decoration-2 underline-offset-[6px] hover:text-berry hover:decoration-berry">
