@@ -27,6 +27,7 @@ export type Product = {
   highlights: Highlight[];
   /** Directions as printed on the artwork; null when not shown. */
   howToUse: string | null;
+  deliveryTime?: string;
   /** Dietary badges printed on the label. */
   dietary: string[];
   certifications: string[];
@@ -81,7 +82,7 @@ export const seedProducts: SeedProduct[] = [
     accent: "rose",
     images: {
       card: "/images/scenes/marine-collagen.jpg",
-      gallery: ["/images/scenes/marine-collagen.jpg", "/images/banners/marine-collagen.jpg", "/images/lifestyle/collagen-drink.jpg"],
+      gallery: ["/images/scenes/marine-collagen.jpg", "/images/products/marine-collagen-model.jpg"],
     },
   },
   {
@@ -135,7 +136,7 @@ export const seedProducts: SeedProduct[] = [
     accent: "amber",
     images: {
       card: "/images/scenes/vitamin-c.jpg",
-      gallery: ["/images/scenes/vitamin-c.jpg", "/images/banners/vitamin-c.jpg", "/images/lifestyle/vitamin-c-run.jpg"],
+      gallery: ["/images/scenes/vitamin-c.jpg"],
     },
   },
   {
@@ -162,7 +163,7 @@ export const seedProducts: SeedProduct[] = [
     accent: "berry",
     images: {
       card: "/images/scenes/hair-health.jpg",
-      gallery: ["/images/scenes/hair-health.jpg", "/images/banners/hair-health.jpg", "/images/lifestyle/hair-model.jpg", "/images/lifestyle/hair-health-ad.jpg"],
+      gallery: ["/images/scenes/hair-health.jpg", "/images/banners/hair-health.jpg", "/images/lifestyle/hair-model.jpg"],
     },
   },
   {
@@ -189,7 +190,7 @@ export const seedProducts: SeedProduct[] = [
     accent: "gold",
     images: {
       card: "/images/scenes/digestive-enzyme.jpg",
-      gallery: ["/images/scenes/digestive-enzyme.jpg", "/images/banners/digestive-enzyme.jpg"],
+      gallery: ["/images/scenes/digestive-enzyme.jpg", "/images/products/digestive-enzyme-model.jpg"],
     },
   },
   {
@@ -216,7 +217,7 @@ export const seedProducts: SeedProduct[] = [
     accent: "navy",
     images: {
       card: "/images/scenes/melatonin.jpg",
-      gallery: ["/images/scenes/melatonin.jpg", "/images/banners/melatonin.jpg", "/images/scenes/melatonin-2.jpg"],
+      gallery: ["/images/scenes/melatonin.jpg", "/images/scenes/melatonin-2.jpg"],
     },
   },
 ];

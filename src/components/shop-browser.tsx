@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Leaf, Minus, Plus, Search, ShieldCheck, SlidersHorizontal, Truck, X } from "lucide-react";
-import { store } from "@/lib/store-config";
+import { formatPrice, store } from "@/lib/store-config";
 import { BrandEyebrow, BrandMark } from "./brand-mark";
 import { ProductCard } from "@/components/product-card";
 import { SortMenu } from "./sort-menu";
@@ -157,7 +157,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
           <ul className="hidden flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-soft md:flex">
             {[
               { icon: Leaf, text: "Zero sugar, vegan gummies" },
-              { icon: Truck, text: `Free delivery from S$${store.freeDeliveryFrom}` },
+              { icon: Truck, text: `Singapore delivery · ${formatPrice(store.deliveryFee)}` },
               { icon: ShieldCheck, text: "Secure checkout" },
             ].map((t) => (
               <li key={t.text} className="inline-flex items-center gap-2">
@@ -318,7 +318,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
           </div>
 
           {results.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+            <div className="shop-grid -mx-1.5 grid grid-cols-2 gap-2 sm:mx-0 sm:gap-5 xl:grid-cols-3">
               {results.map((p, i) => (
                 <ProductCard key={p.slug} product={p} priority={i < 3} className="rounded-[24px] border border-wine/10 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lift" />
               ))}

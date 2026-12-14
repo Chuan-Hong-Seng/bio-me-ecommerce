@@ -16,8 +16,8 @@ const panel: Record<Mode, { image: string; position: string; title: string; text
     text: "Pick up where you left off. Your orders and saved favourites are waiting.",
   },
   "sign-up": {
-    image: "/images/lifestyle/collagen-drink.jpg",
-    position: "object-left scale-[1.3] origin-top-left",
+    image: "/images/products/marine-collagen-model.jpg",
+    position: "object-center",
     title: "Small daily habits, real results.",
     text: "Join BioMe to save favourites, follow your orders and check out faster.",
   },
@@ -25,8 +25,8 @@ const panel: Record<Mode, { image: string; position: string; title: string; text
 
 
 async function FormForRequest({ mode, searchParams }: { mode: Mode; searchParams: SP }) {
-  const { next, error } = await searchParams;
-  return <AuthForm mode={mode} google={googleEnabled} next={typeof next === "string" ? next : undefined} oauthError={typeof error === "string"} />;
+  const { next, error, verified } = await searchParams;
+  return <AuthForm mode={mode} google={googleEnabled} next={typeof next === "string" ? next : undefined} oauthError={error === "google"} verified={verified === "1"} />;
 }
 
 /** Split layout that fills the screen under the sticky header (100svh minus the header): brand image on the left (desktop), form on the right. */

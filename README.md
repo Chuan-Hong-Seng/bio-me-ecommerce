@@ -60,3 +60,24 @@ Replace these with real staff accounts before launch: create the account, then s
 ## Colour theme
 
 Sage & Stone (soft green, warm off-white and charcoal). Colours live in `@theme` in `src/app/globals.css`.
+
+## Email verification
+
+Email/password sign-up requires a six-digit verification code. Codes expire after
+five minutes and allow three attempts before the customer needs a new code.
+After verification, customers sign in with their password.
+
+Set `RESEND_API_KEY` and `EMAIL_FROM` to deliver mail through Resend.
+`EMAIL_FROM` must use a sender on your verified domain. Set `SITE_URL` to the
+public storefront URL and optionally set `EMAIL_SUPPORT_URL` to your support page.
+Set `EMAIL_FACEBOOK_URL`, `EMAIL_INSTAGRAM_URL`, and `EMAIL_TIKTOK_URL` to the
+official profile URLs. Live email footers display only configured links. The
+local `/email-preview` page also shows placeholders for unconfigured profiles.
+
+On localhost in development, the code is always `123456`. Without mail credentials,
+the rendered message is saved as an `.eml` file under `.next/email-outbox/`.
+With both mail credentials set, it is sent to the sign-up address instead.
+Production generates a random code and requires mail credentials.
+
+The files in `emails/` include Verify Email, Reset Password, Order Confirmed and
+Order Shipped. Verify Email is connected to account sign-up.

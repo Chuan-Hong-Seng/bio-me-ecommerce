@@ -11,7 +11,7 @@ export function ProductCard({ product: p, priority, className = "" }: { product:
   const sale = getSale(p.slug);
   return (
     <article className={`group flex flex-col overflow-hidden bg-white ${className}`}>
-      <div className={`relative aspect-square overflow-hidden ${tintClass[p.accent]}`}>
+      <div className={`relative aspect-square max-sm:in-[.shop-grid]:aspect-[6/7] overflow-hidden ${tintClass[p.accent]}`}>
         <Link href={`/products/${p.slug}`} aria-label={p.name} className="absolute inset-0">
           <Image
             src={p.images.card}
@@ -19,10 +19,10 @@ export function ProductCard({ product: p, priority, className = "" }: { product:
             fill
             priority={priority}
             sizes="(min-width: 1280px) 320px, (min-width: 768px) 33vw, 50vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            className="object-contain max-sm:in-[.shop-grid]:object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           />
         </Link>
-        <span className="absolute left-2.5 top-2.5 max-w-[60%] truncate rounded-pill border border-wine/15 bg-white/90 px-2.5 py-1 font-display text-[10px] font-medium tracking-[0.12em] text-wine backdrop-blur sm:left-4 sm:top-4 sm:px-3 sm:py-1.5 sm:text-xs">
+        <span className="max-sm:in-[.shop-grid]:hidden absolute left-2.5 top-2.5 max-w-[60%] truncate rounded-pill border border-wine/15 bg-white/90 px-2.5 py-1 font-display text-[10px] font-medium tracking-[0.12em] text-wine backdrop-blur sm:left-4 sm:top-4 sm:px-3 sm:py-1.5 sm:text-xs">
           {p.tag.toUpperCase()}
         </span>
         <span

@@ -86,22 +86,22 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
   const values = [
     name, slug, categoryId, text(form, "tagline", 120), text(form, "description", 1000), text(form, "format", 40), text(form, "size", 80),
     text(form, "flavour", 60), price, status, form.get("inStock") === "on", JSON.stringify(images), JSON.stringify(highlights),
-    text(form, "howToUse", 600), form.getAll("dietary").map(String), form.getAll("certifications").map(String), text(form, "contains", 120),
+    text(form, "howToUse", 600), form.getAll("dietary").map(String), form.getAll("certifications").map(String), text(form, "contains", 120), text(form, "deliveryTime", 120),
   ];
   try {
     if (id) {
       await getPool().query(
         `UPDATE product SET name = $1, slug = $2, category_id = $3, tagline = $4, description = $5, format = $6, size = $7, flavour = $8,
                 price = $9, status = $10, in_stock = $11, images = $12, highlights = $13, how_to_use = $14, dietary = $15,
-                certifications = $16, contains = $17, updated_at = now()
-          WHERE id = $18`,
+                certifications = $16, contains = $17, delivery_time = $18, updated_at = now()
+          WHERE id = $19`,
         [...values, id],
       );
     } else {
       await getPool().query(
         `INSERT INTO product (name, slug, category_id, tagline, description, format, size, flavour, price, status, in_stock, images,
-                              highlights, how_to_use, dietary, certifications, contains)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+                              highlights, how_to_use, dietary, certifications, contains, delivery_time)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
         values,
       );
     }

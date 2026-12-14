@@ -8,7 +8,7 @@ import { getCatalog } from "./catalog";
 import { getPool } from "./db";
 import { findPromoForCart } from "./promo-data";
 import { checkCode, pricing, todaySG } from "./promotions";
-import { deliveryFeeFor, store } from "./store-config";
+import { store } from "./store-config";
 import { getStripe } from "./stripe";
 
 export type CartLine = { slug: string; qty: number };
@@ -42,7 +42,7 @@ export async function priceCart(lines: CartLine[], promoInput: string) {
     promo = { code: found.promo.code, discount: check.discount ?? 0 };
   }
   const discount = promo?.discount ?? 0;
-  const deliveryFee = deliveryFeeFor(subtotal - discount);
+  const deliveryFee = store.deliveryFee;
   const total = round2(subtotal - discount + deliveryFee);
   return { items, subtotal, promo, discount, deliveryFee, total } as const;
 }
@@ -107,7 +107,7 @@ export async function createOrderAndSession(user: { id: string; email: string },
       {
         shipping_rate_data: {
           type: "fixed_amount",
-          display_name: priced.deliveryFee ? "Standard delivery" : `Free delivery (orders from S$${store.freeDeliveryFrom})`,
+          display_name: "Standard delivery",
           fixed_amount: { amount: cents(priced.deliveryFee), currency: "sgd" },
         },
       },

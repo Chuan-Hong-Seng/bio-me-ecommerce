@@ -7,9 +7,8 @@ export const store = {
   currency: "SGD",
   /** Short label shown in the header. */
   currencyLabel: "SGD $",
-  /** Flat delivery fee in SGD, waived from `freeDeliveryFrom` (after discounts). */
+  /** Flat delivery fee in SGD. */
   deliveryFee: 4,
-  freeDeliveryFrom: 60,
   /** Offered through Stripe Checkout. No cash on delivery. */
   paymentMethods: ["Card", "PayNow", "Apple Pay", "Google Pay"],
   trustLine: "Premium quality · USA formulation",
@@ -43,4 +42,3 @@ export function formatPrice(value: number | null) {
 }
 
 /** Delivery fee for an order total after discounts. */
-export const deliveryFeeFor = (amount: number) => (amount >= store.freeDeliveryFrom ? 0 : store.deliveryFee);

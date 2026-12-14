@@ -4,6 +4,7 @@
  * shows changes straight away.
  */
 import { cacheLife, cacheTag } from "next/cache";
+import { galleryImages } from "./gallery-images";
 import { getPool } from "./db";
 import { activeKeywords } from "./search-data";
 import { designFor, type GoalInfo, type Product } from "./products";
@@ -36,7 +37,8 @@ export async function getCatalog(): Promise<Catalog> {
 
   const products: Product[] = rows.map((r, i) => {
     const design = designFor(r.slug, i);
-    const images = (r.images as string[]).length ? (r.images as string[]) : [PLACEHOLDER_IMAGE];
+    const images = galleryImages(r.images);
+    if (!images.length) images.push(PLACEHOLDER_IMAGE);
     return {
       slug: r.slug,
       collectionNo: design.collectionNo,
@@ -50,6 +52,7 @@ export async function getCatalog(): Promise<Catalog> {
       size: r.size,
       flavour: r.flavour,
       highlights: r.highlights,
+      deliveryTime: r.delivery_time ?? "",
       howToUse: r.how_to_use || null,
       dietary: r.dietary,
       certifications: r.certifications,

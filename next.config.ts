@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  outputFileTracingIncludes: { "/api/auth/*": ["./emails/verify-email.html"] },
   partialPrefetching: true,
   images: {
     // Profile photos from Google sign-in.

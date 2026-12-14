@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { signIn, signUp } from "@/lib/auth-client";
+import { EmailVerificationForm } from "./email-verification-form";
 import { GoogleLogo } from "./google-logo";
 
 /** Only allow redirects back into this site. */
-const safeNext = (next: string | undefined) => (next && next.startsWith("/") && !next.startsWith("//") ? next : "/account");
+const safeNext = (next: string | undefined) => (next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/account");
 
 const field =
   "h-12 w-full rounded-xl border border-line bg-white px-4 text-sm text-ink outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-ink/50 focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-ink)_6%,transparent)]";
@@ -18,6 +19,7 @@ export function AuthForm({
   next,
   google = false,
   oauthError = false,
+  verified = false,
 }: {
   mode: "sign-in" | "sign-up";
   next?: string;
@@ -25,11 +27,14 @@ export function AuthForm({
   google?: boolean;
   /** Came back from Google with an error. */
   oauthError?: boolean;
+  verified?: boolean;
 }) {
   const router = useRouter();
   const [error, setError] = useState(oauthError ? "Google sign-in didn't finish. Please try again." : "");
   const [busy, setBusy] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [verifyEmail, setVerifyEmail] = useState("");
+  const [verifiedEmail, setVerifiedEmail] = useState("");
   const isUp = mode === "sign-up";
   const target = safeNext(next);
 
@@ -44,6 +49,10 @@ export function AuthForm({
       ? await signUp.email({ email, password, name: String(f.get("name") ?? "").trim() })
       : await signIn.email({ email, password });
     setBusy(false);
+    if (error?.code === "EMAIL_NOT_VERIFIED" || (isUp && !error)) {
+      setVerifyEmail(email);
+      return;
+    }
     if (error) {
       setError(
         error.status === 401 || error.code === "INVALID_EMAIL_OR_PASSWORD"
@@ -72,6 +81,23 @@ export function AuthForm({
       setError(error.message ?? "Google sign-in isn't available right now.");
     }
   }
+
+  if (verifyEmail) return (
+    <div className="mx-auto w-full max-w-[400px]">
+      <EmailVerificationForm
+        email={verifyEmail}
+        onVerified={() => {
+          if (isUp) {
+            router.replace(`/sign-in?verified=1&next=${encodeURIComponent(target)}`);
+          } else {
+            setVerifiedEmail(verifyEmail);
+          }
+          setVerifyEmail("");
+        }}
+        onBack={() => setVerifyEmail("")}
+      />
+    </div>
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-[400px] flex-col gap-7">
@@ -112,6 +138,7 @@ export function AuthForm({
         </div>
       )}
 
+      {(verified || verifiedEmail) && <p role="status" className="rounded-xl bg-success-soft p-3 text-sm text-success">Email verified. Sign in to continue.</p>}
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate={false}>
         {isUp && (
           <label className="flex flex-col gap-1.5">
@@ -121,7 +148,7 @@ export function AuthForm({
         )}
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-ink">Email</span>
-          <input name="email" type="email" required autoComplete="email" placeholder="you@example.com" className={field} />
+          <input name="email" type="email" defaultValue={verifiedEmail} required autoComplete="email" placeholder="you@example.com" className={field} />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="flex items-baseline justify-between text-[13px] font-medium text-ink">

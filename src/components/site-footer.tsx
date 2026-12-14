@@ -3,10 +3,10 @@ import Link from "next/link";
 import { ArrowRight, ArrowUp, BadgeCheck, Leaf, Lock, ShieldCheck, Truck } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 import { getCatalog } from "@/lib/catalog";
-import { store } from "@/lib/store-config";
+import { formatPrice, store } from "@/lib/store-config";
 
 const promises = [
-  { icon: Truck, title: `Free delivery from S$${store.freeDeliveryFrom}`, sub: "Island-wide in Singapore" },
+  { icon: Truck, title: `Singapore delivery · ${formatPrice(store.deliveryFee)}`, sub: "Island-wide in Singapore" },
   { icon: Leaf, title: "Zero sugar, vegan", sub: "Gelatin and gluten free" },
   { icon: BadgeCheck, title: "USA formulation", sub: "Premium quality ingredients" },
   { icon: ShieldCheck, title: "Secure checkout", sub: "Card, PayNow and wallets" },

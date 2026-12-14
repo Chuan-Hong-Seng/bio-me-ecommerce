@@ -1,7 +1,10 @@
+import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins/admin";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { headers } from "next/headers";
+import { localVerificationCode, sendVerificationEmail, verificationExpiresIn } from "./email-delivery";
 import { getPool } from "./db";
 
 /** Google sign-in is on once both keys are set (see README). */
@@ -13,9 +16,13 @@ export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env
  */
 export const auth = betterAuth({
   database: getPool(),
+  disabledPaths: ["/sign-in/email-otp", "/email-otp/request-password-reset", "/forget-password/email-otp", "/email-otp/reset-password"],
+  rateLimit: { enabled: true },
+  emailVerification: { sendOnSignUp: true, sendOnSignIn: true },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    requireEmailVerification: true,
   },
   socialProviders: googleEnabled
     ? {
@@ -43,7 +50,27 @@ export const auth = betterAuth({
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
   // Adds user.role ("user" by default, "admin" for store staff) and admin APIs.
-  plugins: [admin(), nextCookies()], // nextCookies keeps last
+  plugins: [
+    admin(),
+    emailOTP({
+      overrideDefaultEmailVerification: true,
+      otpLength: 6,
+      expiresIn: verificationExpiresIn,
+      allowedAttempts: 3,
+      disableSignUp: true,
+      storeOTP: localVerificationCode ? {
+        // Local test codes must never verify through the production endpoint.
+        hash: async (code) => createHash("sha256").update(`biome-local-otp:${code}`).digest("hex"),
+      } : "hashed",
+      ...(localVerificationCode ? { generateOTP: () => "123456" } : {}),
+      async sendVerificationOTP({ email, otp, type }, context) {
+        if (type !== "email-verification") return;
+        const user = await context?.context.internalAdapter.findUserByEmail(email);
+        await sendVerificationEmail({ email, code: otp, firstName: user?.user.name });
+      },
+    }),
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

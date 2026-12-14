@@ -5,13 +5,19 @@ import { AlertTriangle, ArrowRight, BadgeCheck, Check, ChevronRight, Clock, Minu
 import { AddToCartPanel } from "@/components/add-to-cart";
 import { DietaryBadges } from "@/components/dietary-badges";
 import { ProductGallery } from "@/components/product-gallery";
+import { ProductShare } from "@/components/product-share";
+import { siteOrigin } from "@/lib/site-url";
 import { ProductRow } from "@/components/product-row";
 import { getCatalog } from "@/lib/catalog";
 import { tintClass } from "@/lib/products";
 import { PriceTag } from "@/components/price-tag";
 import { WishlistButton } from "@/components/wishlist-button";
 import { formatDay, getSale } from "@/lib/promotions";
-import { store } from "@/lib/store-config";
+import { formatPrice, store } from "@/lib/store-config";
+
+function productUrl(slug: string) {
+  return new URL(`/products/${encodeURIComponent(slug)}`, siteOrigin()).href;
+}
 
 export async function generateStaticParams() {
   // Products added later render on first visit.
@@ -22,7 +28,17 @@ export async function generateMetadata(props: PageProps<"/products/[slug]">): Pr
   const { slug } = await props.params;
   const p = (await getCatalog()).products.find((x) => x.slug === slug);
   if (!p) return {};
-  return { title: p.name, description: `${p.tagline} ${p.size}, ${p.flavour.toLowerCase()} flavour.` };
+  const url = productUrl(p.slug);
+  const description = p.tagline.trim() || p.promise.trim() || p.name;
+  const images = [{ url: new URL(p.images.card, url).href, alt: p.name }];
+
+  return {
+    title: p.name,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: "website", siteName: "BioMe Wellness", url, title: p.name, description, images },
+    twitter: { card: "summary_large_image", title: p.name, description, images },
+  };
 }
 
 export default async function ProductPage(props: PageProps<"/products/[slug]">) {
@@ -94,11 +110,12 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
           <div className="mt-5 flex flex-col gap-3 border-t border-line pt-5 md:mt-6 md:pt-6">
             <AddToCartPanel slug={p.slug} name={p.name} />
             <WishlistButton slug={p.slug} name={p.name} variant="full" />
+            <ProductShare name={p.name} url={productUrl(p.slug)} />
           </div>
 
           <ul className="mt-4 grid grid-cols-3 gap-2 rounded-[20px] bg-blush-soft p-3 text-[12px] text-ink-soft md:mt-5 md:p-4 md:text-[13px]">
             {[
-              { icon: Truck, title: "Free delivery", text: `On orders from S$${store.freeDeliveryFrom}` },
+              { icon: Truck, title: "Delivery", text: p.deliveryTime || formatPrice(store.deliveryFee), showOnMobile: true },
               { icon: ShieldCheck, title: "Secure checkout", text: "Card, PayNow, Apple Pay" },
               { icon: BadgeCheck, title: "Quality tested", text: "USA formulation" },
             ].map((t) => (
@@ -108,7 +125,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                 </span>
                 <span className="flex flex-col leading-tight">
                   <span className="font-medium text-ink">{t.title}</span>
-                  <span className="hidden text-xs text-muted sm:block">{t.text}</span>
+                  <span className={`text-xs text-muted ${t.showOnMobile ? "" : "hidden sm:block"}`}>{t.text}</span>
                 </span>
               </li>
             ))}

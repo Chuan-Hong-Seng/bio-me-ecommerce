@@ -8,7 +8,7 @@ export function PriceTag({ product, size = "card" }: { product: Product; size?: 
   const big = size === "page";
   return (
     <span className={`flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-display font-medium ${big ? "text-xl md:text-[22px]" : "text-sm sm:text-lg"}`}>
-      {sale && <span className={`font-medium text-danger ${big ? "text-sm md:text-base" : "text-xs sm:text-base"}`}>{sale.percentOff}% off</span>}
+      {sale && <span className={`font-medium text-danger max-sm:in-[.shop-grid]:hidden ${big ? "text-sm md:text-base" : "text-xs sm:text-base"}`}>{sale.percentOff}% off</span>}
       <span className={big ? "font-semibold text-wine" : "text-wine"}>{formatPrice(current)}</span>
       {sale && regular !== null && <s className={`font-medium text-faint ${big ? "text-sm" : "text-xs sm:text-sm"}`}>{formatPrice(regular)}</s>}
     </span>

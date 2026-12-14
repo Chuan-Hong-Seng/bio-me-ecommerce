@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Heart, LayoutGrid, Menu, ShoppingBag, Star, User, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Heart, LayoutGrid, Menu, ShoppingBag, Star, User, X } from "lucide-react";
 import { SearchPanel } from "./search-panel";
 import { useSession } from "@/lib/auth-client";
 import { useCartCount } from "@/lib/cart";
@@ -107,13 +107,26 @@ function HeaderView({ search, pathname }: { search: URLSearchParams | null; path
   const count = useCartCount();
   const [open, setOpen] = useState(false);
   const active = (href: string) => isActive(href, pathname, search);
-  const { goals } = useCatalog();
+  const { goals, products } = useCatalog();
+  const menu = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const dialog = menu.current!;
+    dialog.showModal();
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const closeOnDesktop = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
+      dialog.close();
+    };
+  }, [open]);
   const textLinks = goals.map((g) => ({ href: `/shop?goal=${g.id}`, label: g.label }));
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
+    <header className="sticky top-0 z-30 has-[[role=dialog]]:z-50 border-b border-line bg-paper/95 backdrop-blur">
       <div className="flex h-[64px] items-stretch md:h-[84px]">
-        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="flex w-14 items-center justify-center bg-blush text-wine lg:hidden">
+        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-haspopup="dialog" aria-expanded={open} className="flex w-14 items-center justify-center bg-blush text-wine lg:hidden">
           <Menu className="h-6 w-6" aria-hidden />
         </button>
         <Logo />
@@ -174,55 +187,74 @@ function HeaderView({ search, pathname }: { search: URLSearchParams | null; path
       {open &&
         // Portalled to <body>: the header's backdrop blur would otherwise trap this fixed overlay inside the header.
         createPortal(
-          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-            <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-wine-deep/45" />
-            <div className="animate-pop-in absolute inset-y-0 left-0 flex w-[86%] max-w-[340px] flex-col gap-5 overflow-y-auto bg-blush p-5">
+          <dialog
+            ref={menu}
+            aria-label="Menu"
+            onCancel={() => setOpen(false)}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setOpen(false);
+            }}
+            className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-wine-deep/45"
+          >
+            <div className="flex h-full w-[90%] max-w-[380px] flex-col gap-6 overflow-y-auto overscroll-contain rounded-r-[28px] bg-paper px-5 pt-[max(20px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
               <div className="flex items-center justify-between">
-                <Image src="/images/brand/logo-dark.png" alt="BioMe wellness" width={1140} height={565} className="h-12 w-auto" />
-                <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-wine">
-                  <X className="h-5 w-5" aria-hidden />
+                <Link href="/" onClick={() => setOpen(false)}>
+                  <Image src="/images/brand/logo-dark.png" alt="BioMe wellness" width={1140} height={565} className="h-11 w-auto" />
+                </Link>
+                <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex size-11 items-center justify-center rounded-full border border-line bg-white">
+                  <X className="size-5" aria-hidden />
                 </button>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {pills.map((p) => (
-                  <Link
-                    key={p.label}
-                    href={p.href}
-                    onClick={() => setOpen(false)}
-                    aria-current={active(p.href) ? "page" : undefined}
-                    className={`inline-flex h-10 items-center gap-1.5 rounded-pill px-4 font-display text-sm font-medium tracking-wide ${
-                      active(p.href) ? activePill : `${p.className} ${p.star ? "border border-wine/15 bg-white" : ""}`
-                    }`}
-                  >
-                    {p.label.toUpperCase()}
-                  </Link>
-                ))}
-              </div>
-              <nav aria-label="Mobile" className="flex flex-col">
-                {goals.map((g) => (
-                  <Link
-                    key={g.id}
-                    href={`/shop?goal=${g.id}`}
-                    onClick={() => setOpen(false)}
-                    aria-current={active(`/shop?goal=${g.id}`) ? "page" : undefined}
-                    className={`flex items-baseline justify-between border-b border-wine/10 py-3.5 font-display text-lg font-bold ${active(`/shop?goal=${g.id}`) ? "text-berry" : "text-wine"}`}
-                  >
-                    {g.label.toUpperCase()}
-                    <span className="font-sans text-xs font-normal text-muted">{g.blurb}</span>
-                  </Link>
-                ))}
+              <nav aria-label="Shop" className="flex flex-col gap-3">
+                <Link href="/shop" onClick={() => setOpen(false)} className="flex min-h-12 items-center justify-between rounded-pill bg-berry px-5 font-display font-semibold text-white">
+                  Shop all products <ArrowRight className="size-5" aria-hidden />
+                </Link>
+                <div className="grid grid-cols-[1fr_auto_1fr] gap-2">
+                  {pills.filter((p) => !p.grid).map((p) => (
+                    <Link
+                      key={p.href}
+                      href={p.href}
+                      onClick={() => setOpen(false)}
+                      aria-current={active(p.href) ? "page" : undefined}
+                      className={`flex min-h-11 items-center justify-center rounded-pill px-3 font-display text-[13px] font-semibold ${active(p.href) ? activePill : p.star ? "border border-wine/15 bg-white" : p.className}`}
+                    >
+                      {p.label}
+                    </Link>
+                  ))}
+                </div>
               </nav>
-              <Link href={session?.user ? "/account" : "/sign-in"} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl bg-white px-4 py-3.5 text-[15px] font-medium text-ink">
+              <nav aria-label="Mobile" className="flex flex-col">
+                <Link href="/#goals" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-between font-display text-xs font-bold tracking-[0.14em] text-berry">
+                  SHOP BY GOAL <ArrowRight className="size-4" aria-hidden />
+                </Link>
+                {goals.map((g) => {
+                  const href = `/shop?goal=${g.id}`;
+                  const photo = products.find((p) => p.goal === g.id)?.images.card;
+                  return (
+                    <Link key={g.id} href={href} onClick={() => setOpen(false)}
+                      aria-current={active(href) ? "page" : undefined}
+                      className="flex items-center gap-3 border-b border-wine/10 py-3 aria-[current=page]:text-berry">
+                      {photo && <Image src={photo} alt="" width={52} height={52} className="size-[52px] shrink-0 rounded-2xl object-cover" />}
+                      <span className="min-w-0 flex-1 break-words">
+                        <span className="block font-display text-base font-semibold">{g.label}</span>
+                        <span className="block text-[13px] text-muted">{g.blurb}</span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+                    </Link>
+                  );
+                })}
+              </nav>
+              <Link href={session?.user ? "/account" : "/sign-in"} onClick={() => setOpen(false)} className="mt-auto flex items-center gap-3 rounded-2xl bg-mint p-4 text-sm font-medium">
                 {session?.user.image ? (
-                  <Image src={session.user.image} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" />
+                  <Image src={session.user.image} alt="" width={28} height={28} className="size-7 rounded-full object-cover" />
                 ) : (
-                  <User className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+                  <User className="size-5 shrink-0" aria-hidden />
                 )}
-                {session?.user ? `My account · ${session.user.name.split(" ")[0]}` : "Sign in or create an account"}
+                <span className="min-w-0 flex-1 break-words">{session?.user ? `My account · ${session.user.name.split(" ")[0]}` : "Sign in or create an account"}</span>
+                <ChevronRight className="size-4 shrink-0" aria-hidden />
               </Link>
-              <p className="mt-auto font-serif text-lg italic text-berry">{store.tagline}</p>
             </div>
-          </div>,
+          </dialog>,
           document.body,
         )}
     </header>

@@ -22,7 +22,7 @@ const slides: HeroSlide[] = [
   },
   {
     href: "/products/vitamin-c-zinc-elderberry-gummies",
-    img: "/images/lifestyle/vitamin-c-run.jpg",
+    img: "/images/scenes/vitamin-c.jpg",
     label: "IMMUNITY EDIT",
     eyebrow: "VITAMIN C ZINC ELDERBERRY",
     title: "Daily support for a stronger you.",
@@ -47,14 +47,14 @@ const slides: HeroSlide[] = [
   },
   {
     href: "/products/magnesium-glycinate-gummies",
-    img: "/images/scenes/magnesium.jpg",
+    img: "/images/products/magnesium-model.jpg",
     eyebrow: "MAGNESIUM GLYCINATE",
     title: "Relax. Recharge.",
     sub: "250 MG MAGNESIUM · VITAMIN D3",
   },
   {
     href: "/products/digestive-enzyme-gummies",
-    img: "/images/scenes/digestive-enzyme.jpg",
+    img: "/images/products/digestive-enzyme-model.jpg",
     badge: ["4", "ENZYMES"],
     eyebrow: "DIGESTIVE ENZYME GUMMIES",
     title: "Happy digestion. A lighter you.",
@@ -63,8 +63,8 @@ const slides: HeroSlide[] = [
 ];
 
 const goalImage: Record<string, string> = {
-  beauty: "/images/lifestyle/hair-health-ad.jpg",
-  immunity: "/images/lifestyle/vitamin-c-run.jpg",
+  beauty: "/images/lifestyle/hair-model.jpg",
+  immunity: "/images/scenes/vitamin-c.jpg",
   sleep: "/images/scenes/melatonin.jpg",
   digestion: "/images/scenes/digestive-enzyme.jpg",
 };
@@ -110,7 +110,7 @@ function Bestsellers({ products }: { products: Product[] }) {
   return (
     <section id="bestsellers" className="mx-auto w-full max-w-[1440px] scroll-mt-28 px-4 md:px-6">
       <SectionHead eyebrow="MOST LOVED · BEST SELLERS" title="Best sellers" sub="The BioMe favourites shoppers come back for." cta={{ href: "/shop", label: "Shop all" }} />
-      <ol className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0">
+      <ol className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible">
         {products.map((p, i) => (
           <li key={p.slug} className="flex w-[68%] shrink-0 snap-start flex-col gap-2.5 sm:w-[42%] md:w-auto">
             <span className="flex items-center gap-2">
@@ -173,8 +173,8 @@ export default async function Home() {
           <BrandMark className="pointer-events-none absolute -bottom-10 -right-8 hidden w-[340px] text-white/[0.05] md:block" />
           <div className="relative aspect-[16/9] md:aspect-auto md:min-h-[440px]">
             <Image
-              src="/images/banners/small-gummies-singapore-day.jpg"
-              alt="The BioMe range in front of the Singapore skyline: Small Gummies. Big Energy."
+              src="/images/banners/hair-health.jpg"
+              alt="BioMe Hair Health Gummies with biotin"
               fill
               sizes="(min-width: 768px) 56vw, 100vw"
               className="object-cover"

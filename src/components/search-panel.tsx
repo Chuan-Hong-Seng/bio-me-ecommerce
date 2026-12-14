@@ -62,7 +62,7 @@ export function SearchPanel() {
           {/* Dims the page below the header; click to close. */}
           <button type="button" aria-label="Close search" tabIndex={-1} onClick={close} className="absolute inset-x-0 top-full h-[100svh] cursor-default bg-wine-deep/25" />
 
-          <div role="dialog" aria-label="Search" className="animate-pop-in absolute inset-x-0 top-full border-b border-line bg-paper shadow-[0_24px_40px_-24px_color-mix(in_oklab,var(--color-wine)_25%,transparent)]">
+          <div role="dialog" aria-label="Search" className="animate-pop-in absolute inset-x-0 top-full max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain border-b border-line bg-paper shadow-[0_24px_40px_-24px_color-mix(in_oklab,var(--color-wine)_25%,transparent)]">
             <div className="mx-auto max-w-[1440px] px-4 pb-8 pt-5 md:px-6 md:pb-10 md:pt-7">
               <form
                 role="search"
@@ -89,7 +89,7 @@ export function SearchPanel() {
                 )}
               </form>
 
-              <div className="mt-6 grid gap-8 md:mt-8 md:grid-cols-[200px_1fr] md:gap-12">
+              <div className="mt-6 grid grid-cols-1 gap-8 wrap-anywhere md:mt-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-12">
                 <div>
                   <p className="mb-3 text-xs text-muted">{term ? "Suggestions" : "Popular searches"}</p>
                   {suggestions.length > 0 ? (
@@ -119,23 +119,23 @@ export function SearchPanel() {
                     )}
                   </div>
                   {hits.length > 0 ? (
-                    <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0">
+                    <ul className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain md:grid md:grid-cols-4 md:gap-5 md:overflow-visible">
                       {hits.slice(0, 4).map((p) => (
-                        <li key={p.slug} className="w-[150px] shrink-0 md:w-auto">
+                        <li key={p.slug} className="w-[42%] max-w-[190px] md:max-w-none shrink-0 snap-start md:w-auto">
                           <Link
                             href={`/products/${p.slug}`}
                             onClick={() => {
                               if (term) void logSearch(term);
                               close();
                             }}
-                            className="group flex flex-col gap-2.5"
+                            className="group flex h-full flex-col gap-2.5"
                           >
                             <span className="relative aspect-square overflow-hidden rounded-2xl bg-blush">
-                              <Image src={p.images.card} alt="" fill sizes="(min-width: 768px) 240px, 150px" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                              <Image src={p.images.card} alt="" fill sizes="(min-width: 768px) 240px, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                             </span>
-                            <span className="flex flex-col gap-0.5">
+                            <span className="flex flex-1 flex-col gap-0.5">
                               <span className="text-sm font-medium leading-snug text-ink group-hover:text-berry">{p.name}</span>
-                              <span className="text-xs text-muted">{formatPrice(pricing(p).current)}</span>
+                              <span className="mt-auto text-xs text-muted">{formatPrice(pricing(p).current)}</span>
                             </span>
                           </Link>
                         </li>

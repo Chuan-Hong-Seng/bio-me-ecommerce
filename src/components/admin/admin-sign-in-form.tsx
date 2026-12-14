@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { EmailVerificationForm } from "../email-verification-form";
 import { signIn, signOut } from "@/lib/auth-client";
 
 const field =
@@ -17,13 +18,21 @@ export function AdminSignInForm({ next, notAdmin = false }: { next?: string; not
   const [error, setError] = useState(notAdmin ? "That account doesn't have admin access." : "");
   const [busy, setBusy] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [verifyEmail, setVerifyEmail] = useState("");
+  const [verifiedEmail, setVerifiedEmail] = useState("");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
-    const { data, error } = await signIn.email({ email: String(f.get("email") ?? "").trim(), password: String(f.get("password") ?? "") });
+    const email = String(f.get("email") ?? "").trim();
+    const { data, error } = await signIn.email({ email, password: String(f.get("password") ?? "") });
+    if (error?.code === "EMAIL_NOT_VERIFIED") {
+      setBusy(false);
+      setVerifyEmail(email);
+      return;
+    }
     if (error) {
       setBusy(false);
       setError(error.status === 401 ? "Wrong email or password." : (error.message ?? "Something went wrong. Please try again."));
@@ -39,12 +48,21 @@ export function AdminSignInForm({ next, notAdmin = false }: { next?: string; not
     router.refresh();
   }
 
+  if (verifyEmail) return (
+    <EmailVerificationForm
+      email={verifyEmail}
+      onVerified={() => { setVerifiedEmail(verifyEmail); setVerifyEmail(""); }}
+      onBack={() => setVerifyEmail("")}
+    />
+  );
+
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      {verifiedEmail && <p role="status" className="rounded-xl bg-success-soft p-3 text-sm text-success">Email verified. Sign in to continue.</p>}
       <label className="flex flex-col gap-1.5">
         <span className="text-xs font-medium text-ink-soft">Email</span>
         <span className="relative">
-          <input name="email" type="email" required autoComplete="username" placeholder="you@biome.sg" className={field} />
+          <input name="email" type="email" defaultValue={verifiedEmail} required autoComplete="username" placeholder="you@biome.sg" className={field} />
           <Mail className={fieldIcon} strokeWidth={1.8} aria-hidden />
         </span>
       </label>

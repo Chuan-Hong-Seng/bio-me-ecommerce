@@ -2,6 +2,7 @@
  * Categories and products managed in the admin portal. Server-only.
  * Callers must check the admin role first (see requireAdmin).
  */
+import { galleryImages } from "./gallery-images";
 import { getPool } from "./db";
 
 export type Category = { id: string; slug: string; name: string; description: string; sortOrder: number; products: number };
@@ -24,6 +25,7 @@ export type CatalogProduct = {
   inStock: boolean;
   images: string[];
   highlights: Highlight[];
+  deliveryTime: string;
   howToUse: string;
   dietary: string[];
   certifications: string[];
@@ -63,8 +65,9 @@ const toProduct = (r: Record<string, unknown>): CatalogProduct => ({
   price: r.price === null ? null : Number(r.price),
   status: r.status as CatalogProduct["status"],
   inStock: r.in_stock as boolean,
-  images: r.images as string[],
+  images: galleryImages(r.images as string[]),
   highlights: r.highlights as Highlight[],
+  deliveryTime: (r.delivery_time as string | undefined) ?? "",
   howToUse: r.how_to_use as string,
   dietary: r.dietary as string[],
   certifications: r.certifications as string[],

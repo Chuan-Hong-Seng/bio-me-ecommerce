@@ -7,7 +7,7 @@ import { ArrowLeft, Lock, ShieldCheck } from "lucide-react";
 import { startCheckout, type CheckoutState } from "@/app/checkout/actions";
 import { useCartLines, usePromoCode } from "@/lib/cart";
 import { checkCode, parsePromo, pricing, todaySG } from "@/lib/promotions";
-import { deliveryFeeFor, formatPrice, store } from "@/lib/store-config";
+import { formatPrice, store } from "@/lib/store-config";
 import { useCatalog } from "./catalog-provider";
 
 type Defaults = { name: string; phone: string; address: string; postalCode: string };
@@ -45,7 +45,7 @@ export function CheckoutForm({ defaults, cancelled }: { defaults: Defaults; canc
   const promo = parsePromo(promoRaw);
   const code = promo ? checkCode(promo, subtotal, todaySG()) : null;
   const discount = code?.ok ? (code.discount ?? 0) : 0;
-  const delivery = subtotal === null ? null : deliveryFeeFor(subtotal - discount);
+  const delivery = subtotal === null ? null : store.deliveryFee;
   const total = subtotal === null || delivery === null ? null : subtotal - discount + delivery;
 
   if (rows.length === 0) {
@@ -67,7 +67,7 @@ export function CheckoutForm({ defaults, cancelled }: { defaults: Defaults; canc
       <section className="flex flex-col gap-5 rounded-[28px] border border-line bg-white p-5 md:p-7">
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-xl font-medium text-ink">Delivery details</h2>
-          <p className="text-sm text-muted">We deliver across Singapore. Free delivery from S${store.freeDeliveryFrom}.</p>
+          <p className="text-sm text-muted">We deliver across Singapore. Standard delivery costs {formatPrice(store.deliveryFee)}.</p>
         </div>
         {cancelled && (
           <p role="status" className="rounded-xl bg-sun/40 px-4 py-3 text-sm text-ink">
@@ -124,7 +124,7 @@ export function CheckoutForm({ defaults, cancelled }: { defaults: Defaults; canc
           )}
           <div className="flex justify-between">
             <dt>Delivery</dt>
-            <dd className="tabular-nums">{delivery === null ? "—" : delivery === 0 ? "Free" : formatPrice(delivery)}</dd>
+            <dd className="tabular-nums">{delivery === null ? "—" : formatPrice(delivery)}</dd>
           </div>
         </dl>
         <span className="h-0.5 bg-line-soft" />

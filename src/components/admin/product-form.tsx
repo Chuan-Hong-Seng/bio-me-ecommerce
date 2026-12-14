@@ -341,6 +341,9 @@ export function ProductForm({
               <input id="p-flavour" name="flavour" maxLength={60} defaultValue={product?.flavour} placeholder="e.g. Strawberry" className={input} />
             </Field>
           </div>
+          <Field label="Delivery time" htmlFor="p-delivery-time" hint="Optional. Shown on the product page.">
+            <input id="p-delivery-time" name="deliveryTime" maxLength={120} defaultValue={product?.deliveryTime} placeholder="e.g. 2–4 business days" className={input} />
+          </Field>
           <Field label="How to use" htmlFor="p-how">
             <textarea id="p-how" name="howToUse" rows={2} maxLength={600} defaultValue={product?.howToUse} placeholder="e.g. Take 2 gummies daily." className={textarea} />
           </Field>
