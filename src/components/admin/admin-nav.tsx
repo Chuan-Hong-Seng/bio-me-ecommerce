@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, FolderTree, LayoutDashboard, LogOut, Package, Receipt, Search, ShoppingBag, SlidersHorizontal, Store, Tag, Users } from "lucide-react";
+import { ArrowUpRight, FileBadge, FolderTree, LayoutDashboard, LogOut, Package, Receipt, Search, ShoppingBag, SlidersHorizontal, Store, Tag, Users } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { Tooltip, TooltipBubble } from "./tooltip";
 
@@ -18,7 +18,13 @@ const sections = [
       },
     ],
   },
-  { title: "Sales", links: [{ href: "/admin/orders", label: "Orders", icon: Receipt, external: false }] },
+  {
+    title: "Sales",
+    links: [
+      { href: "/admin/orders", label: "Orders", icon: Receipt, external: false },
+      { href: "/admin/certificate-requests", label: "Certificate requests", icon: FileBadge, external: false },
+    ],
+  },
   {
     title: "Catalogue",
     links: [
@@ -75,7 +81,10 @@ export function AdminNav({ user }: { user: React.ReactNode }) {
   const on = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
   return (
-    <nav aria-label="Admin" className="flex flex-1 flex-col gap-7 text-[13px] group-data-[collapsed=true]/sb:gap-4">
+    <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col gap-4 text-[13px]">
+      {/* Links scroll on short screens so the account card below stays in reach. Collapsed
+          mode keeps overflow visible: its hover labels sit outside the sidebar. */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-7 px-1 [scrollbar-color:rgb(255_255_255/0.2)_transparent] [scrollbar-width:thin] group-data-[collapsed=false]/sb:overflow-y-auto group-data-[collapsed=true]/sb:gap-4">
       {sections.map((s) => (
         <div key={s.title} className="flex flex-col gap-1">
           <p className="px-3 pb-1 text-[10px] font-medium tracking-[0.16em] whitespace-nowrap text-white/40 uppercase group-data-[collapsed=true]/sb:hidden">{s.title}</p>
@@ -103,8 +112,9 @@ export function AdminNav({ user }: { user: React.ReactNode }) {
           })}
         </div>
       ))}
+      </div>
 
-      <div className="mt-auto flex items-center gap-2 rounded-xl bg-white/6 p-2.5 group-data-[collapsed=true]/sb:flex-col group-data-[collapsed=true]/sb:px-1.5">
+      <div className="mt-auto flex shrink-0 items-center gap-2 rounded-xl bg-white/6 p-2.5 group-data-[collapsed=true]/sb:flex-col group-data-[collapsed=true]/sb:px-1.5">
         <div className="min-w-0 flex-1">{user}</div>
         <Tooltip label="Sign out" side="right">
           <button
@@ -128,6 +138,7 @@ const crumbs: [RegExp, string][] = [
   [/^\/admin\/products/, "Products"],
   [/^\/admin\/categories/, "Categories"],
   [/^\/admin\/product-options/, "Product options"],
+  [/^\/admin\/certificate-requests/, "Certificate requests"],
   [/^\/admin\/promotions/, "Promotions"],
   [/^\/admin\/search/, "Search"],
   [/^\/admin\/orders\/[^/]+/, "Orders / Details"],

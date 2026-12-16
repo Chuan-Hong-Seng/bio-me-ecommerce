@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { AlertTriangle, ArrowRight, BadgeCheck, Check, ChevronRight, Clock, Minus, Plus, ShieldCheck, Sparkles, Tag, Truck } from "lucide-react";
 import { AddToCartPanel } from "@/components/add-to-cart";
 import { DietaryBadges } from "@/components/dietary-badges";
+import { ProductCertificates } from "@/components/product-certificates";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductShare } from "@/components/product-share";
 import { siteOrigin } from "@/lib/site-url";
@@ -182,6 +184,10 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                 </details>
               ))}
           </div>
+
+          <Suspense fallback={null}>
+            <ProductCertificates slug={p.slug} />
+          </Suspense>
 
           <p className="mt-5 text-xs leading-relaxed text-faint">
             Food supplements should not replace a varied, balanced diet. Speak to your doctor before use if you are pregnant, nursing or taking medication.

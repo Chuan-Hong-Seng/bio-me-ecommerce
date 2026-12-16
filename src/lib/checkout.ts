@@ -6,6 +6,7 @@
 import type Stripe from "stripe";
 import { getCatalog } from "./catalog";
 import { getPool } from "./db";
+import { notifyOrder } from "./notifications";
 import { findPromoForCart } from "./promo-data";
 import { checkCode, pricing, todaySG } from "./promotions";
 import { store } from "./store-config";
@@ -164,12 +165,39 @@ export async function syncCheckoutSession(sessionOrId: string | Stripe.Checkout.
       const how = details?.brand ? `${details.brand.toUpperCase()} •••• ${details.last4}` : details?.type === "paynow" ? "PayNow" : (details?.type ?? "Stripe");
       await pool.query("INSERT INTO order_event (order_id, kind, message, actor_name) VALUES ($1, 'payment', $2, 'Stripe')", [order.id, `Payment received (${how})`]);
       await pool.query("INSERT INTO order_event (order_id, kind, message, actor_name) VALUES ($1, 'status', 'Order confirmed', 'Stripe')", [order.id]);
+      await notifyOrder(order.id, "new_order");
     }
   } else if (session.status === "expired" && order.payment_status === "unpaid" && order.status === "pending") {
     const { rowCount } = await pool.query("UPDATE customer_order SET status = 'cancelled', updated_at = now() WHERE id = $1 AND status = 'pending'", [order.id]);
     if (rowCount) await pool.query("INSERT INTO order_event (order_id, kind, message, actor_name) VALUES ($1, 'status', 'Order cancelled: payment not completed', 'Stripe')", [order.id]);
   }
   return order.order_number;
+}
+
+/** A delayed payment (e.g. PayNow) failed: cancel the unpaid order and tell staff. Safe to repeat. */
+export async function markPaymentFailed(session: Stripe.Checkout.Session) {
+  const pool = getPool();
+  const { rows } = await pool.query(
+    "UPDATE customer_order SET status = 'cancelled', updated_at = now() WHERE stripe_session_id = $1 AND payment_status = 'unpaid' AND status = 'pending' RETURNING id",
+    [session.id],
+  );
+  if (!rows[0]) return;
+  await pool.query("INSERT INTO order_event (order_id, kind, message, actor_name) VALUES ($1, 'payment', 'Payment failed, order cancelled', 'Stripe')", [rows[0].id]);
+  await notifyOrder(String(rows[0].id), "payment_failed");
+}
+
+/** A customer disputed a charge: log it on the order and alert staff. */
+export async function recordDispute(dispute: Stripe.Dispute) {
+  const pi = typeof dispute.payment_intent === "string" ? dispute.payment_intent : dispute.payment_intent?.id;
+  if (!pi) return;
+  const pool = getPool();
+  const { rows } = await pool.query("SELECT id FROM customer_order WHERE stripe_payment_intent = $1", [pi]);
+  if (!rows[0]) return;
+  const id = String(rows[0].id);
+  const { rows: seen } = await pool.query("SELECT 1 FROM admin_notification WHERE dedupe_key = $1", [`dispute:${dispute.id}`]);
+  if (seen[0]) return;
+  await pool.query("INSERT INTO order_event (order_id, kind, message, actor_name) VALUES ($1, 'payment', $2, 'Stripe')", [id, `Dispute opened (${dispute.reason.replace(/_/g, " ")})`]);
+  await notifyOrder(id, "dispute", { dedupeKey: `dispute:${dispute.id}` });
 }
 
 /** A refund made in the Stripe dashboard (or here) marks the order refunded. Safe to repeat. */
@@ -179,5 +207,7 @@ export async function markRefundedByPaymentIntent(paymentIntent: string) {
     "UPDATE customer_order SET payment_status = 'refunded', updated_at = now() WHERE stripe_payment_intent = $1 AND payment_status = 'paid' RETURNING id",
     [paymentIntent],
   );
-  if (rows[0]) await pool.query("INSERT INTO order_event (order_id, kind, message, actor_name) VALUES ($1, 'payment', 'Payment refunded', 'Stripe')", [rows[0].id]);
+  if (!rows[0]) return;
+  await pool.query("INSERT INTO order_event (order_id, kind, message, actor_name) VALUES ($1, 'payment', 'Payment refunded', 'Stripe')", [rows[0].id]);
+  await notifyOrder(String(rows[0].id), "refunded", { detail: "from the Stripe dashboard" });
 }

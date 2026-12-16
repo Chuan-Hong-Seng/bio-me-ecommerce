@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ExternalLink } from "lucide-react";
 import { AdminCrumb, AdminMobileNav, AdminNav, AdminSignOut } from "@/components/admin/admin-nav";
+import { NotificationBell } from "@/components/admin/notification-bell";
 import { AdminSidebar, SidebarToggle } from "@/components/admin/sidebar";
 import { requireAdmin } from "@/lib/admin-data";
 
@@ -77,6 +78,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             </span>
           </span>
           <span className="flex items-center gap-2">
+            <Suspense fallback={<span className="block h-9 w-9 rounded-full border border-line bg-white" />}>
+              <NotificationBell />
+            </Suspense>
             <Link
               href="/"
               target="_blank"

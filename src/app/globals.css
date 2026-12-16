@@ -173,3 +173,17 @@ body:has([data-admin]) [data-store-chrome] {
     transform: none;
   }
 }
+
+/* Admin notification bell: a short ring when there's something unread, and the toast slide-in. */
+@keyframes bell {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); }
+  60% { transform: rotate(-5deg); }
+  75% { transform: rotate(2deg); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}

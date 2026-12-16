@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import type { OrderStatus } from "@/lib/account-data";
 import { requireAdmin } from "@/lib/admin-data";
 import { getPool } from "@/lib/db";
+import { notifyOrder } from "@/lib/notifications";
 import { getStripe } from "@/lib/stripe";
 import { nextStatuses, statusMessage } from "@/lib/order-status";
 import type { FormState } from "./catalog-actions";
@@ -35,6 +36,8 @@ export async function updateOrderStatus(_prev: FormState, form: FormData): Promi
     await logEvent(order.id, "payment", "Cash collected on delivery", user.name);
   }
   await logEvent(order.id, "status", reason ? `${statusMessage[to]}: ${reason}` : statusMessage[to], user.name);
+  // A paid order being cancelled usually needs a refund, so other staff should know.
+  if (to === "cancelled" && order.payment_status === "paid") await notifyOrder(order.id, "order_cancelled", { detail: `by ${user.name}${reason ? `: ${reason}` : ""}` });
   refresh();
   return { ok: `${statusMessage[to]}.`, at: Date.now() };
 }
@@ -89,6 +92,7 @@ export async function refundOrder(_prev: FormState, form: FormData): Promise<For
   }
   await getPool().query("UPDATE customer_order SET payment_status = 'refunded', updated_at = now() WHERE id = $1", [order.id]);
   await logEvent(order.id, "payment", "Payment refunded through Stripe", user.name);
+  await notifyOrder(order.id, "refunded", { detail: `by ${user.name}` });
   refresh();
   return { ok: "Refund sent. Stripe returns the money to the shopper in 5–10 business days.", at: Date.now() };
 }

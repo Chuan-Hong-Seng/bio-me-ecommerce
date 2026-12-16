@@ -38,7 +38,7 @@ export function AdminSidebar({ children }: { children: React.ReactNode }) {
   return (
     <aside
       data-collapsed={collapsed}
-      className={`group/sb sticky top-0 hidden h-[100svh] shrink-0 flex-col gap-9 bg-berry-deep py-6 transition-[width,padding] duration-200 ease-out lg:flex ${
+      className={`group/sb sticky top-0 hidden h-[100svh] shrink-0 flex-col gap-6 xl:gap-9 bg-berry-deep py-6 transition-[width,padding] duration-200 ease-out lg:flex ${
         collapsed ? "w-[76px] px-3" : "w-[248px] px-4"
       }`}
     >

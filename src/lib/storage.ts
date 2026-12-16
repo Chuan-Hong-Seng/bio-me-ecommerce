@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 /*
@@ -47,4 +47,35 @@ export async function createProductImageUpload(contentType: string, size: number
   });
   const uploadUrl = await getSignedUrl(s3(), command, { expiresIn: 300 });
   return { uploadUrl, publicUrl: `https://${bucket}.s3.${region}.amazonaws.com/${key}` };
+}
+
+/* ---------- Product certificates (private) ---------- */
+
+export const MAX_CERTIFICATE_BYTES = 10 * 1024 * 1024;
+const CERT_EXTENSIONS: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
+export const certificateTypes = Object.keys(CERT_EXTENSIONS);
+
+/** Where a product's certificate files live. Nothing under this prefix is public. */
+export const certificatePrefix = (productId: string) => `certificates/${productId}/`;
+
+/** Signs a one-off upload of a certificate file. Throws a user-facing message on bad input. */
+export async function createCertificateUpload(productId: string, contentType: string, size: number): Promise<{ uploadUrl: string; key: string }> {
+  if (!uploadsEnabled) throw new Error("File upload isn't set up yet.");
+  const ext = CERT_EXTENSIONS[contentType];
+  if (!ext) throw new Error("Use a PDF, JPG or PNG file.");
+  if (!Number.isInteger(size) || size <= 0 || size > MAX_CERTIFICATE_BYTES) throw new Error("Certificates must be 10 MB or smaller.");
+  const key = `${certificatePrefix(productId)}${randomUUID()}.${ext}`;
+  const command = new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: size });
+  return { uploadUrl: await getSignedUrl(s3(), command, { expiresIn: 300 }), key };
+}
+
+/** A link that opens a private certificate for a few minutes. */
+export async function certificateViewUrl(key: string, fileName: string) {
+  const safeName = fileName.replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "certificate";
+  const command = new GetObjectCommand({ Bucket: bucket, Key: key, ResponseContentDisposition: `inline; filename="${safeName}"` });
+  return getSignedUrl(s3(), command, { expiresIn: 300 });
+}
+
+export async function deleteStoredFile(key: string) {
+  await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 }

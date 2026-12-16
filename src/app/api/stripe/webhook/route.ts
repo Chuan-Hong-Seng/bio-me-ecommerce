@@ -1,8 +1,8 @@
 import type Stripe from "stripe";
-import { markRefundedByPaymentIntent, syncCheckoutSession } from "@/lib/checkout";
+import { markPaymentFailed, markRefundedByPaymentIntent, recordDispute, syncCheckoutSession } from "@/lib/checkout";
 import { getStripe } from "@/lib/stripe";
 
-/** Stripe calls this when a Checkout Session is paid, paid later (PayNow), fails or expires, and when a payment is refunded. */
+/** Stripe calls this when a Checkout Session is paid, paid later (PayNow), fails or expires, and when a payment is refunded or disputed. */
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret) return new Response("Webhook secret not set", { status: 500 });
@@ -17,9 +17,14 @@ export async function POST(request: Request) {
   switch (event.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded":
-    case "checkout.session.async_payment_failed":
     case "checkout.session.expired":
       await syncCheckoutSession(event.data.object as Stripe.Checkout.Session);
+      break;
+    case "checkout.session.async_payment_failed":
+      await markPaymentFailed(event.data.object as Stripe.Checkout.Session);
+      break;
+    case "charge.dispute.created":
+      await recordDispute(event.data.object as Stripe.Dispute);
       break;
     case "charge.refunded": {
       // Only full refunds change the order; partial refunds are noted in Stripe.
