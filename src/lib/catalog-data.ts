@@ -33,11 +33,6 @@ export type CatalogProduct = {
   updatedAt: string;
 };
 
-/** Options offered as checkboxes on the product form. */
-export const dietaryOptions = ["Zero sugar", "Vegan", "Gelatin free", "Gluten free"];
-export const certificationOptions = ["cGMP certified", "HACCP certified", "Halal certified", "Lab tested", "USA formulation", "FDA registered facility"];
-export const formatOptions = ["Gummies", "Powder", "Capsules", "Tablets", "Liquid"];
-
 export async function listCategories(): Promise<Category[]> {
   const { rows } = await getPool().query(
     `SELECT c.id, c.slug, c.name, c.description, c.sort_order, count(p.id)::int AS products

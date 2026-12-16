@@ -6,7 +6,8 @@ import { DeleteProductButton } from "@/components/admin/delete-product-button";
 import { ProductForm } from "@/components/admin/product-form";
 import { PageHeader, TableSkeleton } from "@/components/admin/admin-ui";
 import { requireAdmin } from "@/lib/admin-data";
-import { certificationOptions, dietaryOptions, formatOptions, getProduct, listCategories } from "@/lib/catalog-data";
+import { getProduct, listCategories } from "@/lib/catalog-data";
+import { productFormOptions } from "@/lib/product-options";
 import { uploadsEnabled } from "@/lib/storage";
 
 export const metadata = { title: "Edit product" };
@@ -14,7 +15,7 @@ export const metadata = { title: "Edit product" };
 async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireAdmin(`/admin/products/${id}/edit`);
-  const [product, categories] = await Promise.all([getProduct(id), listCategories()]);
+  const [product, categories, options] = await Promise.all([getProduct(id), listCategories(), productFormOptions()]);
   if (!product) notFound();
   return (
     <>
@@ -24,7 +25,7 @@ async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
       <ProductForm
         product={product}
         categories={categories}
-        options={{ dietary: dietaryOptions, certifications: certificationOptions, formats: formatOptions }}
+        options={options}
         uploadsEnabled={uploadsEnabled}
       />
     </>

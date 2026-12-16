@@ -1,6 +1,7 @@
 import { Ban, Leaf, Sprout, Wheat } from "lucide-react";
 
-const icon: Record<string, typeof Leaf> = {
+/** Icons for known badges; any other badge uses the leaf. */
+export const dietaryIcons: Record<string, typeof Leaf> = {
   "Zero sugar": Leaf,
   Vegan: Sprout,
   "Gelatin free": Ban,
@@ -11,7 +12,7 @@ export function DietaryBadges({ items, tone = "light" }: { items: string[]; tone
   return (
     <ul className="flex flex-wrap gap-2">
       {items.map((b) => {
-        const Icon = icon[b] ?? Leaf;
+        const Icon = dietaryIcons[b] ?? Leaf;
         return (
           <li
             key={b}

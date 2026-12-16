@@ -6,8 +6,12 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/api/auth/*": ["./emails/verify-email.html"] },
   partialPrefetching: true,
   images: {
-    // Profile photos from Google sign-in.
-    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }],
+    remotePatterns: [
+      // Profile photos from Google sign-in.
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      // Product images uploaded from Admin to S3.
+      { protocol: "https", hostname: "biome-assets-2026.s3.ap-southeast-1.amazonaws.com", pathname: "/products/**" },
+    ],
   },
   turbopack: {
     rules: {

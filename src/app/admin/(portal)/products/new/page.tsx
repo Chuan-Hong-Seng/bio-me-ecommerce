@@ -4,17 +4,19 @@ import { ChevronLeft } from "lucide-react";
 import { ProductForm } from "@/components/admin/product-form";
 import { PageHeader, TableSkeleton } from "@/components/admin/admin-ui";
 import { requireAdmin } from "@/lib/admin-data";
-import { certificationOptions, dietaryOptions, formatOptions, listCategories } from "@/lib/catalog-data";
+import { listCategories } from "@/lib/catalog-data";
+import { productFormOptions } from "@/lib/product-options";
 import { uploadsEnabled } from "@/lib/storage";
 
 export const metadata = { title: "Add product" };
 
 async function NewProduct() {
   await requireAdmin("/admin/products/new");
+  const [categories, options] = await Promise.all([listCategories(), productFormOptions()]);
   return (
     <ProductForm
-      categories={await listCategories()}
-      options={{ dietary: dietaryOptions, certifications: certificationOptions, formats: formatOptions }}
+      categories={categories}
+      options={options}
       uploadsEnabled={uploadsEnabled}
     />
   );
