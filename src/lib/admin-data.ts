@@ -31,18 +31,19 @@ export type AdminOrder = {
   total: number;
   promoCode: string | null;
   createdAt: string;
-  customer: { id: string; name: string; email: string };
-  shipping: { name?: string; phone?: string; address?: string; postalCode?: string };
+  /** id is null for a guest checkout. */
+  customer: { id: string | null; name: string; email: string };
+  shipping: { title?: string; name?: string; phone?: string; address?: string; unit?: string; postalCode?: string };
   items: { slug: string; name: string; quantity: number; unitPrice: number }[];
 };
 
 const orderSelect = `
   SELECT o.order_number, o.status, o.payment_method, o.subtotal, o.discount, o.delivery_fee, o.total, o.promo_code,
-         o.created_at, o.shipping, u.id AS user_id, u.name AS user_name, u.email AS user_email,
+         o.created_at, o.shipping, u.id AS user_id, COALESCE(u.name, o.shipping->>'name', 'Guest') AS user_name, COALESCE(u.email, o.guest_email) AS user_email,
          COALESCE(json_agg(json_build_object('slug', i.product_slug, 'name', i.name, 'quantity', i.quantity, 'unitPrice', i.unit_price))
                   FILTER (WHERE i.order_id IS NOT NULL), '[]') AS items
     FROM customer_order o
-    JOIN "user" u ON u.id = o.user_id
+    LEFT JOIN "user" u ON u.id = o.user_id
     LEFT JOIN customer_order_item i ON i.order_id = o.id`;
 
 type Row = Record<string, unknown>;
@@ -56,7 +57,7 @@ const toOrder = (r: Row): AdminOrder => ({
   total: Number(r.total),
   promoCode: (r.promo_code as string) ?? null,
   createdAt: new Date(r.created_at as string).toISOString(),
-  customer: { id: r.user_id as string, name: r.user_name as string, email: r.user_email as string },
+  customer: { id: (r.user_id as string | null) ?? null, name: r.user_name as string, email: r.user_email as string },
   shipping: (r.shipping as AdminOrder["shipping"]) ?? {},
   items: (r.items as { slug: string; name: string; quantity: number; unitPrice: string }[]).map((i) => ({ ...i, unitPrice: Number(i.unitPrice) })),
 });

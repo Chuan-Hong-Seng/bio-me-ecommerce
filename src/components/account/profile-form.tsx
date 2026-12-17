@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { normalizePhone, normalizeUnit } from "@/lib/sg-address";
 
-type Profile = { name: string; email: string; phone: string; address: string; postalCode: string; image?: string | null };
+type Profile = { name: string; email: string; phone: string; address: string; unit: string; postalCode: string; image?: string | null };
 
 const field =
   "h-11 w-full border-0 border-b border-ink/20 bg-transparent px-1 text-[15px] text-ink outline-none transition-colors placeholder:text-faint focus:border-ink read-only:cursor-default read-only:text-muted read-only:focus:border-ink/20";
@@ -23,8 +24,22 @@ export function ProfileForm({ profile }: { profile: Profile }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
+    const phone = get("phone") ? normalizePhone(get("phone")) : "";
+    const unit = normalizeUnit(get("unit")) || get("unit");
+    const postalCode = get("postalCode");
+    const problem =
+      phone === null
+        ? "Enter a Singapore phone number, e.g. +65 9123 4567."
+        : postalCode && !/^\d{6}$/.test(postalCode)
+            ? "Singapore postal codes have 6 digits."
+            : "";
+    if (problem) {
+      setError(problem);
+      setStatus("error");
+      return;
+    }
     setStatus("saving");
-    const { error } = await authClient.updateUser({ name: get("name"), phone: get("phone"), address: get("address"), postalCode: get("postalCode") });
+    const { error } = await authClient.updateUser({ name: get("name"), phone: phone ?? "", address: get("address"), unit, postalCode });
     if (error) {
       setError(error.message ?? "Could not save your details.");
       setStatus("error");
@@ -60,11 +75,15 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       <p className="mt-1 text-[15px] font-medium text-ink md:mt-3">Delivery Address</p>
       <label className={label}>
         <span className={caption}>Address</span>
-        <input name="address" defaultValue={profile.address} autoComplete="street-address" placeholder="Block, street, unit number" className={field} />
+        <input name="address" defaultValue={profile.address} autoComplete="address-line1" placeholder="Block and street, e.g. 123 Tampines Street 11" className={field} />
+      </label>
+      <label className={label}>
+        <span className={caption}>Address 2</span>
+        <input name="unit" defaultValue={profile.unit} autoComplete="address-line2" placeholder="Unit number, floor or building (optional)" className={field} />
       </label>
       <label className={label}>
         <span className={caption}>Postal Code</span>
-        <input name="postalCode" defaultValue={profile.postalCode} autoComplete="postal-code" inputMode="numeric" placeholder="123456" className={field} />
+        <input name="postalCode" defaultValue={profile.postalCode} autoComplete="postal-code" inputMode="numeric" placeholder="123456" maxLength={6} className={field} />
       </label>
 
       <div className="mt-2 flex flex-col gap-3 md:mt-4">

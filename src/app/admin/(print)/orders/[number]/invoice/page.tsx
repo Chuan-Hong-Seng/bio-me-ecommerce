@@ -31,9 +31,10 @@ async function Invoice({ params }: { params: Promise<{ number: string }> }) {
       <section className="grid gap-6 border-b border-line-soft py-8 sm:grid-cols-2">
         <div>
           <p className="mb-2 text-[11px] font-medium tracking-[0.12em] text-muted uppercase">Bill and deliver to</p>
-          <p className="text-[13px] font-medium text-ink">{o.shipping.name || o.customer.name}</p>
+          <p className="text-[13px] font-medium text-ink">{[o.shipping.title, o.shipping.name || o.customer.name].filter(Boolean).join(" ")}</p>
           <p className="text-[13px] leading-relaxed text-ink-soft">
             {o.shipping.address}
+            {o.shipping.unit && `, ${o.shipping.unit}`}
             {o.shipping.postalCode && (
               <>
                 <br />

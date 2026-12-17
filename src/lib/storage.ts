@@ -58,13 +58,18 @@ export const certificateTypes = Object.keys(CERT_EXTENSIONS);
 /** Where a product's certificate files live. Nothing under this prefix is public. */
 export const certificatePrefix = (productId: string) => `certificates/${productId}/`;
 
+/** Certificates uploaded from the product form before the product is saved; linked to it on save. */
+export const STAGED_CERT_PREFIX = "certificates/new/";
+
+export const isStagedCertificateKey = (key: string) => /^certificates\/new\/[0-9a-f-]{36}\.(pdf|jpg|png)$/.test(key);
+
 /** Signs a one-off upload of a certificate file. Throws a user-facing message on bad input. */
-export async function createCertificateUpload(productId: string, contentType: string, size: number): Promise<{ uploadUrl: string; key: string }> {
+export async function createCertificateUpload(productId: string | null, contentType: string, size: number): Promise<{ uploadUrl: string; key: string }> {
   if (!uploadsEnabled) throw new Error("File upload isn't set up yet.");
   const ext = CERT_EXTENSIONS[contentType];
   if (!ext) throw new Error("Use a PDF, JPG or PNG file.");
   if (!Number.isInteger(size) || size <= 0 || size > MAX_CERTIFICATE_BYTES) throw new Error("Certificates must be 10 MB or smaller.");
-  const key = `${certificatePrefix(productId)}${randomUUID()}.${ext}`;
+  const key = `${productId ? certificatePrefix(productId) : STAGED_CERT_PREFIX}${randomUUID()}.${ext}`;
   const command = new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType, ContentLength: size });
   return { uploadUrl: await getSignedUrl(s3(), command, { expiresIn: 300 }), key };
 }

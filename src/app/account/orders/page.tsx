@@ -1,4 +1,8 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { ChevronRight } from "lucide-react";
+import { PaymentMethod } from "@/components/stripe-mark";
+import { OrderItemRow } from "@/components/account/order-item-row";
 import { EmptyState } from "@/components/account/empty-state";
 import { MobileSignOut } from "@/components/account/account-nav";
 import { AccountSkeleton, RequireSession } from "@/components/account/require-session";
@@ -55,15 +59,18 @@ async function OrderList({ userId }: { userId: string }) {
           </div>
           <ul className="divide-y divide-line-soft px-5 text-[13px]">
             {o.items.map((i) => (
-              <li key={i.slug} className="flex justify-between gap-4 py-3">
-                <span className="text-ink">
-                  {i.name} <span className="text-muted">× {i.quantity}</span>
-                </span>
-                <span className="text-ink-soft">{formatPrice(i.unitPrice * i.quantity)}</span>
-              </li>
+              <OrderItemRow key={i.slug} item={i} />
             ))}
           </ul>
-          <p className="border-t border-line-soft px-5 py-3 text-xs text-muted">Paid by {o.paymentMethod}</p>
+          <div className="flex items-center justify-between gap-3 border-t border-line-soft px-5 py-3">
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+              Paid by <PaymentMethod name={o.paymentMethod} className="font-medium text-ink-soft" />
+            </span>
+            <Link href={`/account/orders/${o.number}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-ink hover:underline">
+              View details
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          </div>
         </li>
       ))}
     </ul>

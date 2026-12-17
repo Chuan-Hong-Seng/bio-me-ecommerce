@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { requireAdmin } from "@/lib/admin-data";
 import { ACCESS_DAYS } from "@/lib/certificates";
 import { getPool } from "@/lib/db";
-import { certificatePrefix, certificateTypes, createCertificateUpload, deleteStoredFile, MAX_CERTIFICATE_BYTES } from "@/lib/storage";
+import { certificatePrefix, certificateTypes, createCertificateUpload, deleteStoredFile, isStagedCertificateKey, MAX_CERTIFICATE_BYTES } from "@/lib/storage";
 import type { FormState } from "./catalog-actions";
 
 const text = (f: FormData, key: string, max = 200) => String(f.get(key) ?? "").trim().slice(0, max);
@@ -23,6 +23,25 @@ export async function requestCertificateUpload(productId: string, contentType: s
 }
 
 /** Saves an uploaded file as a certificate. The key must be one we signed for this product. */
+/** Upload for the product form: the product may not exist yet, so the file waits under certificates/new/. */
+export async function requestStagedCertificateUpload(contentType: string, size: number): Promise<{ uploadUrl: string; key: string } | { error: string }> {
+  await requireAdmin("/admin/products");
+  try {
+    return await createCertificateUpload(null, String(contentType), Number(size));
+  } catch (e) {
+    console.error("requestStagedCertificateUpload", e);
+    return { error: e instanceof Error && !("$metadata" in e) ? e.message : "Couldn't start the upload. Try again." };
+  }
+}
+
+/** Removes a staged file the admin took off the form before saving. Files already linked to a product are left alone. */
+export async function discardStagedCertificate(key: string) {
+  await requireAdmin("/admin/products");
+  if (!isStagedCertificateKey(key)) return;
+  const { rowCount } = await getPool().query("SELECT 1 FROM product_certificate WHERE file_key = $1", [key]);
+  if (!rowCount) await deleteStoredFile(key).catch((e) => console.error("discardStagedCertificate", e));
+}
+
 export async function saveCertificate(input: { productId: string; key: string; title: string; fileName: string; contentType: string; size: number; validUntil: string }): Promise<FormState> {
   await requireAdmin(`/admin/products/${input.productId}`);
   const title = String(input.title).replace(/\s+/g, " ").trim().slice(0, 80);

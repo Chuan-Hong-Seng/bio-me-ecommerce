@@ -198,9 +198,13 @@ async function Order({ params }: { params: Promise<{ number: string }> }) {
             title="Customer"
             icon={UserRound}
             action={
-              <Link href={`/admin/users/${o.customer.id}`} className="text-xs text-berry hover:text-ink hover:underline">
-                View profile
-              </Link>
+              o.customer.id ? (
+                <Link href={`/admin/users/${o.customer.id}`} className="text-xs text-berry hover:text-ink hover:underline">
+                  View profile
+                </Link>
+              ) : (
+                <span className="rounded-full bg-blush px-2 py-0.5 text-[11px] font-medium text-ink-soft">Guest checkout</span>
+              )
             }
           >
             <div className="flex items-center gap-3">
@@ -213,13 +217,19 @@ async function Order({ params }: { params: Promise<{ number: string }> }) {
               </span>
             </div>
             <p className="mt-3 rounded-lg bg-blush-soft/70 px-3 py-2 text-xs text-ink-soft">
-              {o.customerOrders === 1 ? "First order from this customer" : `${o.customerOrders} orders from this customer`}
+              {o.customer.id
+                ? o.customerOrders === 1
+                  ? "First order from this customer"
+                  : `${o.customerOrders} orders from this customer`
+                : o.customerOrders === 1
+                  ? "Guest · first order from this email"
+                  : `Guest · ${o.customerOrders} orders from this email`}
             </p>
           </Section>
 
           <Section title="Delivery" icon={Truck}>
             <div className="flex flex-col gap-2.5 text-[13px] text-ink">
-              <span className="font-medium">{o.shipping.name || o.customer.name}</span>
+              <span className="font-medium">{[o.shipping.title, o.shipping.name || o.customer.name].filter(Boolean).join(" ")}</span>
               {o.shipping.phone && (
                 <a href={`tel:${o.shipping.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-2 text-ink-soft hover:text-berry">
                   <Phone className="h-3.5 w-3.5 text-muted" aria-hidden />
@@ -231,6 +241,7 @@ async function Order({ params }: { params: Promise<{ number: string }> }) {
                   <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
                   <span>
                     {o.shipping.address}
+                    {o.shipping.unit && <b className="font-medium text-ink">, {o.shipping.unit}</b>}
                     {o.shipping.postalCode && <span className="block">Singapore {o.shipping.postalCode}</span>}
                   </span>
                 </span>

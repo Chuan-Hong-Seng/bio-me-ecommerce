@@ -7,6 +7,7 @@ import { ProductForm } from "@/components/admin/product-form";
 import { PageHeader, TableSkeleton } from "@/components/admin/admin-ui";
 import { requireAdmin } from "@/lib/admin-data";
 import { getProduct, listCategories } from "@/lib/catalog-data";
+import { listCertificates } from "@/lib/certificates";
 import { productFormOptions } from "@/lib/product-options";
 import { uploadsEnabled } from "@/lib/storage";
 
@@ -15,7 +16,7 @@ export const metadata = { title: "Edit product" };
 async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireAdmin(`/admin/products/${id}/edit`);
-  const [product, categories, options] = await Promise.all([getProduct(id), listCategories(), productFormOptions()]);
+  const [product, categories, options, certificates] = await Promise.all([getProduct(id), listCategories(), productFormOptions(), listCertificates(id).catch(() => [])]);
   if (!product) notFound();
   return (
     <>
@@ -24,6 +25,7 @@ async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
       </PageHeader>
       <ProductForm
         product={product}
+        certificates={certificates}
         categories={categories}
         options={options}
         uploadsEnabled={uploadsEnabled}

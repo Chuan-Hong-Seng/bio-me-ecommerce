@@ -3,6 +3,7 @@
  * hand off to Stripe Checkout, and mark the order paid once Stripe says so.
  * Nothing the browser sends about prices is trusted.
  */
+import { randomBytes } from "node:crypto";
 import type Stripe from "stripe";
 import { getCatalog } from "./catalog";
 import { getPool } from "./db";
@@ -13,7 +14,7 @@ import { store } from "./store-config";
 import { getStripe } from "./stripe";
 
 export type CartLine = { slug: string; qty: number };
-export type ShippingInput = { name: string; phone: string; address: string; postalCode: string };
+export type ShippingInput = { title?: string; name: string; phone: string; address: string; unit: string; postalCode: string };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const cents = (n: number) => Math.round(n * 100);
@@ -51,7 +52,9 @@ export async function priceCart(lines: CartLine[], promoInput: string) {
 type Priced = Exclude<Awaited<ReturnType<typeof priceCart>>, { error: string }>;
 
 /** Saves a pending order and opens a Stripe Checkout Session for it. Returns the Stripe URL. */
-export async function createOrderAndSession(user: { id: string; email: string }, priced: Priced, shipping: ShippingInput, origin: string) {
+/** Creates the pending order and its Stripe Checkout session. A guest has no id; their order is reached by guestToken. */
+export async function createOrderAndSession(user: { id: string | null; email: string }, priced: Priced, shipping: ShippingInput, origin: string) {
+  const guestToken = user.id ? null : randomBytes(24).toString("base64url");
   const pool = getPool();
   const client = await pool.connect();
   let orderId: string;
@@ -59,10 +62,10 @@ export async function createOrderAndSession(user: { id: string; email: string },
   try {
     await client.query("BEGIN");
     const { rows } = await client.query(
-      `INSERT INTO customer_order (order_number, user_id, status, payment_method, promo_code, subtotal, discount, delivery_fee, total, shipping)
-       VALUES ('BM-' || nextval('order_number_seq'), $1, 'pending', 'Stripe', $2, $3, $4, $5, $6, $7)
+      `INSERT INTO customer_order (order_number, user_id, guest_email, guest_token, status, payment_method, promo_code, subtotal, discount, delivery_fee, total, shipping)
+       VALUES ('BM-' || nextval('order_number_seq'), $1, $8, $9, 'pending', 'Stripe', $2, $3, $4, $5, $6, $7)
        RETURNING id, order_number`,
-      [user.id, priced.promo?.code ?? null, priced.subtotal, priced.discount, priced.deliveryFee, priced.total, shipping],
+      [user.id, priced.promo?.code ?? null, priced.subtotal, priced.discount, priced.deliveryFee, priced.total, shipping, user.id ? null : user.email, guestToken],
     );
     orderId = String(rows[0].id);
     orderNumber = rows[0].order_number;

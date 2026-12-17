@@ -4,7 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-data";
 import { getPool } from "@/lib/db";
-import { isImageUrl } from "@/lib/storage";
+import { certificateTypes, isImageUrl, isStagedCertificateKey, MAX_CERTIFICATE_BYTES } from "@/lib/storage";
 
 export type FormState = { error?: string; ok?: string; at?: number };
 
@@ -88,6 +88,20 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
     text(form, "flavour", 60), price, status, form.get("inStock") === "on", JSON.stringify(images), JSON.stringify(highlights),
     text(form, "howToUse", 600), form.getAll("dietary").map(String), form.getAll("certifications").map(String), text(form, "contains", 120), text(form, "deliveryTime", 120),
   ];
+  // Certificates uploaded on the form; they wait under certificates/new/ until the product is saved.
+  type Staged = { key: string; title: string; fileName: string; contentType: string; size: number; validUntil: string };
+  let staged: Staged[] = [];
+  try {
+    staged = (JSON.parse(text(form, "certificates", 20000) || "[]") as Staged[]).slice(0, 20);
+  } catch {
+    return { error: "We couldn't read the certificates. Remove them and add them again." };
+  }
+  for (const c of staged) {
+    if (!isStagedCertificateKey(String(c.key)) || !certificateTypes.includes(c.contentType)) return { error: "One of the certificate uploads isn't valid. Remove it and add it again." };
+    if (!String(c.title ?? "").trim()) return { error: "Give each certificate a name, e.g. Halal certificate." };
+  }
+
+  let productId = id;
   try {
     if (id) {
       await getPool().query(
@@ -98,16 +112,33 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
         [...values, id],
       );
     } else {
-      await getPool().query(
+      const { rows } = await getPool().query(
         `INSERT INTO product (name, slug, category_id, tagline, description, format, size, flavour, price, status, in_stock, images,
                               highlights, how_to_use, dietary, certifications, contains, delivery_time)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+         RETURNING id`,
         values,
       );
+      productId = String(rows[0].id);
     }
   } catch (e) {
     if (isUniqueViolation(e)) return { error: `Another product already uses the URL name “${slug}”.` };
     throw e;
+  }
+  for (const c of staged) {
+    await getPool().query(
+      `INSERT INTO product_certificate (product_id, title, file_key, file_name, content_type, size_bytes, valid_until)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (file_key) DO NOTHING`,
+      [
+        productId,
+        String(c.title).replace(/\s+/g, " ").trim().slice(0, 80),
+        c.key,
+        String(c.fileName).slice(0, 200),
+        c.contentType,
+        Math.min(Math.max(1, Math.round(Number(c.size) || 1)), MAX_CERTIFICATE_BYTES),
+        /^\d{4}-\d{2}-\d{2}$/.test(String(c.validUntil)) ? c.validUntil : null,
+      ],
+    );
   }
   updateTag("catalog");
   redirect(`/admin/products?saved=${encodeURIComponent(name)}`);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import {
+  BadgeCheck,
   Check,
   Eye,
   ChevronLeft,
@@ -25,7 +26,9 @@ import {
 import { saveProduct, type FormState } from "@/app/admin/(portal)/catalog-actions";
 import { requestImageUpload } from "@/app/admin/(portal)/upload-actions";
 import type { CatalogProduct, Category, Highlight } from "@/lib/catalog-data";
+import type { Certificate } from "@/lib/certificates";
 import { Card, Field, FormMessage, buttonPrimary, buttonSecondary, input, textarea } from "./admin-ui";
+import { ProductCertificatesField } from "./product-certificates-field";
 import { Tooltip } from "./tooltip";
 
 const toSlug = (s: string) =>
@@ -474,7 +477,8 @@ function Checks({ name, options, selected }: { name: string; options: string[]; 
       {all.map((o) => (
         <label key={o} className="cursor-pointer">
           <input type="checkbox" name={name} value={o} defaultChecked={selected.includes(o)} className="peer sr-only" />
-          <span className="inline-flex h-8 items-center rounded-full border border-line bg-white px-3 text-xs text-ink-soft transition-colors peer-checked:border-berry peer-checked:bg-mint peer-checked:text-ink peer-focus-visible:ring-4 peer-focus-visible:ring-berry/15 hover:border-ink">
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-xs text-ink-soft transition-colors peer-checked:border-berry peer-checked:bg-mint peer-checked:font-medium peer-checked:text-berry-deep peer-checked:[&>svg]:block peer-focus-visible:ring-4 peer-focus-visible:ring-berry/15 hover:border-ink">
+            <Check className="hidden h-3.5 w-3.5" strokeWidth={2.2} aria-hidden />
             {o}
           </span>
         </label>
@@ -539,11 +543,13 @@ function Checklist({ items }: { items: { label: string; done: boolean; optional?
 
 export function ProductForm({
   product,
+  certificates,
   categories,
   options,
   uploadsEnabled,
 }: {
   product?: CatalogProduct;
+  certificates?: Certificate[];
   categories: Category[];
   options: { dietary: string[]; certifications: string[]; formats: string[] };
   uploadsEnabled: boolean;
@@ -558,6 +564,7 @@ export function ProductForm({
   const [categoryId, setCategoryId] = useState(product?.categoryId != null ? String(product.categoryId) : "");
   const [price, setPrice] = useState(product?.price != null ? String(product.price) : "");
   const [status, setStatus] = useState(product?.status ?? "draft");
+  const [certsBusy, setCertsBusy] = useState(false);
 
   const category = categories.find((c) => String(c.id) === categoryId)?.name;
   const checklist = [
@@ -623,6 +630,8 @@ export function ProductForm({
 
         <Images images={images} setImages={setImages} uploadsEnabled={uploadsEnabled} />
 
+        <ProductCertificatesField existing={certificates} uploadsEnabled={uploadsEnabled} onBusyChange={setCertsBusy} />
+
         <Panel icon={ClipboardList} title="Product information" text="Printed on the label and shown on the product page.">
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Format" htmlFor="p-format">
@@ -640,30 +649,30 @@ export function ProductForm({
               <input id="p-flavour" name="flavour" maxLength={60} defaultValue={product?.flavour} placeholder="e.g. Strawberry" className={input} />
             </Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Delivery time" htmlFor="p-delivery-time" hint="Optional. Shown on the product page.">
-              <input id="p-delivery-time" name="deliveryTime" maxLength={120} defaultValue={product?.deliveryTime} placeholder="e.g. 2–4 business days" className={input} />
-            </Field>
-            <Field label="Allergens" htmlFor="p-contains" hint="Leave blank if none">
-              <input id="p-contains" name="contains" maxLength={120} defaultValue={product?.contains} placeholder="e.g. Fish" className={input} />
-            </Field>
-          </div>
           <Field label="How to use" htmlFor="p-how">
-            <textarea id="p-how" name="howToUse" rows={2} maxLength={600} defaultValue={product?.howToUse} placeholder="e.g. Take 2 gummies daily." className={textarea} />
+            <textarea id="p-how" name="howToUse" rows={3} maxLength={600} defaultValue={product?.howToUse} placeholder="e.g. Take 2 gummies daily." className={textarea} />
           </Field>
-          <div className="grid gap-4 border-t border-line-soft pt-4">
-            <p className="-mb-1 text-xs text-muted">
-              Missing a badge, certification or format?{" "}
-              <Link href="/admin/product-options" target="_blank" className="font-medium text-berry hover:text-ink">
-                Manage product options ↗
-              </Link>
-            </p>
-            <Field label="Dietary badges">
-              <Checks name="dietary" options={options.dietary} selected={product?.dietary ?? []} />
-            </Field>
-            <Field label="Certifications">
-              <Checks name="certifications" options={options.certifications} selected={product?.certifications ?? []} />
-            </Field>
+          <Field label="Allergens" htmlFor="p-contains" hint="Leave blank if none">
+            <input id="p-contains" name="contains" maxLength={120} defaultValue={product?.contains} placeholder="e.g. Fish" className={input} />
+          </Field>
+        </Panel>
+
+        <Panel
+          icon={BadgeCheck}
+          title="Badges"
+          text="Tick what applies. Shown as badges on the product page."
+          aside={
+            <Link href="/admin/product-options" target="_blank" className="mt-1.5 shrink-0 text-xs font-medium text-berry hover:text-ink">
+              Manage options ↗
+            </Link>
+          }
+        >
+          <div className="grid gap-4 sm:grid-cols-[140px_1fr] sm:items-start">
+            <p className="text-[13px] font-medium text-ink sm:pt-1.5">Dietary</p>
+            <Checks name="dietary" options={options.dietary} selected={product?.dietary ?? []} />
+            <hr className="border-line-soft sm:col-span-2" />
+            <p className="text-[13px] font-medium text-ink sm:pt-1.5">Certifications</p>
+            <Checks name="certifications" options={options.certifications} selected={product?.certifications ?? []} />
           </div>
         </Panel>
 
@@ -713,7 +722,7 @@ export function ProductForm({
         </Card>
 
         <Card className="flex flex-col gap-4 p-5">
-          <PanelHead icon={CircleDollarSign} title="Price and stock" />
+          <PanelHead icon={CircleDollarSign} title="Price and delivery" />
           <Field label="Price (SGD)" htmlFor="p-price" hint="Leave blank to show “Price coming soon”">
             <div className="relative">
               <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[13px] text-muted">S$</span>
@@ -736,6 +745,9 @@ export function ProductForm({
             <input type="checkbox" name="inStock" defaultChecked={product?.inStock ?? true} className="peer sr-only" />
             <span className="relative h-6 w-11 rounded-full bg-line transition-colors peer-checked:bg-berry peer-focus-visible:ring-4 peer-focus-visible:ring-berry/15 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" />
           </label>
+          <Field label="Delivery time" htmlFor="p-delivery-time" hint="Optional. Shown on the product page.">
+            <input id="p-delivery-time" name="deliveryTime" maxLength={120} defaultValue={product?.deliveryTime} placeholder="e.g. 2–4 business days" className={input} />
+          </Field>
         </Card>
 
         <FormMessage state={state} />
@@ -743,7 +755,7 @@ export function ProductForm({
           <Link href={product ? `/admin/products/${product.id}` : "/admin/products"} className={`${buttonSecondary} flex-1`}>
             Cancel
           </Link>
-          <button type="submit" disabled={pending} className={`${buttonPrimary} flex-[2]`}>
+          <button type="submit" disabled={pending || certsBusy} title={certsBusy ? "Wait for the certificate uploads to finish" : undefined} className={`${buttonPrimary} flex-[2]`}>
             {pending ? "Saving…" : product ? "Save changes" : status === "active" ? "Publish product" : "Save draft"}
           </button>
         </div>

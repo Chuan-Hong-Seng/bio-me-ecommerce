@@ -19,7 +19,7 @@ export function AccountNav() {
     <nav aria-label="Account" className="flex items-end justify-between gap-6 border-b border-line">
       <div className="no-scrollbar -mb-px flex gap-7 overflow-x-auto md:gap-10">
         {tabs.map((t) => {
-          const on = pathname === t.href;
+          const on = pathname === t.href || (t.href !== "/account" && pathname.startsWith(`${t.href}/`));
           return (
             <Link
               key={t.href}

@@ -16,7 +16,8 @@ export type OrderRow = {
   itemCount: number;
   firstItem: string;
   createdAt: string;
-  customer: { id: string; name: string; email: string; image: string | null };
+  /** id is null for a guest checkout. */
+  customer: { id: string | null; name: string; email: string; image: string | null };
 };
 
 export type OrderFilters = { q?: string; status?: string; payment?: string; paid?: string; range?: string; sort?: string; page?: number };
@@ -39,10 +40,10 @@ export const ordersPerPage = 10;
 
 const baseSql = `
   SELECT o.id, o.order_number, o.status, o.payment_method, o.payment_status, o.total::float AS total, o.created_at, o.shipping,
-         u.id AS user_id, u.name AS user_name, u.email AS user_email, u.image AS user_image,
+         u.id AS user_id, COALESCE(u.name, o.shipping->>'name', 'Guest') AS user_name, COALESCE(u.email, o.guest_email) AS user_email, u.image AS user_image,
          (SELECT coalesce(sum(quantity), 0)::int FROM customer_order_item i WHERE i.order_id = o.id) AS item_count,
          (SELECT name FROM customer_order_item i WHERE i.order_id = o.id ORDER BY quantity DESC, name LIMIT 1) AS first_item
-    FROM customer_order o JOIN "user" u ON u.id = o.user_id`;
+    FROM customer_order o LEFT JOIN "user" u ON u.id = o.user_id`;
 
 const toRow = (r: Record<string, unknown>): OrderRow => ({
   number: r.order_number as string,
@@ -53,7 +54,7 @@ const toRow = (r: Record<string, unknown>): OrderRow => ({
   itemCount: Number(r.item_count),
   firstItem: (r.first_item as string) ?? "",
   createdAt: new Date(r.created_at as string).toISOString(),
-  customer: { id: String(r.user_id), name: (r.user_name as string) || "", email: r.user_email as string, image: (r.user_image as string) ?? null },
+  customer: { id: r.user_id ? String(r.user_id) : null, name: (r.user_name as string) || "", email: r.user_email as string, image: (r.user_image as string) ?? null },
 });
 
 /** One page of orders matching the list filters, with counts per status, in one round trip. */
@@ -137,7 +138,7 @@ export type OrderDetail = OrderRow & {
   paymentDetails: { type: string | null; brand: string | null; last4: string | null; wallet: string | null; receiptUrl: string | null } | null;
   adminNote: string;
   updatedAt: string;
-  shipping: { name?: string; phone?: string; address?: string; postalCode?: string };
+  shipping: { title?: string; name?: string; phone?: string; address?: string; unit?: string; postalCode?: string };
   items: { slug: string; name: string; quantity: number; unitPrice: number; image: string | null; productId: string | null }[];
   events: OrderEvent[];
   customerOrders: number;
@@ -149,7 +150,8 @@ export async function getOrder(number: string): Promise<OrderDetail | null> {
     `WITH base AS (${baseSql} WHERE o.order_number = $1)
      SELECT b.*, o.subtotal::float AS subtotal, o.discount::float AS discount, o.delivery_fee::float AS delivery_fee, o.promo_code,
             o.paid_at, o.payment_reference, o.payment_proof_url, o.admin_note, o.updated_at, o.stripe_payment_intent, o.payment_details,
-            (SELECT count(*)::int FROM customer_order x WHERE x.user_id = o.user_id) AS customer_orders,
+            (SELECT count(*)::int FROM customer_order x
+               WHERE x.user_id = o.user_id OR (o.user_id IS NULL AND lower(x.guest_email) = lower(o.guest_email))) AS customer_orders,
             (SELECT coalesce(json_agg(json_build_object('slug', i.product_slug, 'name', i.name, 'quantity', i.quantity,
                                                         'unitPrice', i.unit_price::float, 'image', p.images->>0, 'productId', p.id::text)
                                       ORDER BY i.name), '[]')

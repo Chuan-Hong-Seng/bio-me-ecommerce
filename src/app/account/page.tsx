@@ -21,6 +21,7 @@ export default function AccountPage() {
                   image: user.image,
                   phone: user.phone ?? "",
                   address: user.address ?? "",
+                  unit: user.unit ?? "",
                   postalCode: user.postalCode ?? "",
                 }}
               />
