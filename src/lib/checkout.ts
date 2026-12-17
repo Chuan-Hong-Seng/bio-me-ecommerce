@@ -8,6 +8,7 @@ import type Stripe from "stripe";
 import { getCatalog } from "./catalog";
 import { getPool } from "./db";
 import { notifyOrder } from "./notifications";
+import { sendOrderEmail } from "./order-emails";
 import { findPromoForCart } from "./promo-data";
 import { checkCode, pricing, todaySG } from "./promotions";
 import { store } from "./store-config";
@@ -169,6 +170,7 @@ export async function syncCheckoutSession(sessionOrId: string | Stripe.Checkout.
       await pool.query("INSERT INTO order_event (order_id, kind, message, actor_name) VALUES ($1, 'payment', $2, 'Stripe')", [order.id, `Payment received (${how})`]);
       await pool.query("INSERT INTO order_event (order_id, kind, message, actor_name) VALUES ($1, 'status', 'Order confirmed', 'Stripe')", [order.id]);
       await notifyOrder(order.id, "new_order");
+      await sendOrderEmail(order.id, "confirmed");
     }
   } else if (session.status === "expired" && order.payment_status === "unpaid" && order.status === "pending") {
     const { rowCount } = await pool.query("UPDATE customer_order SET status = 'cancelled', updated_at = now() WHERE id = $1 AND status = 'pending'", [order.id]);

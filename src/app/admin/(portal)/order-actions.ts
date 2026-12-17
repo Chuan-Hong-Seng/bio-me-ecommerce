@@ -5,6 +5,7 @@ import type { OrderStatus } from "@/lib/account-data";
 import { requireAdmin } from "@/lib/admin-data";
 import { getPool } from "@/lib/db";
 import { notifyOrder } from "@/lib/notifications";
+import { sendOrderEmail } from "@/lib/order-emails";
 import { getStripe } from "@/lib/stripe";
 import { nextStatuses, statusMessage } from "@/lib/order-status";
 import type { FormState } from "./catalog-actions";
@@ -37,6 +38,7 @@ export async function updateOrderStatus(_prev: FormState, form: FormData): Promi
   }
   await logEvent(order.id, "status", reason ? `${statusMessage[to]}: ${reason}` : statusMessage[to], user.name);
   // A paid order being cancelled usually needs a refund, so other staff should know.
+  if (to === "shipped") await sendOrderEmail(order.id, "shipped");
   if (to === "cancelled" && order.payment_status === "paid") await notifyOrder(order.id, "order_cancelled", { detail: `by ${user.name}${reason ? `: ${reason}` : ""}` });
   refresh();
   return { ok: `${statusMessage[to]}.`, at: Date.now() };
