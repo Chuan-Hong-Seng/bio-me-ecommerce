@@ -1,7 +1,7 @@
 /*
  * Discounts: per-product sale prices and cart promo codes.
  *
- * SAMPLE DATA: the sales below are placeholders so the UI can be reviewed.
+ * Sales are set here per product slug (none yet).
  * Promo codes live in the database and are managed on the admin Promotions page.
  */
 import type { Product } from "./products";
@@ -29,10 +29,7 @@ export type PromoCode = {
 };
 
 /** Product sales by slug. */
-export const sales: Record<string, Sale> = {
-  "marine-collagen-powder": { percentOff: 20, label: "Launch offer", endsOn: "2026-12-31" },
-  "hair-health-gummies": { percentOff: 15, label: "Launch offer", endsOn: "2026-12-31" },
-};
+export const sales: Record<string, Sale> = {};
 
 export const getSale = (slug: string): Sale | null => sales[slug] ?? null;
 

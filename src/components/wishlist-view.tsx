@@ -28,11 +28,34 @@ function GuestNote() {
   );
 }
 
-function Empty({ picks }: { picks: Product[] }) {
+/** Saved products, what can go in the cart now, and a few suggestions for an empty list. */
+export function useWishlistProducts() {
+  const { items, ready, signedIn } = useWishlist();
+  const { products: all, getProduct } = useCatalog();
+  const products = items.map(getProduct).filter((p): p is Product => !!p);
+  const buyable = products.filter((p) => p.inStock && p.price != null);
+  const picks = all.filter((p) => p.inStock && !items.includes(p.slug)).slice(0, 4);
+  const addAll = () => {
+    for (const p of buyable) cartActions.add(p.slug, 1);
+    showToast(buyable.length === 1 ? "Added to your cart" : `${buyable.length} products added to your cart`, "/cart");
+  };
+  return { ready, signedIn, products, buyable, picks, addAll };
+}
+
+export function AddAllButton({ count, onClick }: { count: number; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="press inline-flex h-12 items-center gap-2 rounded-pill bg-berry px-6 text-[13px] font-semibold text-white transition-colors hover:bg-berry-deep">
+      <ShoppingBag className="h-4 w-4" strokeWidth={2} aria-hidden />
+      Add all to cart{count > 1 && ` (${count})`}
+    </button>
+  );
+}
+
+export function WishlistEmpty({ picks, compact = false }: { picks: Product[]; compact?: boolean }) {
   const { goals } = useCatalog();
   return (
-    <div className="flex flex-col gap-12">
-      <div className="flex flex-col items-center gap-5 rounded-3xl bg-[linear-gradient(180deg,var(--color-blush-soft),transparent)] px-6 py-14 text-center md:py-20">
+    <div className={`flex flex-col ${compact ? "gap-10" : "gap-12"}`}>
+      <div className={`flex flex-col items-center gap-5 rounded-3xl bg-[linear-gradient(180deg,var(--color-blush-soft),transparent)] px-6 text-center ${compact ? "py-12" : "py-14 md:py-20"}`}>
         <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-mint/50">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-berry shadow-[0_4px_16px_rgb(0_0_0/0.06)]">
             <Heart className="h-7 w-7" strokeWidth={1.7} aria-hidden />
@@ -82,16 +105,7 @@ function Empty({ picks }: { picks: Product[] }) {
 
 /** The public wishlist page: guests keep it in this browser, customers in their account. */
 export function WishlistView() {
-  const { items, ready, signedIn } = useWishlist();
-  const { products: all, getProduct } = useCatalog();
-  const products = items.map(getProduct).filter((p): p is Product => !!p);
-  const buyable = products.filter((p) => p.inStock && p.price != null);
-  const picks = all.filter((p) => p.inStock).slice(0, 4);
-
-  const addAll = () => {
-    for (const p of buyable) cartActions.add(p.slug, 1);
-    showToast(buyable.length === 1 ? "Added to your cart" : `${buyable.length} products added to your cart`, "/cart");
-  };
+  const { ready, signedIn, products, buyable, picks, addAll } = useWishlistProducts();
 
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 pt-6 pb-16 md:gap-8 md:px-6 md:pt-12 md:pb-24">
@@ -114,12 +128,7 @@ export function WishlistView() {
             <Link href="/shop" className="inline-flex h-12 items-center rounded-pill border border-line bg-white px-6 text-[13px] font-semibold text-ink transition-colors hover:border-ink">
               Keep shopping
             </Link>
-            {buyable.length > 0 && (
-              <button type="button" onClick={addAll} className="press inline-flex h-12 items-center gap-2 rounded-pill bg-berry px-6 text-[13px] font-semibold text-white transition-colors hover:bg-berry-deep">
-                <ShoppingBag className="h-4 w-4" strokeWidth={2} aria-hidden />
-                Add all to cart{buyable.length > 1 && ` (${buyable.length})`}
-              </button>
-            )}
+            {buyable.length > 0 && <AddAllButton count={buyable.length} onClick={addAll} />}
           </div>
         )}
       </header>
@@ -134,7 +143,7 @@ export function WishlistView() {
         <>
           {!signedIn && <GuestNote />}
           {products.length === 0 ? (
-            <Empty picks={picks} />
+            <WishlistEmpty picks={picks} />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {products.map((p) => (

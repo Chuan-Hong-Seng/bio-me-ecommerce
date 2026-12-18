@@ -1,44 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { EmptyState } from "./empty-state";
+import { Heart } from "lucide-react";
 import { ProductCard } from "@/components/product-card";
-import type { Product } from "@/lib/products";
-import { useCatalog } from "../catalog-provider";
-import { useWishlist } from "@/lib/wishlist";
+import { AddAllButton, WishlistEmpty, useWishlistProducts } from "@/components/wishlist-view";
 
-export function WishlistGrid({ showGuestNote = false }: { showGuestNote?: boolean }) {
-  const { items, ready, signedIn } = useWishlist();
-  const { getProduct } = useCatalog();
-  const products = items.map(getProduct).filter((p): p is Product => !!p);
+/** The wishlist tab in My Account. */
+export function WishlistGrid() {
+  const { ready, products, buyable, picks, addAll } = useWishlistProducts();
 
-  if (!ready) return <div className="h-40 animate-pulse rounded-xl bg-blush-soft" />;
-
-  const guestNote = showGuestNote && !signedIn && (
-    <p className="rounded-lg border border-line bg-blush-soft px-4 py-3 text-[13px] text-ink-soft">
-      Your wishlist is saved in this browser.{" "}
-      <Link href="/sign-in?next=/wishlist" className="font-medium text-ink underline underline-offset-4 hover:text-berry">
-        Sign in
-      </Link>{" "}
-      to keep it on every device.
-    </p>
-  );
-
-  if (products.length === 0) {
+  if (!ready) {
     return (
-      <div className="flex flex-col gap-5">
-        {guestNote}
-        <EmptyState title="Your wishlist is empty" text="Tap the heart on any product to save it here." href="/shop" cta="Browse the collection" />
+      <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-blush-soft" />
+        ))}
       </div>
     );
   }
 
+  if (products.length === 0) return <WishlistEmpty picks={picks} compact />;
+
+  const away = products.length - buyable.length;
   return (
-    <div className="flex flex-col gap-5">
-      {guestNote}
-      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="flex flex-col gap-6 md:gap-8">
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-mint text-berry-deep">
+            <Heart className="h-5 w-5 fill-current" aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-[17px] font-medium text-ink md:text-[19px]">
+              {products.length} saved {products.length === 1 ? "product" : "products"}
+            </h2>
+            <p className="text-[13px] text-ink-soft">
+              {buyable.length > 0 ? `${buyable.length} ready to order` : "None available to order right now"}
+              {away > 0 && buyable.length > 0 && ` · ${away} unavailable`}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <Link href="/shop" className="inline-flex h-12 items-center rounded-pill border border-line bg-white px-6 text-[13px] font-semibold text-ink transition-colors hover:border-ink">
+            Keep shopping
+          </Link>
+          {buyable.length > 0 && <AddAllButton count={buyable.length} onClick={addAll} />}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-3">
         {products.map((p) => (
-          <ProductCard key={p.slug} product={p} className="rounded-xl border border-line" />
+          <ProductCard key={p.slug} product={p} className="rounded-2xl border border-line" />
         ))}
       </div>
     </div>

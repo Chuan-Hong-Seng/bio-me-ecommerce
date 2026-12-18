@@ -9,6 +9,7 @@ import { SiteChrome } from "@/components/site-chrome";
 import { SiteHeader } from "@/components/site-header";
 import { Toast } from "@/components/toast";
 import { getCatalog } from "@/lib/catalog";
+import { siteOrigin } from "@/lib/site-url";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -18,9 +19,18 @@ const poppins = Poppins({
   style: ["normal", "italic"],
 });
 
+const description = "Zero sugar, vegan gummies and marine collagen for beauty, immunity, sleep and digestion. USA formulation, delivered across Singapore.";
+const shareImage = { url: "/images/banners/range-lineup.jpg", width: 1600, height: 900, alt: "The BioMe Wellness range" };
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin()),
   title: { default: "BioMe Wellness · Better Bio. Better Me.", template: "%s · BioMe Wellness" },
-  description: "Zero sugar, vegan gummies and marine collagen for beauty, immunity, sleep and digestion.",
+  description,
+  applicationName: "BioMe Wellness",
+  keywords: ["BioMe", "supplements Singapore", "vegan gummies", "zero sugar gummies", "marine collagen", "magnesium gummies", "biotin gummies", "vitamin C gummies"],
+  openGraph: { type: "website", siteName: "BioMe Wellness", locale: "en_SG", title: "BioMe Wellness · Better Bio. Better Me.", description, images: [shareImage] },
+  twitter: { card: "summary_large_image", title: "BioMe Wellness · Better Bio. Better Me.", description, images: [shareImage] },
+  formatDetection: { telephone: false },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CreditCard, Flame, QrCode, Truck } from "lucide-react";
 import { BrandEyebrow, BrandMark } from "@/components/brand-mark";
+import { ComingSoon, StaticHero } from "@/components/coming-soon";
 import { DietaryBadges } from "@/components/dietary-badges";
 import { HeroCarousel, type HeroSlide } from "@/components/hero-carousel";
 import { ProductCard } from "@/components/product-card";
@@ -9,6 +10,28 @@ import { ProductRow } from "@/components/product-row";
 import { getBestsellers } from "@/lib/bestsellers";
 import type { Product } from "@/lib/products";
 import { getCatalog } from "@/lib/catalog";
+import { JsonLd } from "@/components/json-ld";
+import { siteOrigin } from "@/lib/site-url";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+/** Tells search engines who runs the site, so the brand can show with its logo. */
+function OrganizationLd() {
+  const origin = siteOrigin();
+  const sameAs = [process.env.EMAIL_INSTAGRAM_URL, process.env.EMAIL_FACEBOOK_URL, process.env.EMAIL_TIKTOK_URL].filter((u): u is string => !!u && u.startsWith("https://"));
+  return (
+    <JsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "Organization", "@id": `${origin}/#org`, name: "BioMe Wellness", url: origin, logo: `${origin}/images/brand/logo-dark.png`, slogan: "Better Bio. Better Me.", ...(sameAs.length ? { sameAs } : {}) },
+          { "@type": "WebSite", "@id": `${origin}/#website`, name: "BioMe Wellness", url: origin, publisher: { "@id": `${origin}/#org` }, inLanguage: "en-SG" },
+        ],
+      }}
+    />
+  );
+}
 
 const slides: HeroSlide[] = [
   {
@@ -133,23 +156,34 @@ function Bestsellers({ products }: { products: Product[] }) {
 export default async function Home() {
   const { products, goals } = await getCatalog();
   const bestsellers = await getBestsellers(products);
+  // Slides only for products that are on sale now; the carousel needs a few to look right.
+  const liveSlides = slides.filter((s) => products.some((p) => s.href === `/products/${p.slug}`));
+  const empty = products.length === 0;
+  const fishProducts = products.filter((p) => /fish/i.test(p.contains ?? "")).map((p) => p.name);
   return (
     <main className="flex flex-col gap-10 pb-16 md:gap-24 md:pb-24">
-      <HeroCarousel slides={slides} />
+      <OrganizationLd />
+      {liveSlides.length >= 3 ? <HeroCarousel slides={liveSlides} /> : <StaticHero live={!empty} />}
 
-
-      <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
-        <SectionHead
-          eyebrow="BIOME DAILY COLLECTION · DECEMBER LAUNCH"
-          title="This week at BioMe"
-          sub={products.map((p) => p.name.replace(/ (Gummies|Powder)$/, "").toUpperCase()).join(" · ")}
-          cta={{ href: "/shop", label: "Shop all" }}
-        />
-        <ProductRow products={products} />
-      </section>
+      {empty ? (
+        <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
+          <ComingSoon cta={false} />
+        </section>
+      ) : (
+        <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
+          <SectionHead
+            eyebrow="BIOME DAILY COLLECTION · DECEMBER LAUNCH"
+            title="This week at BioMe"
+            sub={products.map((p) => p.name.replace(/ (Gummies|Powder)$/, "").toUpperCase()).join(" · ")}
+            cta={{ href: "/shop", label: "Shop all" }}
+          />
+          <ProductRow products={products} />
+        </section>
+      )}
 
       <Bestsellers products={bestsellers} />
 
+      {goals.length > 0 && (
       <section id="goals" className="mx-auto w-full max-w-[1440px] scroll-mt-28 px-4 md:px-6">
         <SectionHead eyebrow="SHOP BY GOAL" title="What does your body need?" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
@@ -167,6 +201,7 @@ export default async function Home() {
           ))}
         </div>
       </section>
+      )}
 
       <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">
         <div className="relative grid overflow-hidden rounded-[32px] bg-wine md:grid-cols-[1.3fr_1fr]">
@@ -191,7 +226,7 @@ export default async function Home() {
               Our gummies are made without sugar, gelatin or gluten, and are suitable for vegans. Every product is premium quality and made to a USA formulation.
             </p>
             <DietaryBadges tone="dark" items={["Zero sugar", "Vegan", "Gelatin free", "Gluten free"]} />
-            <p className="text-xs text-white/55">Marine Collagen Powder contains fish.</p>
+            {fishProducts.length > 0 && <p className="text-xs text-white/55">{fishProducts.join(", ")} {fishProducts.length === 1 ? "contains" : "contain"} fish.</p>}
           </div>
         </div>
       </section>

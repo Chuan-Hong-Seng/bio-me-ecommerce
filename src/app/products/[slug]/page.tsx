@@ -14,16 +14,68 @@ import { getCatalog } from "@/lib/catalog";
 import { tintClass } from "@/lib/products";
 import { PriceTag } from "@/components/price-tag";
 import { WishlistButton } from "@/components/wishlist-button";
-import { formatDay, getSale } from "@/lib/promotions";
+import { formatDay, getSale, pricing } from "@/lib/promotions";
+import { JsonLd } from "@/components/json-ld";
+import type { Product } from "@/lib/products";
 import { formatPrice, store } from "@/lib/store-config";
 
 function productUrl(slug: string) {
   return new URL(`/products/${encodeURIComponent(slug)}`, siteOrigin()).href;
 }
 
+/** Product and breadcrumb data so search results can show price, stock and the category path. */
+function ProductLd({ p }: { p: Product }) {
+  const url = productUrl(p.slug);
+  const origin = siteOrigin();
+  const { current, sale } = pricing(p);
+  const images = [...new Set([p.images.card, ...p.images.gallery])].filter(Boolean).map((src) => new URL(src, origin).href);
+  const product: Record<string, unknown> = {
+    "@type": "Product",
+    "@id": `${url}#product`,
+    name: p.name,
+    description: p.tagline.trim() || p.promise.trim() || p.name,
+    image: images,
+    sku: p.slug,
+    brand: { "@type": "Brand", name: "BioMe" },
+    category: p.goalLabel,
+    url,
+  };
+  if (current !== null) {
+    product.offers = {
+      "@type": "Offer",
+      url,
+      price: current.toFixed(2),
+      priceCurrency: store.currency,
+      availability: p.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+      ...(sale?.endsOn ? { priceValidUntil: sale.endsOn } : {}),
+      seller: { "@type": "Organization", name: "BioMe Wellness" },
+    };
+  }
+  const crumbs = [
+    ["Home", "/"],
+    ["Shop", "/shop"],
+    [p.goalLabel, `/shop?goal=${p.goal}`],
+    [p.name, `/products/${encodeURIComponent(p.slug)}`],
+  ];
+  return (
+    <JsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@graph": [
+          product,
+          { "@type": "BreadcrumbList", itemListElement: crumbs.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: new URL(path, origin).href })) },
+        ],
+      }}
+    />
+  );
+}
+
 export async function generateStaticParams() {
   // Products added later render on first visit.
-  return (await getCatalog()).products.map((p) => ({ slug: p.slug }));
+  const params = (await getCatalog()).products.map((p) => ({ slug: p.slug }));
+  // Cache Components needs at least one entry; with an empty catalogue this one renders the 404 page.
+  return params.length ? params : [{ slug: "coming-soon" }];
 }
 
 export async function generateMetadata(props: PageProps<"/products/[slug]">): Promise<Metadata> {
@@ -54,6 +106,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
 
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 pt-4 pb-16 md:gap-16 md:px-6 md:pt-8 md:pb-24">
+      <ProductLd p={p} />
       <nav aria-label="Breadcrumb" className="-mb-7 flex flex-wrap items-center gap-1.5 text-xs text-muted md:-mb-10 md:text-[13px]">
         <Link href="/" className="hover:text-ink">
           Home

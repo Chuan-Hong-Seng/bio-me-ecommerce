@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertCircle, CalendarClock, Clock, Heart, Receipt, ShoppingBag, Tag, TrendingUp, Users, Wallet } from "lucide-react";
+import { AlertCircle, CalendarClock, Clock, Heart, Package, Plus, Receipt, ShoppingBag, Tag, TrendingUp, Users, Wallet } from "lucide-react";
 import { GoalChart, PaymentChart, ProductChart, RevenueChart, StatusChart } from "@/components/admin/charts";
 import { Card, StatusBadge, TableSkeleton, money, sgDate, num, row, td, th, thead } from "@/components/admin/admin-ui";
 import {
@@ -59,6 +59,25 @@ function Tile({ label, value, note, icon: Icon }: { label: string; value: string
   );
 }
 
+/** Small empty state inside a dashboard card. */
+function SectionEmpty({ icon: Icon, title, text, href, cta }: { icon: React.ElementType; title: string; text: string; href?: string; cta?: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2.5 py-8 text-center">
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-blush-soft text-ink-soft">
+        <Icon className="h-5 w-5" strokeWidth={1.7} aria-hidden />
+      </span>
+      <span className="text-[13px] font-medium text-ink">{title}</span>
+      <span className="max-w-[280px] text-xs leading-relaxed text-muted">{text}</span>
+      {href && cta && (
+        <Link href={href} className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink hover:border-ink">
+          <Plus className="h-3.5 w-3.5" aria-hidden />
+          {cta}
+        </Link>
+      )}
+    </div>
+  );
+}
+
 async function Dashboard() {
   const { user } = await requireAdmin("/admin");
   const catalog = await getAdminCatalog();
@@ -85,7 +104,9 @@ async function Dashboard() {
   const totalSaves = wishlist.reduce((t, w) => t + w.saves, 0);
   const longDate = new Date(`${today}T00:00:00+08:00`).toLocaleDateString("en-SG", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Singapore" });
 
+  const goalSales = salesByGoal(productSales, catalog);
   const attention = [
+    products.length === 0 && { icon: Package, title: "No products in the shop yet", text: "The shop shows “coming soon” until you add and publish a product." },
     stats.pending > 0 && { icon: Clock, title: `${stats.pending} order${stats.pending === 1 ? "" : "s"} waiting to confirm`, text: "Check the payment, then confirm and pack." },
     unpriced > 0 && { icon: AlertCircle, title: `${unpriced} of ${products.length} products have no price`, text: "Shoppers see “Price coming soon” and can’t check out." },
     ...activeSales
@@ -131,16 +152,29 @@ async function Dashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section icon={ShoppingBag} title="Revenue by product" text="All six products · all time">
-          <ProductChart data={productSales} />
+        <Section icon={ShoppingBag} title="Revenue by product" text={`${products.length} product${products.length === 1 ? "" : "s"} · all time`}>
+          {products.length === 0 ? (
+            <SectionEmpty icon={Package} title="No products yet" text="Sales for each product show here once you add products." href="/admin/products/new" cta="Add product" />
+          ) : productSales.length === 0 ? (
+            <SectionEmpty icon={ShoppingBag} title="No sales yet" text="Each product's revenue shows here after its first order." />
+          ) : (
+            <ProductChart data={productSales} />
+          )}
         </Section>
         <Section icon={TrendingUp} title="Revenue by shopping goal" text="The goals shoppers browse by on the shop page">
-          <GoalChart data={salesByGoal(productSales, catalog)} />
+          {goalSales.some((g) => g.revenue > 0) ? (
+            <GoalChart data={goalSales} />
+          ) : (
+            <SectionEmpty icon={TrendingUp} title="No goal sales yet" text="Revenue for Beauty, Immunity and other goals shows here once their products sell." />
+          )}
         </Section>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Section icon={Heart} title="Most wishlisted" text={`${totalSaves} saves across all shoppers`}>
+          {totalSaves === 0 ? (
+            <SectionEmpty icon={Heart} title="Nothing saved yet" text="Products shoppers heart show here, most saved first." />
+          ) : (
           <ul className="flex flex-col gap-3.5">
             {wishlist.map((w) => (
               <li key={w.slug} className="flex items-center gap-3">
@@ -157,6 +191,7 @@ async function Dashboard() {
               </li>
             ))}
           </ul>
+          )}
         </Section>
         <Section icon={Wallet} title="Payment methods" text="Orders by checkout option · cancelled excluded">
           <PaymentChart data={payments} />

@@ -1,11 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { ComingSoon } from "@/components/coming-soon";
 import { ShopBrowser } from "@/components/shop-browser";
+import { getCatalog } from "@/lib/catalog";
 import { emptyFilters, filtersToQuery, parseFilters } from "@/lib/search";
 
 export const metadata: Metadata = {
   title: "Shop all",
   description: "Search and filter BioMe gummies and marine collagen by goal, format, flavour and dietary needs.",
+  // Filtered views (?goal=…) are the same page; point search engines at the main one.
+  alternates: { canonical: "/shop" },
 };
 
 async function ShopForRequest({ searchParams }: { searchParams: PageProps<"/shop">["searchParams"] }) {
@@ -14,7 +18,15 @@ async function ShopForRequest({ searchParams }: { searchParams: PageProps<"/shop
   return <ShopBrowser key={filtersToQuery(initial)} initial={initial} />;
 }
 
-export default function ShopPage(props: PageProps<"/shop">) {
+export default async function ShopPage(props: PageProps<"/shop">) {
+  if ((await getCatalog()).products.length === 0) {
+    return (
+      <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-24 pt-8 md:px-6 md:pt-12">
+        <h1 className="sr-only">Shop all</h1>
+        <ComingSoon />
+      </main>
+    );
+  }
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-24 pt-8 md:px-6 md:pt-12">
       <Suspense fallback={<ShopBrowser initial={emptyFilters} />}>
