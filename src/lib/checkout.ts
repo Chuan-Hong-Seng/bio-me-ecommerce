@@ -11,7 +11,8 @@ import { notifyOrder } from "./notifications";
 import { sendOrderEmail } from "./order-emails";
 import { findPromoForCart } from "./promo-data";
 import { checkCode, pricing, todaySG } from "./promotions";
-import { store } from "./store-config";
+import { deliveryFor } from "./delivery-rules";
+import { readDelivery } from "./delivery-settings";
 import { getStripe } from "./stripe";
 
 export type CartLine = { slug: string; qty: number };
@@ -45,7 +46,7 @@ export async function priceCart(lines: CartLine[], promoInput: string) {
     promo = { code: found.promo.code, discount: check.discount ?? 0 };
   }
   const discount = promo?.discount ?? 0;
-  const deliveryFee = store.deliveryFee;
+  const deliveryFee = deliveryFor(Math.max(0, subtotal - discount), await readDelivery());
   const total = round2(subtotal - discount + deliveryFee);
   return { items, subtotal, promo, discount, deliveryFee, total } as const;
 }

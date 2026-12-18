@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { emailSocialLinks, escapeEmailHtml } from "./email-social";
 import { siteOrigin } from "./site-url";
+import { support } from "./store-config";
 
 const subject = "Verify your BioMe email";
 export const verificationExpiresIn = 300;
@@ -15,7 +16,7 @@ export async function sendVerificationEmail({ email, code, firstName }: { email:
     site_url: origin,
     first_name: firstName?.trim().split(/\s+/)[0] || "there",
     verification_code: code,
-    support_url: process.env.EMAIL_SUPPORT_URL || origin,
+    support_url: process.env.EMAIL_SUPPORT_URL || `mailto:${support.email}`,
   };
   const template = await readFile(join(process.cwd(), "emails/verify-email.html"), "utf8");
   const html = template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => key === "social_links_html" ? emailSocialLinks(origin) : escapeEmailHtml(values[key] ?? ""));

@@ -4,7 +4,7 @@ import { getPool } from "./db";
 import { emailSocialLinks, escapeEmailHtml } from "./email-social";
 import { galleryImages } from "./gallery-images";
 import { siteOrigin } from "./site-url";
-import { formatPrice } from "./store-config";
+import { formatPrice, support } from "./store-config";
 
 type Kind = "confirmed" | "shipped";
 
@@ -65,16 +65,17 @@ export async function renderOrderEmail(order: OrderRow, kind: Kind) {
     order_number: order.order_number,
     order_total: formatPrice(Number(order.total)),
     order_url: orderUrl,
-    support_url: process.env.EMAIL_SUPPORT_URL || origin,
+    support_url: process.env.EMAIL_SUPPORT_URL || `mailto:${support.email}`,
   };
   const html = template.replace(/\{\{(\w+)\}\}/g, (_, key: string) =>
     key === "order_items_html" ? items : key === "social_links_html" ? emailSocialLinks(origin) : escapeEmailHtml(values[key] ?? ""),
   );
+  const contactLine = `Questions? Email ${support.email} or WhatsApp ${support.whatsappDisplay} (${support.hours.toLowerCase()}).`;
   const lines = order.items.map((i) => `- ${i.name} × ${i.quantity}`).join("\n");
   const text =
     kind === "confirmed"
-      ? `Hi ${values.first_name},\n\nThanks for your order. Order ${order.order_number} (${values.order_total}) is confirmed and we're preparing it now.\n\n${lines}\n\nView your order: ${orderUrl}\n\nBioMe Wellness`
-      : `Hi ${values.first_name},\n\nGood news: order ${order.order_number} is on its way.\n\n${lines}\n\nTrack your order: ${orderUrl}\n\nBioMe Wellness`;
+      ? `Hi ${values.first_name},\n\nThanks for your order. Order ${order.order_number} (${values.order_total}) is confirmed and we're preparing it now.\n\n${lines}\n\nView your order: ${orderUrl}\n\n${contactLine}\n\nBioMe Wellness`
+      : `Hi ${values.first_name},\n\nGood news: order ${order.order_number} is on its way.\n\n${lines}\n\nTrack your order: ${orderUrl}\n\n${contactLine}\n\nBioMe Wellness`;
   return { subject: subjects[kind](order.order_number), html, text };
 }
 
@@ -93,7 +94,7 @@ export async function sendOrderEmail(orderId: string, kind: Kind) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `order-${orderId}-${kind}` },
-      body: JSON.stringify({ from, to: [order.email], subject, html, text, ...(process.env.EMAIL_REPLY_TO ? { reply_to: process.env.EMAIL_REPLY_TO } : {}) }),
+      body: JSON.stringify({ from, to: [order.email], subject, html, text, reply_to: process.env.EMAIL_REPLY_TO || support.email }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) console.error(`Order email ${kind} for ${order.order_number} failed: ${response.status} ${await response.text()}`);

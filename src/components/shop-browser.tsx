@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Leaf, Minus, Plus, Search, ShieldCheck, SlidersHorizontal, Truck, X } from "lucide-react";
-import { formatPrice, store } from "@/lib/store-config";
+import { formatPrice } from "@/lib/store-config";
 import { BrandEyebrow, BrandMark } from "./brand-mark";
 import { ProductCard } from "@/components/product-card";
 import { SortMenu } from "./sort-menu";
 import { useCatalog } from "./catalog-provider";
+import { deliveryLine } from "@/lib/delivery-rules";
 import { logSearch } from "@/app/search-actions";
 import { activeCount, applyFilters, emptyFilters, facets, filtersToQuery, ON_SALE, selectedValues, sortOptions, toggleValue, type FacetGroup, type FacetKey, type ShopFilters, type SortKey } from "@/lib/search";
 
@@ -79,7 +80,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { products, goals, goalLabel, popularSearches } = useCatalog();
+  const { products, goals, goalLabel, popularSearches, delivery } = useCatalog();
   const results = useMemo(() => applyFilters(products, filters), [products, filters]);
   const groups = useMemo(() => facets(products, filters), [products, filters]);
   const nActive = activeCount(filters);
@@ -157,7 +158,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
           <ul className="hidden flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-soft md:flex">
             {[
               { icon: Leaf, text: "Zero sugar, vegan gummies" },
-              { icon: Truck, text: `Singapore delivery · ${formatPrice(store.deliveryFee)}` },
+              { icon: Truck, text: deliveryLine(delivery, formatPrice) },
               { icon: ShieldCheck, text: "Secure checkout" },
             ].map((t) => (
               <li key={t.text} className="inline-flex items-center gap-2">

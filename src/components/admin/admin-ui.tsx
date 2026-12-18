@@ -14,16 +14,22 @@ export const sgDate = (iso: string, withTime = false) =>
 
 export const money = (v: number) => `S$${v.toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const statusStyle: Record<OrderStatus, string> = {
-  pending: "bg-sun/60 text-ink",
-  confirmed: "bg-mint text-ink",
-  shipped: "bg-blush text-berry-deep",
-  delivered: "bg-success-soft text-success",
-  cancelled: "bg-danger-soft text-danger",
+const statusStyle: Record<OrderStatus, { cls: string; dot: string }> = {
+  pending: { cls: "bg-sun/60 text-ink", dot: "bg-[#c98a12]" },
+  confirmed: { cls: "bg-mint text-berry-deep", dot: "bg-mint-deep" },
+  shipped: { cls: "bg-tint-sky text-navy", dot: "bg-navy" },
+  delivered: { cls: "bg-success-soft text-success", dot: "bg-success" },
+  cancelled: { cls: "bg-danger-soft text-danger", dot: "bg-danger" },
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusStyle[status]}`}>{status}</span>;
+  const s = statusStyle[status];
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium capitalize ${s.cls}`}>
+      <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
+      {status}
+    </span>
+  );
 }
 
 export function PageHeader({ title, text, children }: { title: string; text?: string; children?: React.ReactNode }) {

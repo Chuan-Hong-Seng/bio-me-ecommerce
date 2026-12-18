@@ -4,6 +4,7 @@
  */
 import type { OrderStatus } from "./account-data";
 import { getPool } from "./db";
+import { galleryImages } from "./gallery-images";
 
 export type PaymentStatus = "unpaid" | "paid" | "refunded";
 
@@ -15,6 +16,10 @@ export type OrderRow = {
   total: number;
   itemCount: number;
   firstItem: string;
+  /** First photo of up to three products in the order, most-bought first. */
+  thumbs: string[];
+  /** Card brand and last four digits, when Stripe reported them. */
+  card: { brand: string; last4: string } | null;
   createdAt: string;
   /** id is null for a guest checkout. */
   customer: { id: string | null; name: string; email: string; image: string | null };
@@ -42,7 +47,9 @@ const baseSql = `
   SELECT o.id, o.order_number, o.status, o.payment_method, o.payment_status, o.total::float AS total, o.created_at, o.shipping,
          u.id AS user_id, COALESCE(u.name, o.shipping->>'name', 'Guest') AS user_name, COALESCE(u.email, o.guest_email) AS user_email, u.image AS user_image,
          (SELECT coalesce(sum(quantity), 0)::int FROM customer_order_item i WHERE i.order_id = o.id) AS item_count,
-         (SELECT name FROM customer_order_item i WHERE i.order_id = o.id ORDER BY quantity DESC, name LIMIT 1) AS first_item
+         (SELECT name FROM customer_order_item i WHERE i.order_id = o.id ORDER BY quantity DESC, name LIMIT 1) AS first_item,
+         (SELECT coalesce(json_agg(p.images ORDER BY i.quantity DESC, i.name), '[]') FROM customer_order_item i JOIN product p ON p.slug = i.product_slug WHERE i.order_id = o.id) AS item_images,
+         o.payment_details->>'brand' AS card_brand, o.payment_details->>'last4' AS card_last4
     FROM customer_order o LEFT JOIN "user" u ON u.id = o.user_id`;
 
 const toRow = (r: Record<string, unknown>): OrderRow => ({
@@ -53,6 +60,11 @@ const toRow = (r: Record<string, unknown>): OrderRow => ({
   total: Number(r.total),
   itemCount: Number(r.item_count),
   firstItem: (r.first_item as string) ?? "",
+  thumbs: ((r.item_images as (string[] | null)[]) ?? [])
+    .map((imgs) => (imgs ? galleryImages(imgs)[0] : undefined))
+    .filter((u): u is string => !!u)
+    .slice(0, 3),
+  card: r.card_last4 ? { brand: (r.card_brand as string) || "Card", last4: r.card_last4 as string } : null,
   createdAt: new Date(r.created_at as string).toISOString(),
   customer: { id: r.user_id ? String(r.user_id) : null, name: (r.user_name as string) || "", email: r.user_email as string, image: (r.user_image as string) ?? null },
 });

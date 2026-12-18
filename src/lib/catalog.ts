@@ -7,9 +7,18 @@ import { cacheLife, cacheTag } from "next/cache";
 import { galleryImages } from "./gallery-images";
 import { getPool } from "./db";
 import { activeKeywords } from "./search-data";
+import type { DeliverySettings } from "./delivery-rules";
+import { readDelivery } from "./delivery-settings";
 import { designFor, type GoalInfo, type Product } from "./products";
 
-export type Catalog = { products: Product[]; goals: GoalInfo[]; /** Keywords under the search bar, picked in Admin → Search. */ popularSearches: string[] };
+export type Catalog = {
+  products: Product[];
+  goals: GoalInfo[];
+  /** Keywords under the search bar, picked in Admin → Search. */
+  popularSearches: string[];
+  /** Fee and free-delivery threshold, set in Admin → Delivery. */
+  delivery: DeliverySettings;
+};
 
 /** Shown when a product has no image yet. */
 const PLACEHOLDER_IMAGE = "/images/brand/logo-card-light.jpg";
@@ -19,7 +28,7 @@ export async function getCatalog(): Promise<Catalog> {
   cacheTag("catalog");
   cacheLife("max");
 
-  const [{ rows: cats }, { rows }, popularSearches] = await Promise.all([
+  const [{ rows: cats }, { rows }, popularSearches, delivery] = await Promise.all([
     getPool().query(
       `SELECT c.slug, c.name, c.description FROM category c
         WHERE EXISTS (SELECT 1 FROM product p WHERE p.category_id = c.id AND p.status = 'active')
@@ -33,6 +42,7 @@ export async function getCatalog(): Promise<Catalog> {
     ),
     // Before migration 006 runs there is no keyword table; show none rather than fail.
     activeKeywords().catch(() => [] as string[]),
+    readDelivery(),
   ]);
 
   const products: Product[] = rows.map((r, i) => {
@@ -64,7 +74,7 @@ export async function getCatalog(): Promise<Catalog> {
     };
   });
 
-  return { products, goals: cats.map((c) => ({ id: c.slug, label: c.name, blurb: c.description })), popularSearches };
+  return { products, goals: cats.map((c) => ({ id: c.slug, label: c.name, blurb: c.description })), popularSearches, delivery };
 }
 
 /** One active product by URL name, or undefined. */

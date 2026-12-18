@@ -1,7 +1,10 @@
+import { social } from "./store-config";
+
+// The EMAIL_*_URL variables can still override the official pages.
 const socialAccounts = [
-  { label: "Facebook", url: process.env.EMAIL_FACEBOOK_URL },
-  { label: "Instagram", url: process.env.EMAIL_INSTAGRAM_URL },
-  { label: "TikTok", url: process.env.EMAIL_TIKTOK_URL },
+  { label: "Facebook", url: process.env.EMAIL_FACEBOOK_URL || social.facebook },
+  { label: "Instagram", url: process.env.EMAIL_INSTAGRAM_URL || social.instagram },
+  { label: "TikTok", url: process.env.EMAIL_TIKTOK_URL || social.tiktok },
 ] as const;
 
 export function escapeEmailHtml(value: string) {

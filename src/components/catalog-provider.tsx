@@ -2,9 +2,10 @@
 
 import { createContext, useContext, useMemo } from "react";
 import type { Catalog } from "@/lib/catalog";
+import { defaultDelivery } from "@/lib/delivery-rules";
 import type { Product } from "@/lib/products";
 
-const CatalogContext = createContext<Catalog>({ products: [], goals: [], popularSearches: [] });
+const CatalogContext = createContext<Catalog>({ products: [], goals: [], popularSearches: [], delivery: defaultDelivery });
 
 /** Hands the server-loaded catalogue to client components (cart, search, shop filters). */
 export function CatalogProvider({ catalog, children }: { catalog: Catalog; children: React.ReactNode }) {

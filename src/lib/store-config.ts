@@ -7,13 +7,32 @@ export const store = {
   currency: "SGD",
   /** Short label shown in the header. */
   currencyLabel: "SGD $",
-  /** Flat delivery fee in SGD. */
-  deliveryFee: 4,
   /** Offered through Stripe Checkout. No cash on delivery. */
   paymentMethods: ["Card", "PayNow", "Apple Pay", "Google Pay"],
   trustLine: "Premium quality · USA formulation",
   /** WhatsApp number in international format without "+", e.g. "6591234567". Empty hides the chat button. */
-  whatsapp: "",
+  whatsapp: "6582743834",
+};
+
+/** The company behind BioMe, shown in the footer, policies and invoices. */
+export const company = {
+  name: "Helix Consumer Brands Pte. Ltd.",
+  uen: "202655778C",
+  address: "60 Paya Lebar Road, #06-28, Paya Lebar Square, Singapore 409051",
+};
+
+/** How shoppers reach customer service. */
+export const support = {
+  email: "helixco.brands@gmail.com",
+  whatsappDisplay: "+65 8274 3834",
+  hours: "Every day, 8am – 6pm",
+};
+
+/** Official BioMe social pages. */
+export const social = {
+  facebook: "https://www.facebook.com/share/1J6aD259BM/",
+  instagram: "https://www.instagram.com/biomesg_official",
+  tiktok: "https://www.tiktok.com/@biome.wellness.si",
 };
 
 /** Brand strip at the very top of every page. */
@@ -41,4 +60,3 @@ export function formatPrice(value: number | null) {
   return `S${money.format(value)}`;
 }
 
-/** Delivery fee for an order total after discounts. */

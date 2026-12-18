@@ -97,7 +97,7 @@ export async function generateMetadata(props: PageProps<"/products/[slug]">): Pr
 
 export default async function ProductPage(props: PageProps<"/products/[slug]">) {
   const { slug } = await props.params;
-  const { products } = await getCatalog();
+  const { products, delivery } = await getCatalog();
   const p = products.find((x) => x.slug === slug);
   if (!p) notFound();
 
@@ -170,7 +170,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
 
           <ul className="mt-4 grid grid-cols-3 gap-2 rounded-[20px] bg-blush-soft p-3 text-[12px] text-ink-soft md:mt-5 md:p-4 md:text-[13px]">
             {[
-              { icon: Truck, title: "Delivery", text: p.deliveryTime || formatPrice(store.deliveryFee), showOnMobile: true },
+              { icon: Truck, title: "Delivery", text: p.deliveryTime || (delivery.fee === 0 ? "Free" : delivery.freeOver !== null ? `${formatPrice(delivery.fee)} · free over ${formatPrice(delivery.freeOver)}` : formatPrice(delivery.fee)), showOnMobile: true },
               { icon: ShieldCheck, title: "Secure checkout", text: "Card, PayNow, Apple Pay" },
               { icon: BadgeCheck, title: "Quality tested", text: "USA formulation" },
             ].map((t) => (

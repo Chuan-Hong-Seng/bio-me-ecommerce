@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Eye } from "lucide-react";
-import { Card, PageHeader, PaymentBadge, StatusBadge, TableSkeleton, UserAvatar, money, num, row, sgDate, td, th, thead } from "@/components/admin/admin-ui";
+import { ChevronRight, CreditCard, Package } from "lucide-react";
+import { Card, PageHeader, PaymentBadge, StatusBadge, TableSkeleton, UserAvatar, money, num, sgDate, th, thead } from "@/components/admin/admin-ui";
 import { Pagination } from "@/components/admin/pagination";
 import { UrlTableToolbar } from "@/components/admin/table-toolbar";
 import { requireAdmin } from "@/lib/admin-data";
@@ -21,8 +21,7 @@ const tabs = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
-const action =
-  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-blush-soft";
+const cell = "px-4 py-4 align-middle text-[13px] text-ink";
 
 async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders">["searchParams"] }) {
   await requireAdmin("/admin/orders");
@@ -87,54 +86,85 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
           <table className="w-full min-w-[980px]">
             <thead className={thead}>
               <tr>
-                <th className={th}>Order</th>
+                <th className={`${th} pl-6`}>Order</th>
                 <th className={th}>Customer</th>
                 <th className={th}>Items</th>
                 <th className={th}>Payment</th>
                 <th className={th}>Status</th>
                 <th className={`${th} text-right`}>Total</th>
-                <th className={`${th} text-right`}>Actions</th>
+                <th className={`${th} w-12 pr-6`}>
+                  <span className="sr-only">Open</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line-soft">
               {orders.map((o) => (
-                <tr key={o.number} className={row}>
-                  <td className={td}>
-                    <Link href={`/admin/orders/${o.number}`} className="block font-mono text-[12px] font-semibold tracking-[0.02em] hover:text-berry">
+                <tr key={o.number} className="group relative transition-colors hover:bg-blush-soft/70">
+                  <td className={`${cell} pl-6`}>
+                    {/* The link stretches over the whole row, so any cell opens the order. */}
+                    <Link
+                      href={`/admin/orders/${o.number}`}
+                      className="block text-[13px] font-semibold tracking-[0.01em] text-ink after:absolute after:inset-0 after:content-[''] group-hover:text-berry"
+                    >
                       {o.number}
                     </Link>
-                    <span className="block text-xs text-muted">{sgDate(o.createdAt, true)}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{sgDate(o.createdAt, true)}</span>
                   </td>
-                  <td className={td}>
-                    <span className="flex items-center gap-2.5">
+                  <td className={cell}>
+                    <span className="flex items-center gap-3">
                       <UserAvatar name={o.customer.name} email={o.customer.email} image={o.customer.image} />
                       <span className="min-w-0">
-                        <span className="block max-w-[180px] truncate font-medium">{o.customer.name || "No name"}</span>
-                        <span className="block max-w-[180px] truncate text-xs text-muted">{o.customer.email}</span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="max-w-[170px] truncate font-medium">{o.customer.name || "No name"}</span>
+                          {!o.customer.id && <span className="rounded-full bg-blush px-1.5 py-px text-[10px] font-medium text-muted">Guest</span>}
+                        </span>
+                        <span className="block max-w-[200px] truncate text-xs text-muted">{o.customer.email}</span>
                       </span>
                     </span>
                   </td>
-                  <td className={td}>
-                    <span className="block max-w-[200px] truncate">{o.firstItem}</span>
-                    <span className="block text-xs text-muted">
-                      {o.itemCount} item{o.itemCount === 1 ? "" : "s"}
+                  <td className={cell}>
+                    <span className="flex items-center gap-3">
+                      <span className="flex shrink-0 -space-x-3">
+                        {o.thumbs.length ? (
+                          o.thumbs.map((src, i) => (
+                            // eslint-disable-next-line @next/next/no-img-element -- product photos can live on any host
+                            <img key={i} src={src} alt="" loading="lazy" className="h-10 w-10 rounded-lg border-2 border-white bg-blush-soft object-cover shadow-sm" />
+                          ))
+                        ) : (
+                          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-blush-soft text-faint">
+                            <Package className="h-4 w-4" strokeWidth={1.6} aria-hidden />
+                          </span>
+                        )}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block max-w-[230px] truncate">{o.firstItem}</span>
+                        <span className="block text-xs text-muted">
+                          {o.itemCount} item{o.itemCount === 1 ? "" : "s"}
+                        </span>
+                      </span>
                     </span>
                   </td>
-                  <td className={td}>
-                    <span className="block text-[13px] text-ink-soft">{o.paymentMethod}</span>
-                    <span className="mt-1 block">
+                  <td className={cell}>
+                    <span className="flex flex-col items-start gap-1">
                       <PaymentBadge status={o.paymentStatus} />
+                      <span className="flex items-center gap-1.5 text-xs text-muted">
+                        <CreditCard className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+                        {o.card ? (
+                          <>
+                            <span className="capitalize">{o.card.brand}</span> •••• {o.card.last4}
+                          </>
+                        ) : (
+                          o.paymentMethod
+                        )}
+                      </span>
                     </span>
                   </td>
-                  <td className={td}>
+                  <td className={cell}>
                     <StatusBadge status={o.status} />
                   </td>
-                  <td className={`${td} ${num} text-right font-medium`}>{money(o.total)}</td>
-                  <td className={`${td} text-right`}>
-                    <Link href={`/admin/orders/${o.number}`} aria-label={`View order ${o.number}`} className={action}>
-                      <Eye className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
-                      View
-                    </Link>
+                  <td className={`${cell} ${num} text-right text-[14px] font-semibold ${o.status === "cancelled" ? "text-faint line-through" : ""}`}>{money(o.total)}</td>
+                  <td className={`${cell} pr-6 text-right`}>
+                    <ChevronRight className="ml-auto h-4 w-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
                   </td>
                 </tr>
               ))}
@@ -143,8 +173,10 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
         </div>
       )}
       {matching > 0 && (
-        <p className="px-5 pt-3 pb-1 text-xs text-muted md:px-6">
-          Order value in this view: <span className="font-medium text-ink tabular-nums">{money(matchingValue)}</span> (cancelled excluded)
+        <p className="flex items-center gap-2 border-t border-line-soft bg-[#fafaf6] px-6 py-3 text-xs text-muted">
+          Order value in this view
+          <span className="font-semibold text-ink tabular-nums">{money(matchingValue)}</span>
+          <span className="text-faint">· cancelled excluded</span>
         </p>
       )}
       <Pagination page={page} pageCount={pageCount} total={matching} perPage={ordersPerPage} link={(p) => href({ page: p })} />

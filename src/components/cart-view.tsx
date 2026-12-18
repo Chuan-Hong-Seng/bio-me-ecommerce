@@ -7,6 +7,7 @@ import { ArrowRight, Minus, Plus, ShoppingBag, Tag, Truck, Trash2, X } from "luc
 import { cartActions, setPromoCode, showToast, useCartLines, usePromoCode } from "@/lib/cart";
 import type { Product } from "@/lib/products";
 import { useCatalog } from "./catalog-provider";
+import { deliveryFor, deliveryLine } from "@/lib/delivery-rules";
 import { lookupPromoCode } from "@/app/cart/actions";
 import { checkCode, codeValueLabel, parsePromo, pricing, todaySG } from "@/lib/promotions";
 import { formatPrice, store } from "@/lib/store-config";
@@ -101,7 +102,7 @@ function PromoBox({ subtotal }: { subtotal: number | null }) {
 
 export function CartView() {
   const lines = useCartLines();
-  const { getProduct } = useCatalog();
+  const { getProduct, delivery } = useCatalog();
   const appliedPromo = parsePromo(usePromoCode());
   const rows = Object.entries(lines)
     .map(([slug, qty]) => ({ product: getProduct(slug), qty }))
@@ -117,7 +118,9 @@ export function CartView() {
 
   const code = appliedPromo ? checkCode(appliedPromo, subtotal, todaySG()) : null;
   const codeDiscount = code?.ok ? code.discount : null;
-  const total = subtotal === null ? null : Math.max(0, subtotal - (codeDiscount ?? 0)) + store.deliveryFee;
+  const afterDiscount = subtotal === null ? null : Math.max(0, subtotal - (codeDiscount ?? 0));
+  const deliveryFee = afterDiscount === null ? null : deliveryFor(afterDiscount, delivery);
+  const total = afterDiscount === null || deliveryFee === null ? null : afterDiscount + deliveryFee;
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-4 pb-16 pt-6 sm:px-6 md:gap-6 md:pb-24 md:pt-12">
@@ -144,7 +147,7 @@ export function CartView() {
             </Link>
             <p className="mt-1 flex items-center gap-2 text-xs text-muted">
               <Truck className="size-4 shrink-0 text-berry" aria-hidden />
-              Singapore delivery · {formatPrice(store.deliveryFee)}
+              {deliveryLine(delivery, formatPrice)}
             </p>
           </div>
         </section>
@@ -232,7 +235,7 @@ export function CartView() {
               )}
               <div className="flex justify-between">
                 <dt>Delivery</dt>
-                <dd>{subtotal === null ? "Calculated at checkout" : formatPrice(store.deliveryFee)}</dd>
+                <dd className={deliveryFee === 0 ? "font-semibold text-success" : undefined}>{deliveryFee === null ? "Calculated at checkout" : deliveryFee === 0 ? "Free" : formatPrice(deliveryFee)}</dd>
               </div>
             </dl>
             <span className="h-0.5 bg-line-soft" />

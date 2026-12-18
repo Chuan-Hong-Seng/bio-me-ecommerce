@@ -8,8 +8,9 @@ import { startCheckout, type CheckoutState } from "@/app/checkout/actions";
 import { useCartLines, usePromoCode } from "@/lib/cart";
 import { checkCode, parsePromo, pricing, todaySG } from "@/lib/promotions";
 import { normalizePhone, normalizeUnit } from "@/lib/sg-address";
-import { formatPrice, store } from "@/lib/store-config";
+import { formatPrice } from "@/lib/store-config";
 import { useCatalog } from "./catalog-provider";
+import { deliveryFor, deliveryLine } from "@/lib/delivery-rules";
 import { StripeMark } from "./stripe-mark";
 
 type Defaults = { name: string; email: string; phone: string; address: string; unit: string; postalCode: string };
@@ -205,7 +206,7 @@ function splitName(name: string) {
 export function CheckoutForm({ defaults, cancelled, autofill = false, guest = false }: { defaults: Defaults; cancelled?: string; autofill?: boolean; guest?: boolean }) {
   const lines = useCartLines();
   const promoRaw = usePromoCode();
-  const { getProduct } = useCatalog();
+  const { getProduct, delivery: deliverySettings } = useCatalog();
   const [state, action, pending] = useActionState<CheckoutState, FormData>(async (prev, data) => {
     const result = await startCheckout(prev, data);
     // Hand off to Stripe; the cart is cleared on the success page.
@@ -223,7 +224,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
   const promo = parsePromo(promoRaw);
   const code = promo ? checkCode(promo, subtotal, todaySG()) : null;
   const discount = code?.ok ? (code.discount ?? 0) : 0;
-  const delivery = subtotal === null ? null : store.deliveryFee;
+  const delivery = subtotal === null ? null : deliveryFor(Math.max(0, subtotal - discount), deliverySettings);
   const total = subtotal === null || delivery === null ? null : subtotal - discount + delivery;
 
   if (rows.length === 0) {
@@ -276,7 +277,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
         </div>
 
         <div className="flex flex-col gap-6">
-          <Heading aside={<span className="text-xs text-muted">Delivery {formatPrice(store.deliveryFee)} · Singapore only</span>}>Delivery address</Heading>
+          <Heading aside={<span className="text-xs text-muted">{deliveryLine(deliverySettings, formatPrice)} · Singapore only</span>}>Delivery address</Heading>
           <fieldset className="flex gap-7">
             <legend className="sr-only">Title</legend>
             {titles.map((t, i) => (
@@ -399,7 +400,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="text-[15px] text-ink">Delivery across Singapore</span>
-              <span className="text-xs text-muted">{formatPrice(store.deliveryFee)} flat fee. {guest ? "We give you a link to track your order." : "Track your order from My Account."}</span>
+              <span className="text-xs text-muted">{delivery === 0 ? "Free delivery." : `${formatPrice(delivery ?? deliverySettings.fee)} delivery.`} {guest ? "We give you a link to track your order." : "Track your order from My Account."}</span>
             </span>
           </li>
         </ul>
