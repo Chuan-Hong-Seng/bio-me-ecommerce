@@ -1,8 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, FileBadge, FolderTree, LayoutDashboard, LogOut, Package, Receipt, Search, ShoppingBag, SlidersHorizontal, Store, Tag, Truck, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ArrowUpRight, ChevronDown, Contact, ExternalLink, FileBadge, FolderTree, LayoutDashboard, LogOut, Menu, Package, Receipt, Search, ShoppingBag, SlidersHorizontal, Store, Tag, Truck, Users, X } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { Tooltip, TooltipBubble } from "./tooltip";
 
@@ -56,7 +59,13 @@ const sections = [
       { href: "/admin/delivery", label: "Delivery", icon: Truck, external: false },
     ],
   },
-  { title: "People", links: [{ href: "/admin/users", label: "Users", icon: Users, external: false }] },
+  {
+    title: "People",
+    links: [
+      { href: "/admin/customers", label: "Customers", icon: Contact, external: false },
+      { href: "/admin/users", label: "Users", icon: Users, external: false },
+    ],
+  },
   {
     title: "Storefront",
     links: [
@@ -145,6 +154,8 @@ const crumbs: [RegExp, string][] = [
   [/^\/admin\/delivery/, "Delivery"],
   [/^\/admin\/orders\/[^/]+/, "Orders / Details"],
   [/^\/admin\/orders/, "Orders"],
+  [/^\/admin\/customers\/[^/]+/, "Customers / Profile"],
+  [/^\/admin\/customers/, "Customers"],
   [/^\/admin\/users\/[^/]+/, "Users / Profile"],
   [/^\/admin\/users/, "Users"],
 ];
@@ -156,25 +167,110 @@ export function AdminCrumb() {
   return <span className="text-ink">{label}</span>;
 }
 
-/** Links for small screens, where the sidebar is hidden. */
+/** Menu for small screens, where the sidebar is hidden. */
 export function AdminMobileNav() {
   const pathname = usePathname();
-  const items = sections.flatMap((s) => s.links).filter((l) => !l.external);
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDialogElement | null>(null);
   const on = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  const current = sections.flatMap((s) => s.links).find((l) => !l.external && on(l.href)) ?? sections[0].links[0];
+  const CurrentIcon = current.icon;
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  function setMenu(node: HTMLDialogElement | null) {
+    menu.current = node;
+    if (node && !node.open) node.showModal();
+  }
+
+  async function leave() {
+    setOpen(false);
+    await signOut();
+    router.push("/admin/sign-in");
+    router.refresh();
+  }
+
   return (
-    <nav aria-label="Admin" className="flex gap-1 overflow-x-auto border-b border-line bg-white px-4 py-2 lg:hidden">
-      {items.map((l) => (
-        <Link
-          key={l.href}
-          href={l.href}
-          aria-current={on(l.href) ? "page" : undefined}
-          className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-[13px] ${on(l.href) ? "bg-berry-deep text-white" : "text-ink-soft hover:bg-blush"}`}
+    <div className="sticky top-14 z-10 border-b border-line bg-white sm:top-16 lg:hidden">
+      <div className="px-3 py-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="admin-mobile-menu"
+          onClick={() => setOpen(true)}
+          className="flex h-11 w-full min-w-0 items-center gap-2.5 rounded-xl border border-line bg-[#fafaf6] px-3 text-left"
         >
-          <l.icon className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
-          {l.label}
-        </Link>
-      ))}
-    </nav>
+          <Menu className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.8} aria-hidden />
+          <CurrentIcon className="h-4 w-4 shrink-0 text-berry-deep" strokeWidth={1.8} aria-hidden />
+          <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{current.label}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.8} aria-hidden />
+        </button>
+      </div>
+      {open &&
+        createPortal(
+          <dialog
+            ref={setMenu}
+            id="admin-mobile-menu"
+            aria-label="Admin menu"
+            onCancel={() => setOpen(false)}
+            onClose={() => setOpen(false)}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setOpen(false);
+            }}
+            className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-ink/40 lg:hidden"
+          >
+            <div className="flex h-full w-[min(100%,22rem)] flex-col overflow-hidden bg-[#f4f4ef] shadow-[8px_0_32px_rgb(28_28_26/0.16)]">
+              <div className="flex items-center justify-between gap-3 border-b border-line px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3">
+                <Link href="/admin" onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-2">
+                  <Image src="/images/brand/logo-dark.png" alt="BioMe wellness" width={1140} height={565} className="h-8 w-auto" />
+                  <span className="rounded border border-line px-1.5 py-0.5 text-[10px] font-medium tracking-[0.12em] text-muted">ADMIN</span>
+                </Link>
+                <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink">
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+              <nav aria-label="Admin" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 py-4">
+                {sections.map((s) => (
+                  <div key={s.title} className="flex flex-col gap-1">
+                    <p className="px-3 pb-1 text-[10px] font-medium tracking-[0.16em] text-muted uppercase">{s.title}</p>
+                    {s.links.map((l) => {
+                      const active = !l.external && on(l.href);
+                      return (
+                        <Link
+                          key={l.href}
+                          href={l.href}
+                          target={l.external ? "_blank" : undefined}
+                          aria-current={active ? "page" : undefined}
+                          onClick={() => setOpen(false)}
+                          className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-[14px] ${active ? "bg-berry-deep font-medium text-white" : "text-ink hover:bg-white"}`}
+                        >
+                          <l.icon className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden />
+                          <span className="min-w-0 flex-1 truncate">{l.label}</span>
+                          {l.external && <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden />}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ))}
+              </nav>
+              <div className="flex flex-col gap-2 border-t border-line bg-white px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+                <Link href="/" target="_blank" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line text-[13px] font-medium text-ink">
+                  View store
+                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+                </Link>
+                <button type="button" onClick={leave} className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-[13px] font-medium text-danger">
+                  <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </dialog>,
+          document.body,
+        )}
+    </div>
   );
 }
 

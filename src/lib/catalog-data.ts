@@ -4,6 +4,7 @@
  */
 import { galleryImages } from "./gallery-images";
 import { getPool } from "./db";
+import { parseSale, type Sale } from "./promotions";
 
 export type Category = { id: string; slug: string; name: string; description: string; sortOrder: number; products: number };
 
@@ -21,6 +22,7 @@ export type CatalogProduct = {
   size: string;
   flavour: string;
   price: number | null;
+  sale: Sale | null;
   status: "draft" | "active";
   inStock: boolean;
   images: string[];
@@ -58,6 +60,7 @@ const toProduct = (r: Record<string, unknown>): CatalogProduct => ({
   size: r.size as string,
   flavour: r.flavour as string,
   price: r.price === null ? null : Number(r.price),
+  sale: parseSale(r.sale_percent, r.sale_label, r.sale_ends_on),
   status: r.status as CatalogProduct["status"],
   inStock: r.in_stock as boolean,
   images: galleryImages(r.images as string[]),

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 /*
@@ -46,7 +46,64 @@ export async function createProductImageUpload(contentType: string, size: number
     CacheControl: "public, max-age=31536000, immutable",
   });
   const uploadUrl = await getSignedUrl(s3(), command, { expiresIn: 300 });
-  return { uploadUrl, publicUrl: `https://${bucket}.s3.${region}.amazonaws.com/${key}` };
+  return { uploadUrl, publicUrl: publicObjectUrl(key) };
+}
+
+/* ---------- Customer profile photos ---------- */
+
+/*
+ * Profile photos sit under "products/avatars/" because the bucket currently
+ * allows public read on "products/*" only. Keys include the user id so one
+ * customer cannot claim another customer's file.
+ */
+const USER_ID = /^[A-Za-z0-9_-]{8,128}$/;
+const AVATAR_KEY = /^products\/avatars\/[A-Za-z0-9_-]{8,128}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+
+export const avatarPrefix = (userId: string) => `products/avatars/${userId}/`;
+
+export function publicObjectUrl(key: string) {
+  return `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+}
+
+export function isAvatarKey(userId: string, key: string) {
+  return USER_ID.test(userId) && AVATAR_KEY.test(key) && key.startsWith(avatarPrefix(userId));
+}
+
+/** Returns our S3 key when this URL is a profile photo we stored for this user. */
+export function avatarKeyFromUrl(url: string, userId: string) {
+  if (!uploadsEnabled) return null;
+  const prefix = publicObjectUrl("");
+  if (!url.startsWith(prefix)) return null;
+  const key = url.slice(prefix.length);
+  return isAvatarKey(userId, key) ? key : null;
+}
+
+/** Signs a one-off upload for the signed-in customer's profile photo. */
+export async function createAvatarUpload(userId: string, contentType: string, size: number): Promise<UploadTicket> {
+  if (!uploadsEnabled) throw new Error("Image upload isn't set up yet.");
+  if (!USER_ID.test(userId)) throw new Error("Couldn't start the upload. Try again.");
+  const ext = EXTENSIONS[contentType];
+  if (!ext) throw new Error("Use a JPG, PNG or WebP image.");
+  if (!Number.isInteger(size) || size <= 0 || size > MAX_UPLOAD_BYTES) throw new Error("Images must be 5 MB or smaller.");
+
+  const key = `${avatarPrefix(userId)}${randomUUID()}.${ext}`;
+  const command = new PutObjectCommand({
+    Bucket: bucket,
+    Key: key,
+    ContentType: contentType,
+    ContentLength: size,
+    CacheControl: "public, max-age=31536000, immutable",
+  });
+  const uploadUrl = await getSignedUrl(s3(), command, { expiresIn: 300 });
+  return { uploadUrl, publicUrl: publicObjectUrl(key) };
+}
+
+/** True when the uploaded object exists and is a JPEG, PNG or WebP of allowed size. */
+export async function avatarObjectReady(key: string) {
+  const head = await s3().send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+  const type = head.ContentType ?? "";
+  const size = head.ContentLength ?? 0;
+  return Boolean(EXTENSIONS[type]) && size > 0 && size <= MAX_UPLOAD_BYTES;
 }
 
 /* ---------- Product certificates (private) ---------- */

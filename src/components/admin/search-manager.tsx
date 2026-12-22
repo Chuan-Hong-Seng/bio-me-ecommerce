@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, Check, Eye, EyeOff, Pencil, Plus, Search, SearchX, 
 import type { FormState } from "@/app/admin/(portal)/catalog-actions";
 import { addKeyword, deleteKeyword, deleteSearchTerm, moveKeyword, renameKeyword, setKeywordActive } from "@/app/admin/(portal)/search-keyword-actions";
 import type { SearchKeyword, SearchTermStat } from "@/lib/search-data";
-import { Card, FormMessage, PageHeader, ago, buttonPrimary, input, row, td, th, thead } from "./admin-ui";
+import { Card, FormMessage, PageHeader, ago, buttonPrimary, input, row, rowNumber, table, tableWrap, tbody, td, tdNo, th, thNo, thead } from "./admin-ui";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Pagination } from "./pagination";
 import { SearchBox, toolbarRow } from "./table-toolbar";
@@ -171,7 +171,7 @@ function KeywordsCard({ keywords }: { keywords: SearchKeyword[] }) {
 
 /* ---------- What shoppers search ---------- */
 
-function TermRow({ t, max, isPopular, now }: { t: SearchTermStat; max: number; isPopular: boolean; now: number }) {
+function TermRow({ t, max, isPopular, now, n }: { t: SearchTermStat; max: number; isPopular: boolean; now: number; n: number }) {
   const [addState, add, adding] = useActionState<FormState, FormData>(addKeyword, {});
   const [, remove, removing] = useActionState<FormState, FormData>(deleteSearchTerm, {});
   const share = max ? Math.max(4, Math.round((t.searches / max) * 100)) : 0;
@@ -180,6 +180,7 @@ function TermRow({ t, max, isPopular, now }: { t: SearchTermStat; max: number; i
   return (
     <>
       <tr className={`${row} ${removing ? "opacity-50" : ""}`}>
+        <td className={tdNo}>{n}</td>
         <td className={td}>
           <span className="font-medium">{t.term}</span>
         </td>
@@ -237,7 +238,7 @@ function TermRow({ t, max, isPopular, now }: { t: SearchTermStat; max: number; i
       </tr>
       {addState.error && (
         <tr>
-          <td colSpan={5} className="px-4 pb-3">
+          <td colSpan={6} className="px-4 pb-3">
             <FormMessage state={{ error: addState.error }} />
           </td>
         </tr>
@@ -307,10 +308,11 @@ function TermsCard({ terms, popular, now }: { terms: SearchTermStat[]; popular: 
       ) : shown.length === 0 ? (
         <p className="px-5 py-12 text-center text-[13px] text-muted">No searches match.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px]">
+        <div className={tableWrap}>
+          <table className={`${table} min-w-[640px]`}>
             <thead className={thead}>
               <tr>
+                <th className={thNo}>No.</th>
                 <th className={th}>Search term</th>
                 <th className={th}>Searches</th>
                 <th className={th}>Results</th>
@@ -318,9 +320,9 @@ function TermsCard({ terms, popular, now }: { terms: SearchTermStat[]; popular: 
                 <th className={`${th} text-right`}>Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line-soft">
-              {shown.map((t) => (
-                <TermRow key={t.term} t={t} max={max} isPopular={popular.has(t.term)} now={now} />
+            <tbody className={tbody}>
+              {shown.map((t, i) => (
+                <TermRow key={t.term} t={t} max={max} isPopular={popular.has(t.term)} now={now} n={rowNumber(current, perPage, i)} />
               ))}
             </tbody>
           </table>

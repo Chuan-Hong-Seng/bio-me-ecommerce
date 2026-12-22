@@ -1,14 +1,17 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { accentClass, tintClass, type Product } from "@/lib/products";
 import { getSale } from "@/lib/promotions";
 import { QuickAdd } from "./add-to-cart";
+import { useSaleToday } from "./catalog-provider";
 import { PriceTag } from "./price-tag";
 import { WishlistButton } from "./wishlist-button";
 
 /** Tinted product tile: outline tag top-left, sale or collection badge top-right. */
 export function ProductCard({ product: p, priority, className = "" }: { product: Product; priority?: boolean; className?: string }) {
-  const sale = getSale(p.slug);
+  const sale = getSale(p, useSaleToday());
   return (
     <article className={`group flex flex-col overflow-hidden bg-white ${className}`}>
       <div className={`relative aspect-square overflow-hidden ${tintClass[p.accent]}`}>

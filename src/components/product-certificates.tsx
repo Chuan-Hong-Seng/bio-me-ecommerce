@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Clock, Eye, FileCheck2, FileText, Lock, Send, ShieldCheck, UserCheck } from "lucide-react";
 import { getSession } from "@/lib/auth";
-import { ACCESS_DAYS, certificateStateForProduct } from "@/lib/certificates";
+import { ACCESS_DAYS, certificateStateForProduct, publicCertificatesForSlug } from "@/lib/certificates";
 import { CertificateRequestForm } from "./certificate-request";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Singapore" });
@@ -21,6 +21,8 @@ const requestSteps = [
  * at request time inside a Suspense boundary.
  */
 export async function ProductCertificates({ slug }: { slug: string }) {
+  const published = await publicCertificatesForSlug(slug).catch(() => null);
+  if (!published) return null;
   const session = await getSession();
   const state = await certificateStateForProduct(slug, session?.user.id ?? null).catch(() => null);
   if (!state) return null;

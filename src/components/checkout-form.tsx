@@ -206,7 +206,7 @@ function splitName(name: string) {
 export function CheckoutForm({ defaults, cancelled, autofill = false, guest = false }: { defaults: Defaults; cancelled?: string; autofill?: boolean; guest?: boolean }) {
   const lines = useCartLines();
   const promoRaw = usePromoCode();
-  const { getProduct, delivery: deliverySettings } = useCatalog();
+  const { getProduct, delivery: deliverySettings, today } = useCatalog();
   const [state, action, pending] = useActionState<CheckoutState, FormData>(async (prev, data) => {
     const result = await startCheckout(prev, data);
     // Hand off to Stripe; the cart is cleared on the success page.
@@ -218,7 +218,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
   const rows = Object.entries(lines)
     .map(([slug, qty]) => ({ product: getProduct(slug), qty }))
     .filter((r) => !!r.product)
-    .map((r) => ({ ...r, product: r.product!, ...pricing(r.product!) }));
+    .map((r) => ({ ...r, product: r.product!, ...pricing(r.product!, today) }));
   const priced = rows.length > 0 && rows.every((r) => r.current !== null);
   const subtotal = priced ? rows.reduce((t, r) => t + (r.current ?? 0) * r.qty, 0) : null;
   const promo = parsePromo(promoRaw);
@@ -239,7 +239,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
   }
 
   return (
-    <form action={action} className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
+    <form action={action} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
       <input type="hidden" name="cart" value={JSON.stringify(lines)} />
       <input type="hidden" name="promo" value={code?.ok ? code.promo.code : ""} />
 
@@ -310,7 +310,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
         </Link>
       </section>
 
-      <aside className="flex flex-col">
+      <aside className="flex min-w-0 flex-col">
         <div className="flex flex-col gap-6 rounded-[28px] bg-[#f1f0e9] p-4 sm:p-6 md:p-8">
           <h2 className="px-1 text-[20px] font-medium tracking-[-0.01em] text-ink md:text-[22px]">Order summary</h2>
           <ul className="flex flex-col gap-3">

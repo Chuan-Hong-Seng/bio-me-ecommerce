@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin-data";
 import { ACCESS_DAYS } from "@/lib/certificates";
 import { getPool } from "@/lib/db";
@@ -58,6 +58,7 @@ export async function saveCertificate(input: { productId: string; key: string; t
      VALUES ($1, $2, $3, $4, $5, $6, $7)`,
     [input.productId, title, key, String(input.fileName).slice(0, 200), input.contentType, size, validUntil],
   );
+  updateTag("certificates");
   refresh();
   return { ok: `“${title}” added.`, at: Date.now() };
 }
@@ -67,6 +68,7 @@ export async function deleteCertificate(_prev: FormState, form: FormData): Promi
   const { rows } = await getPool().query("DELETE FROM product_certificate WHERE id = $1 RETURNING title, file_key", [text(form, "id")]);
   if (!rows[0]) return { error: "That certificate no longer exists." };
   await deleteStoredFile(rows[0].file_key).catch((e) => console.error("deleteStoredFile", e));
+  updateTag("certificates");
   refresh();
   return { ok: `“${rows[0].title}” deleted.`, at: Date.now() };
 }

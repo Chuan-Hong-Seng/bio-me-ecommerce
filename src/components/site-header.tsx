@@ -57,10 +57,10 @@ function AccountLink({ active }: { active: boolean }) {
       href={name ? "/account" : "/sign-in"}
       aria-label={name ? `My account, ${name}` : "Sign in"}
       aria-current={active ? "page" : undefined}
-      className={`press hidden h-11 w-11 items-center justify-center rounded-full text-wine hover:bg-white/60 sm:flex ${active ? activeIcon : ""}`}
+      className={`press hidden h-11 w-11 items-center justify-center overflow-hidden rounded-full text-wine hover:bg-white/60 sm:flex ${active ? activeIcon : ""}`}
     >
       {name && image ? (
-        <Image src={image} alt="" width={32} height={32} className="h-8 w-8 rounded-full object-cover" />
+        <Image src={image} alt="" width={44} height={44} sizes="44px" className="h-full w-full rounded-full object-cover" />
       ) : name ? (
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-wine text-sm font-medium text-white">{name.trim().charAt(0).toUpperCase()}</span>
       ) : (
@@ -196,63 +196,76 @@ function HeaderView({ search, pathname }: { search: URLSearchParams | null; path
             }}
             className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-wine-deep/45"
           >
-            <div className="flex h-full w-[90%] max-w-[380px] flex-col gap-6 overflow-y-auto overscroll-contain rounded-r-[28px] bg-paper px-5 pt-[max(20px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
-              <div className="flex items-center justify-between">
+            <div className="flex h-full w-[min(100%,22.5rem)] flex-col overflow-hidden rounded-r-[28px] bg-paper shadow-[8px_0_32px_rgb(28_28_26/0.12)]">
+              <div className="flex items-center justify-between px-5 pt-[max(16px,env(safe-area-inset-top))] pb-3">
                 <Link href="/" onClick={() => setOpen(false)}>
-                  <Image src="/images/brand/logo-dark.png" alt="BioMe wellness" width={1140} height={565} className="h-11 w-auto" />
+                  <Image src="/images/brand/logo-dark.png" alt="BioMe wellness" width={1140} height={565} className="h-10 w-auto" />
                 </Link>
-                <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex size-11 items-center justify-center rounded-full border border-line bg-white">
+                <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex size-11 items-center justify-center rounded-full border border-line bg-white text-wine">
                   <X className="size-5" aria-hidden />
                 </button>
               </div>
-              <nav aria-label="Shop" className="flex flex-col gap-3">
-                <Link href="/shop" onClick={() => setOpen(false)} className="flex min-h-12 items-center justify-between rounded-pill bg-berry px-5 font-display font-semibold text-white">
-                  Shop all products <ArrowRight className="size-5" aria-hidden />
+              <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 pb-4">
+                <nav aria-label="Shop" className="flex flex-col gap-2.5">
+                  <Link href="/shop" onClick={() => setOpen(false)} className="press flex min-h-12 items-center justify-between rounded-pill bg-berry px-5 font-display text-[15px] font-semibold text-white">
+                    Shop all products <ArrowRight className="size-5" aria-hidden />
+                  </Link>
+                  <div className="grid grid-cols-3 gap-2">
+                    {pills.filter((p) => !p.grid).map((p) => (
+                      <Link
+                        key={p.href}
+                        href={p.href}
+                        onClick={() => setOpen(false)}
+                        aria-current={active(p.href) ? "page" : undefined}
+                        className={`press flex min-h-10 items-center justify-center rounded-pill px-2 font-display text-[13px] font-semibold ${active(p.href) ? activePill : p.star ? "border border-wine/15 bg-white" : p.className}`}
+                      >
+                        {p.label}
+                      </Link>
+                    ))}
+                  </div>
+                </nav>
+                <nav aria-label="Shop by goal" className="flex flex-col gap-2">
+                  <p className="px-1 font-display text-[11px] font-semibold tracking-[0.16em] text-muted">SHOP BY GOAL</p>
+                  {goals.map((g) => {
+                    const href = `/shop?goal=${g.id}`;
+                    const photo = products.find((p) => p.goal === g.id)?.images.card;
+                    const on = active(href);
+                    return (
+                      <Link
+                        key={g.id}
+                        href={href}
+                        onClick={() => setOpen(false)}
+                        aria-current={on ? "page" : undefined}
+                        className={`press flex items-center gap-3 rounded-2xl border px-2.5 py-2 ${on ? "border-berry bg-mint" : "border-line bg-white"}`}
+                      >
+                        {photo ? (
+                          <Image src={photo} alt="" width={48} height={48} className="size-12 shrink-0 rounded-xl object-cover" />
+                        ) : (
+                          <span className="size-12 shrink-0 rounded-xl bg-blush" />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-display text-[15px] font-semibold text-ink">{g.label}</span>
+                          <span className="block truncate text-[12px] text-muted">{g.blurb}</span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+              <div className="border-t border-line bg-paper px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]">
+                <Link href={session?.user ? "/account" : "/sign-in"} onClick={() => setOpen(false)} className="press flex min-h-12 items-center gap-3 rounded-2xl bg-mint px-3.5 text-sm font-medium text-ink">
+                  {session?.user.image ? (
+                    <Image src={session.user.image} alt="" width={32} height={32} className="size-8 rounded-full object-cover" />
+                  ) : (
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-berry">
+                      <User className="size-4" aria-hidden />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate">{session?.user ? `My account · ${session.user.name.split(" ")[0]}` : "Sign in or create an account"}</span>
+                  <ChevronRight className="size-4 shrink-0" aria-hidden />
                 </Link>
-                <div className="grid grid-cols-[1fr_auto_1fr] gap-2">
-                  {pills.filter((p) => !p.grid).map((p) => (
-                    <Link
-                      key={p.href}
-                      href={p.href}
-                      onClick={() => setOpen(false)}
-                      aria-current={active(p.href) ? "page" : undefined}
-                      className={`flex min-h-11 items-center justify-center rounded-pill px-3 font-display text-[13px] font-semibold ${active(p.href) ? activePill : p.star ? "border border-wine/15 bg-white" : p.className}`}
-                    >
-                      {p.label}
-                    </Link>
-                  ))}
-                </div>
-              </nav>
-              <nav aria-label="Mobile" className="flex flex-col">
-                <Link href="/#goals" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-between font-display text-xs font-bold tracking-[0.14em] text-berry">
-                  SHOP BY GOAL <ArrowRight className="size-4" aria-hidden />
-                </Link>
-                {goals.map((g) => {
-                  const href = `/shop?goal=${g.id}`;
-                  const photo = products.find((p) => p.goal === g.id)?.images.card;
-                  return (
-                    <Link key={g.id} href={href} onClick={() => setOpen(false)}
-                      aria-current={active(href) ? "page" : undefined}
-                      className="flex items-center gap-3 border-b border-wine/10 py-3 aria-[current=page]:text-berry">
-                      {photo && <Image src={photo} alt="" width={52} height={52} className="size-[52px] shrink-0 rounded-2xl object-cover" />}
-                      <span className="min-w-0 flex-1 break-words">
-                        <span className="block font-display text-base font-semibold">{g.label}</span>
-                        <span className="block text-[13px] text-muted">{g.blurb}</span>
-                      </span>
-                      <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
-                    </Link>
-                  );
-                })}
-              </nav>
-              <Link href={session?.user ? "/account" : "/sign-in"} onClick={() => setOpen(false)} className="mt-auto flex items-center gap-3 rounded-2xl bg-mint p-4 text-sm font-medium">
-                {session?.user.image ? (
-                  <Image src={session.user.image} alt="" width={28} height={28} className="size-7 rounded-full object-cover" />
-                ) : (
-                  <User className="size-5 shrink-0" aria-hidden />
-                )}
-                <span className="min-w-0 flex-1 break-words">{session?.user ? `My account · ${session.user.name.split(" ")[0]}` : "Sign in or create an account"}</span>
-                <ChevronRight className="size-4 shrink-0" aria-hidden />
-              </Link>
+              </div>
             </div>
           </dialog>,
           document.body,

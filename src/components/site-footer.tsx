@@ -28,7 +28,7 @@ export async function SiteFooter() {
 
       {/* Brand statement */}
       <div className="relative mx-auto flex max-w-[1440px] flex-row items-end justify-between gap-4 px-4 pb-5 pt-8 md:px-6 md:pb-8 md:pt-12">
-        <div className="flex flex-col gap-2 md:gap-2.5">
+        <div className="flex min-w-0 flex-col gap-2 md:gap-2.5">
           <p className="font-display text-[10px] font-semibold tracking-[0.2em] text-highlight md:text-xs md:tracking-[0.22em]">DAILY ESSENTIALS, MADE SIMPLE</p>
           <p className="font-serif text-[28px] font-medium leading-[1.02] tracking-[-0.02em] text-white md:text-[52px]">
             Better Bio.

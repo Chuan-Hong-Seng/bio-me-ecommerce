@@ -41,6 +41,8 @@ export type Product = {
   /** Short outline tag shown on product cards. */
   tag: string;
   inStock: boolean;
+  /** Live sale, or null when the regular price applies. */
+  sale?: { percentOff: number; label?: string; endsOn?: string } | null;
 };
 
 export type GoalInfo = { id: Goal; label: string; blurb: string };
@@ -78,7 +80,7 @@ export const seedProducts: SeedProduct[] = [
     dietary: [],
     certifications: ["cGMP certified", "HACCP certified", "Halal certified", "Lab tested", "USA formulation", "FDA registered facility"],
     contains: "Fish",
-    price: null,
+    price: 48,
     accent: "rose",
     images: {
       card: "/images/scenes/marine-collagen.jpg",
@@ -105,7 +107,7 @@ export const seedProducts: SeedProduct[] = [
     dietary: gummyBadges,
     certifications: ["Premium quality", "USA formulation"],
     contains: null,
-    price: null,
+    price: 42,
     accent: "berry",
     images: {
       card: "/images/scenes/magnesium.jpg",
@@ -132,7 +134,7 @@ export const seedProducts: SeedProduct[] = [
     dietary: gummyBadges,
     certifications: ["Premium quality", "USA formulation"],
     contains: null,
-    price: null,
+    price: 39.9,
     accent: "amber",
     images: {
       card: "/images/scenes/vitamin-c.jpg",
@@ -159,7 +161,7 @@ export const seedProducts: SeedProduct[] = [
     dietary: gummyBadges,
     certifications: ["Premium quality", "USA formulation"],
     contains: null,
-    price: null,
+    price: 40,
     accent: "berry",
     images: {
       card: "/images/scenes/hair-health.jpg",
@@ -186,7 +188,7 @@ export const seedProducts: SeedProduct[] = [
     dietary: gummyBadges,
     certifications: ["Premium quality", "USA formulation"],
     contains: null,
-    price: null,
+    price: 38,
     accent: "gold",
     images: {
       card: "/images/scenes/digestive-enzyme.jpg",
@@ -213,7 +215,7 @@ export const seedProducts: SeedProduct[] = [
     dietary: gummyBadges,
     certifications: ["Premium quality", "USA formulation"],
     contains: null,
-    price: null,
+    price: 38.9,
     accent: "navy",
     images: {
       card: "/images/scenes/melatonin.jpg",

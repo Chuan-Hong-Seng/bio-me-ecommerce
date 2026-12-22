@@ -80,9 +80,9 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { products, goals, goalLabel, popularSearches, delivery } = useCatalog();
-  const results = useMemo(() => applyFilters(products, filters), [products, filters]);
-  const groups = useMemo(() => facets(products, filters), [products, filters]);
+  const { products, goals, goalLabel, popularSearches, delivery, today } = useCatalog();
+  const results = useMemo(() => applyFilters(products, filters, today), [products, filters, today]);
+  const groups = useMemo(() => facets(products, filters, today), [products, filters, today]);
   const nActive = activeCount(filters);
 
   // Keep the URL in step so filtered views can be shared and survive a reload.

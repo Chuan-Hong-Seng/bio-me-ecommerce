@@ -238,7 +238,7 @@ async function Order({ params }: { params: Promise<{ number: string }> }) {
             icon={UserRound}
             action={
               o.customer.id ? (
-                <Link href={`/admin/users/${o.customer.id}`} className="text-xs text-berry hover:text-ink hover:underline">
+                <Link href={`/admin/customers/${o.customer.id}`} className="text-xs text-berry hover:text-ink hover:underline">
                   View profile
                 </Link>
               ) : (

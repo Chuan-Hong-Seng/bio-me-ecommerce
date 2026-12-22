@@ -6,7 +6,7 @@ import { useActionState, useRef, useState } from "react";
 import { AlertTriangle, Check, CheckCircle2, FolderTree, Package, Pencil, Plus, Trash2, X } from "lucide-react";
 import { deleteCategory, saveCategory, type FormState } from "@/app/admin/(portal)/catalog-actions";
 import type { Category } from "@/lib/catalog-data";
-import { Card, Field, FormMessage, PageHeader, buttonPrimary, buttonSecondary, input, row, tintFor, td, th, thead } from "./admin-ui";
+import { Card, Field, FormMessage, PageHeader, buttonPrimary, buttonSecondary, input, row, rowNumber, table, tableWrap, tbody, tintFor, td, tdNo, th, thNo, thead } from "./admin-ui";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Pagination } from "./pagination";
 import { Tooltip } from "./tooltip";
@@ -131,7 +131,7 @@ function NewCategory({ nextOrder }: { nextOrder: number }) {
   );
 }
 
-function CategoryRow({ category, maxProducts }: { category: Category; maxProducts: number }) {
+function CategoryRow({ category, maxProducts, n }: { category: Category; maxProducts: number; n: number }) {
   const [editing, setEditing] = useState(false);
   const [saveState, save, saving] = useActionState<FormState, FormData>(async (prev, data) => {
     const result = await saveCategory(prev, data);
@@ -148,6 +148,7 @@ function CategoryRow({ category, maxProducts }: { category: Category; maxProduct
     return (
       <>
         <tr className="bg-blush-soft/50">
+          <td className={tdNo}>{n}</td>
           <td className={td}>
             <form id={formId} action={save} />
             <input type="hidden" name="id" value={category.id} form={formId} />
@@ -178,7 +179,7 @@ function CategoryRow({ category, maxProducts }: { category: Category; maxProduct
         </tr>
         {message && (
           <tr>
-            <td colSpan={5} className="px-4 pb-3">
+            <td colSpan={6} className="px-4 pb-3">
               <FormMessage state={{ error: message }} />
             </td>
           </tr>
@@ -198,6 +199,7 @@ function CategoryRow({ category, maxProducts }: { category: Category; maxProduct
   return (
     <>
       <tr className={row}>
+        <td className={tdNo}>{n}</td>
         <td className={td}>
           <span className="flex items-center gap-3">
             <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-semibold ${tintFor(category.slug)}`}>{initials}</span>
@@ -282,7 +284,7 @@ function CategoryRow({ category, maxProducts }: { category: Category; maxProduct
       </tr>
       {deleteState.error && (
         <tr>
-          <td colSpan={5} className="px-4 pb-3">
+          <td colSpan={6} className="px-4 pb-3">
             <FormMessage state={deleteState} />
           </td>
         </tr>
@@ -376,10 +378,11 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
         ) : shown.length === 0 ? (
           <p className="px-5 py-12 text-center text-[13px] text-muted">No categories match these filters.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px]">
+          <div className={tableWrap}>
+            <table className={`${table} min-w-[760px]`}>
               <thead className={thead}>
                 <tr>
+                  <th className={thNo}>No.</th>
                   <th className={th}>Category</th>
                   <th className={th}>URL name</th>
                   <th className={th}>Products</th>
@@ -387,9 +390,9 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
                   <th className={`${th} text-right`}>Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line-soft">
-                {shown.map((c) => (
-                  <CategoryRow key={c.id} category={c} maxProducts={maxProducts} />
+              <tbody className={tbody}>
+                {shown.map((c, i) => (
+                  <CategoryRow key={c.id} category={c} maxProducts={maxProducts} n={rowNumber(current, perPage, i)} />
                 ))}
               </tbody>
             </table>

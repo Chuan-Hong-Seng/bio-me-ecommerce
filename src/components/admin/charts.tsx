@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 /*
@@ -63,12 +64,12 @@ export type DailySales = { day: string; revenue: number; orders: number }[];
 export function RevenueChart({ data }: { data: DailySales }) {
   return (
     <>
-      <div className="h-[260px]" role="img" aria-label={`Daily revenue for the last ${data.length} days`}>
+      <div className="h-[210px] min-w-0 sm:h-[260px]" role="img" aria-label={`Daily revenue for the last ${data.length} days`}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap={2}>
+          <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap={2}>
             <CartesianGrid vertical={false} stroke={GRID} />
-            <XAxis dataKey="day" tickFormatter={(d) => dayLabel(d)} tick={tick} tickLine={false} axisLine={{ stroke: GRID }} interval={6} tickMargin={8} />
-            <YAxis tickFormatter={sgdShort} tick={tick} tickLine={false} axisLine={false} width={52} allowDecimals={false} />
+            <XAxis dataKey="day" tickFormatter={(d) => dayLabel(d)} tick={tick} tickLine={false} axisLine={{ stroke: GRID }} interval="preserveStartEnd" minTickGap={28} tickMargin={8} />
+            <YAxis tickFormatter={sgdShort} tick={tick} tickLine={false} axisLine={false} width={44} allowDecimals={false} />
             <Tooltip
               cursor={{ fill: "#f5f6f0" }}
               content={({ active, payload }) => {
@@ -97,6 +98,39 @@ export function RevenueChart({ data }: { data: DailySales }) {
 /** Horizontal bars with the value at each bar's tip. */
 type Row = Record<string, string | number>;
 
+function titleCase(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+const wideQuery = "(min-width: 768px)";
+function subscribeWide(onChange: () => void) {
+  const mq = window.matchMedia(wideQuery);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+function useWideChart() {
+  return useSyncExternalStore(subscribeWide, () => window.matchMedia(wideQuery).matches, () => false);
+}
+
+/** Compact rows for narrow screens, where a chart axis leaves too little room for the bars. */
+function MobileBars({ rows, label }: { rows: { name: string; value: string; ratio: number }[]; label: string }) {
+  return (
+    <ul className="flex flex-col gap-3" aria-label={label}>
+      {rows.map((row) => (
+        <li key={row.name} className="flex min-w-0 flex-col gap-1.5">
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 truncate text-[13px] text-ink">{row.name}</span>
+            <span className="shrink-0 text-[13px] font-medium tabular-nums text-ink">{row.value}</span>
+          </span>
+          <span className="h-1.5 overflow-hidden rounded-full bg-blush">
+            <span className="block h-full rounded-full bg-[#1f8a5c]" style={{ width: `${Math.max(row.ratio * 100, row.ratio > 0 ? 4 : 0)}%` }} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function HBar<T extends Row>({
   data,
   category,
@@ -115,8 +149,22 @@ function HBar<T extends Row>({
   tooltip: (row: T) => [string, string][];
 }) {
   const height = Math.max(data.length * 40 + 16, 120);
+  const max = Math.max(...data.map((row) => Number(row[value]) || 0), 1);
+  const wide = useWideChart();
+  if (!wide) {
+    return (
+      <MobileBars
+        label={label}
+        rows={data.map((row) => ({
+          name: titleCase(String(row[category])),
+          value: format(Number(row[value]) || 0),
+          ratio: (Number(row[value]) || 0) / max,
+        }))}
+      />
+    );
+  }
   return (
-    <div style={{ height }} role="img" aria-label={label}>
+    <div className="min-w-0" style={{ height }} role="img" aria-label={label}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data as Row[]} layout="vertical" margin={{ top: 4, right: 64, left: 0, bottom: 4 }} barCategoryGap={8}>
           <CartesianGrid horizontal={false} stroke={GRID} />
@@ -128,7 +176,7 @@ function HBar<T extends Row>({
             tickLine={false}
             axisLine={{ stroke: GRID }}
             width={labelWidth}
-            tickFormatter={(v: string) => (v.length > 28 ? `${v.slice(0, 27)}…` : v.charAt(0).toUpperCase() + v.slice(1))}
+            tickFormatter={(v: string) => (v.length > 28 ? `${v.slice(0, 27)}…` : titleCase(v))}
           />
           <Tooltip
             cursor={{ fill: "#f5f6f0" }}
@@ -136,7 +184,7 @@ function HBar<T extends Row>({
               const p = payload?.[0]?.payload as T | undefined;
               if (!active || !p) return null;
               const name = String(p[category]);
-              return <TooltipBox title={name.charAt(0).toUpperCase() + name.slice(1)} rows={tooltip(p)} />;
+              return <TooltipBox title={titleCase(name)} rows={tooltip(p)} />;
             }}
           />
           <Bar dataKey={value} fill={SERIES} radius={[0, 4, 4, 0]} maxBarSize={24} minPointSize={2}>
@@ -165,8 +213,6 @@ export function StatusChart({ data }: { data: StatusCounts }) {
     </>
   );
 }
-
-export type ProductSales = { name: string; units: number; revenue: number }[];
 
 export type GoalSales = { goal: string; units: number; revenue: number }[];
 
@@ -208,27 +254,6 @@ export function PaymentChart({ data }: { data: PaymentSplit }) {
         ]}
       />
       <DataTable head={["Payment method", "Orders"]} rows={data.map((d) => [d.method, String(d.orders)])} />
-    </>
-  );
-}
-
-export function ProductChart({ data }: { data: ProductSales }) {
-  if (data.length === 0) return <p className="py-10 text-center text-[13px] text-muted">No sales yet.</p>;
-  return (
-    <>
-      <HBar
-        data={data}
-        category="name"
-        value="revenue"
-        labelWidth={232}
-        format={sgdShort}
-        label="Revenue by product"
-        tooltip={(r) => [
-          ["Revenue", sgd(r.revenue)],
-          ["Units sold", String(r.units)],
-        ]}
-      />
-      <DataTable head={["Product", "Revenue"]} rows={data.map((d) => [d.name, sgd(d.revenue)])} />
     </>
   );
 }

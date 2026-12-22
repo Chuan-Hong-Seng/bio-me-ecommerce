@@ -3,6 +3,7 @@
  * Files are private in S3; /api/certificates/[id] checks access, then redirects
  * to a link that works for a few minutes.
  */
+import { cacheLife, cacheTag } from "next/cache";
 import { getPool } from "./db";
 
 /** How long an approved shopper can open the certificates. */
@@ -71,29 +72,46 @@ export async function hasAccess(userId: string, productId: string) {
   return rows.length > 0;
 }
 
-/** What the product page needs: the product's certificate titles and this shopper's latest request. */
-export async function certificateStateForProduct(slug: string, userId: string | null) {
-  const pool = getPool();
-  const { rows: product } = await pool.query("SELECT id FROM product WHERE slug = $1 AND status = 'active'", [slug]);
+type PublicCertificates = {
+  productId: string;
+  certificates: { id: string; title: string; validUntil: string | null; isPdf: boolean }[];
+};
+
+/** Certificate titles for a product page. Cached: every shopper sees the same locked list. */
+export async function publicCertificatesForSlug(slug: string): Promise<PublicCertificates | null> {
+  "use cache";
+  cacheTag("certificates");
+  cacheLife("max");
+
+  const { rows: product } = await getPool().query("SELECT id FROM product WHERE slug = $1 AND status = 'active'", [slug]);
   if (!product[0]) return null;
   const productId = String(product[0].id);
   const certificates = await listCertificates(productId);
   if (certificates.length === 0) return null;
-  let request: { id: string; status: RequestStatus; reply: string; createdAt: string; accessUntil: string | null } | null = null;
-  if (userId) {
-    const { rows } = await pool.query(
-      "SELECT id, status, reply, created_at, access_until FROM certificate_request WHERE user_id = $1 AND product_id = $2 ORDER BY created_at DESC LIMIT 1",
-      [userId, productId],
-    );
-    if (rows[0]) request = { id: String(rows[0].id), status: rows[0].status, reply: rows[0].reply, createdAt: iso(rows[0].created_at)!, accessUntil: iso(rows[0].access_until) };
-  }
-  const open = request?.status === "approved" && request.accessUntil !== null && new Date(request.accessUntil).getTime() > Date.now();
   return {
     productId,
     certificates: certificates.map((c) => ({ id: c.id, title: c.title, validUntil: c.validUntil, isPdf: c.contentType === "application/pdf" })),
-    request,
-    open,
   };
+}
+
+/** What the product page needs: the product's certificate titles and this shopper's latest request. */
+export async function certificateStateForProduct(slug: string, userId: string | null) {
+  const published = await publicCertificatesForSlug(slug);
+  if (!published) return null;
+  let request: { id: string; status: RequestStatus; reply: string; createdAt: string; accessUntil: string | null } | null = null;
+  let open = false;
+  if (userId) {
+    const { rows } = await getPool().query(
+      `SELECT id, status, reply, created_at, access_until, (status = 'approved' AND access_until > now()) AS open
+         FROM certificate_request WHERE user_id = $1 AND product_id = $2 ORDER BY created_at DESC LIMIT 1`,
+      [userId, published.productId],
+    );
+    if (rows[0]) {
+      request = { id: String(rows[0].id), status: rows[0].status, reply: rows[0].reply, createdAt: iso(rows[0].created_at)!, accessUntil: iso(rows[0].access_until) };
+      open = Boolean(rows[0].open);
+    }
+  }
+  return { ...published, request, open };
 }
 
 export async function listCertificateRequests(): Promise<{ requests: CertificateRequest[]; now: number }> {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRight, CreditCard, Package } from "lucide-react";
-import { Card, PageHeader, PaymentBadge, StatusBadge, TableSkeleton, UserAvatar, money, num, sgDate, th, thead } from "@/components/admin/admin-ui";
+import { Card, PageHeader, PaymentBadge, StatusBadge, TableSkeleton, UserAvatar, money, num, row, rowNumber, sgDate, table, tableWrap, tbody, td, tdNo, th, thNo, thead } from "@/components/admin/admin-ui";
 import { Pagination } from "@/components/admin/pagination";
 import { UrlTableToolbar } from "@/components/admin/table-toolbar";
 import { requireAdmin } from "@/lib/admin-data";
@@ -21,7 +21,7 @@ const tabs = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
-const cell = "px-4 py-4 align-middle text-[13px] text-ink";
+const cell = td;
 
 async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders">["searchParams"] }) {
   await requireAdmin("/admin/orders");
@@ -82,25 +82,27 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
       {orders.length === 0 ? (
         <p className="px-5 py-12 text-center text-[13px] text-muted">{tabTotal === 0 && !filters.q ? "No orders yet." : "No orders match these filters."}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px]">
+        <div className={tableWrap}>
+          <table className={`${table} min-w-[980px]`}>
             <thead className={thead}>
               <tr>
-                <th className={`${th} pl-6`}>Order</th>
+                <th className={thNo}>No.</th>
+                <th className={th}>Order</th>
                 <th className={th}>Customer</th>
                 <th className={th}>Items</th>
                 <th className={th}>Payment</th>
                 <th className={th}>Status</th>
                 <th className={`${th} text-right`}>Total</th>
-                <th className={`${th} w-12 pr-6`}>
+                <th className={`${th} w-12`}>
                   <span className="sr-only">Open</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line-soft">
-              {orders.map((o) => (
-                <tr key={o.number} className="group relative transition-colors hover:bg-blush-soft/70">
-                  <td className={`${cell} pl-6`}>
+            <tbody className={tbody}>
+              {orders.map((o, i) => (
+                <tr key={o.number} className={`${row} group relative`}>
+                  <td className={tdNo}>{rowNumber(page, ordersPerPage, i)}</td>
+                  <td className={cell}>
                     {/* The link stretches over the whole row, so any cell opens the order. */}
                     <Link
                       href={`/admin/orders/${o.number}`}
@@ -163,7 +165,7 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
                     <StatusBadge status={o.status} />
                   </td>
                   <td className={`${cell} ${num} text-right text-[14px] font-semibold ${o.status === "cancelled" ? "text-faint line-through" : ""}`}>{money(o.total)}</td>
-                  <td className={`${cell} pr-6 text-right`}>
+                  <td className={`${cell} text-right`}>
                     <ChevronRight className="ml-auto h-4 w-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
                   </td>
                 </tr>

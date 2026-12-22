@@ -6,7 +6,7 @@ import { deletePromo, savePromo, setPromoActive } from "@/app/admin/(portal)/pro
 import type { FormState } from "@/app/admin/(portal)/catalog-actions";
 import type { Promo, PromoStatus } from "@/lib/promo-data";
 import { codeValueLabel, formatDay } from "@/lib/promotions";
-import { Card, Field, FormMessage, PageHeader, buttonPrimary, buttonSecondary, input, money, row, td, th, thead } from "./admin-ui";
+import { Card, Field, FormMessage, PageHeader, buttonPrimary, buttonSecondary, input, money, row, rowNumber, table, tableWrap, tbody, td, tdNo, th, thNo, thead } from "./admin-ui";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Pagination } from "./pagination";
 import { ClearButton, FilterSelect, SearchBox, toolbarRow, type Filter } from "./table-toolbar";
@@ -179,7 +179,7 @@ function PromoForm({ promo, onDone }: { promo: Promo | null; onDone: (result?: F
   );
 }
 
-function PromoRow({ promo, onEdit, onMessage }: { promo: Promo; onEdit: () => void; onMessage: (s: FormState) => void }) {
+function PromoRow({ promo, n, onEdit, onMessage }: { promo: Promo; n: number; onEdit: () => void; onMessage: (s: FormState) => void }) {
   const [, toggle, toggling] = useActionState<FormState, FormData>(async (prev, data) => {
     const r = await setPromoActive(prev, data);
     onMessage(r);
@@ -195,6 +195,7 @@ function PromoRow({ promo, onEdit, onMessage }: { promo: Promo; onEdit: () => vo
 
   return (
     <tr className={row}>
+      <td className={tdNo}>{n}</td>
       <td className={td}>
         <span className="flex items-center gap-1.5">
           <span className="rounded-md border border-dashed border-berry/40 bg-blush-soft px-2 py-1 font-mono text-[12px] font-semibold tracking-[0.06em] text-berry-deep">{promo.code}</span>
@@ -376,10 +377,11 @@ export function PromoManager({ promos }: { promos: Promo[] }) {
         ) : shown.length === 0 ? (
           <p className="px-5 py-12 text-center text-[13px] text-muted">No codes match these filters.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px]">
+          <div className={tableWrap}>
+            <table className={`${table} min-w-[960px]`}>
               <thead className={thead}>
                 <tr>
+                  <th className={thNo}>No.</th>
                   <th className={th}>Code</th>
                   <th className={th}>Discount</th>
                   <th className={th}>Valid</th>
@@ -389,9 +391,9 @@ export function PromoManager({ promos }: { promos: Promo[] }) {
                   <th className={`${th} text-right`}>Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line-soft">
-                {shown.map((p) => (
-                  <PromoRow key={p.id} promo={p} onEdit={() => open(p)} onMessage={setMessage} />
+              <tbody className={tbody}>
+                {shown.map((p, i) => (
+                  <PromoRow key={p.id} promo={p} n={rowNumber(current, perPage, i)} onEdit={() => open(p)} onMessage={setMessage} />
                 ))}
               </tbody>
             </table>

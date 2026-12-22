@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AlertTriangle, ArrowRight, BadgeCheck, Check, ChevronRight, Clock, Minus, Plus, ShieldCheck, Sparkles, Tag, Truck } from "lucide-react";
+import { AlertTriangle, ArrowRight, BadgeCheck, Check, ChevronRight, Clock, Minus, Plus, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { AddToCartPanel } from "@/components/add-to-cart";
 import { DietaryBadges } from "@/components/dietary-badges";
 import { ProductCertificates } from "@/components/product-certificates";
@@ -13,8 +13,10 @@ import { ProductRow } from "@/components/product-row";
 import { getCatalog } from "@/lib/catalog";
 import { tintClass } from "@/lib/products";
 import { PriceTag } from "@/components/price-tag";
+import { ProductSaleBadge } from "@/components/product-sale-badge";
 import { WishlistButton } from "@/components/wishlist-button";
-import { formatDay, getSale, pricing } from "@/lib/promotions";
+import { pricing } from "@/lib/promotions";
+import { saleToday } from "@/lib/sale-today";
 import { JsonLd } from "@/components/json-ld";
 import type { Product } from "@/lib/products";
 import { formatPrice, store } from "@/lib/store-config";
@@ -24,10 +26,10 @@ function productUrl(slug: string) {
 }
 
 /** Product and breadcrumb data so search results can show price, stock and the category path. */
-function ProductLd({ p }: { p: Product }) {
+async function ProductLd({ p }: { p: Product }) {
   const url = productUrl(p.slug);
   const origin = siteOrigin();
-  const { current, sale } = pricing(p);
+  const { current, sale } = pricing(p, await saleToday());
   const images = [...new Set([p.images.card, ...p.images.gallery])].filter(Boolean).map((src) => new URL(src, origin).href);
   const product: Record<string, unknown> = {
     "@type": "Product",
@@ -101,12 +103,13 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
   const p = products.find((x) => x.slug === slug);
   if (!p) notFound();
 
-  const sale = getSale(p.slug);
   const related = products.filter((x) => x.slug !== p.slug && x.goal === p.goal).concat(products.filter((x) => x.goal !== p.goal));
 
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 pt-4 pb-16 md:gap-16 md:px-6 md:pt-8 md:pb-24">
-      <ProductLd p={p} />
+      <Suspense fallback={null}>
+        <ProductLd p={p} />
+      </Suspense>
       <nav aria-label="Breadcrumb" className="-mb-7 flex flex-wrap items-center gap-1.5 text-xs text-muted md:-mb-10 md:text-[13px]">
         <Link href="/" className="hover:text-ink">
           Home
@@ -139,13 +142,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
 
           <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-5">
             <PriceTag product={p} size="page" />
-            {sale && (
-              <span className="inline-flex items-center gap-1.5 rounded-pill border border-wine/15 bg-sun px-3 py-1 font-display text-[11px] font-medium tracking-[0.06em] text-wine">
-                <Tag className="h-3.5 w-3.5" aria-hidden />
-                {(sale.label ?? "Sale").toUpperCase()}
-                {sale.endsOn && ` · ENDS ${formatDay(sale.endsOn).toUpperCase()}`}
-              </span>
-            )}
+            <ProductSaleBadge product={p} />
           </div>
 
           <ul className="mt-4 flex flex-wrap gap-1.5 text-xs text-ink-soft md:mt-5 md:gap-2 md:text-[13px]">

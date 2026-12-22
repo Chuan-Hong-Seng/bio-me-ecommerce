@@ -55,32 +55,33 @@ type FacetKey = "goal" | "format" | "flavour" | "diet" | "offer";
 
 export const ON_SALE = "On sale";
 
-const valuesOf: Record<FacetKey, (p: Product) => string[]> = {
+const valuesOf = (today?: string | null): Record<FacetKey, (p: Product) => string[]> => ({
   goal: (p) => [p.goal],
   format: (p) => [p.format],
   flavour: (p) => [p.flavour],
   diet: (p) => p.dietary,
-  offer: (p) => (getSale(p.slug) ? [ON_SALE] : []),
-};
+  offer: (p) => (getSale(p, today) ? [ON_SALE] : []),
+});
 
-function passes(p: Product, f: ShopFilters, skip?: FacetKey) {
+function passes(p: Product, f: ShopFilters, today?: string | null, skip?: FacetKey) {
   if (!matchesQuery(p, f.q)) return false;
-  return (Object.keys(valuesOf) as FacetKey[]).every((k) => {
+  const values = valuesOf(today);
+  return (Object.keys(values) as FacetKey[]).every((k) => {
     if (k === skip) return true;
     const chosen = k === "offer" ? (f.sale ? [ON_SALE] : []) : (f[k] as string[]);
     if (!chosen.length) return true;
-    const have = valuesOf[k](p);
+    const have = values[k](p);
     // Dietary needs are "must have all"; the rest are "any of".
     return k === "diet" ? chosen.every((c) => have.includes(c)) : chosen.some((c) => have.includes(c));
   });
 }
 
-export function applyFilters(list: Product[], f: ShopFilters) {
-  const out = list.filter((p) => passes(p, f));
+export function applyFilters(list: Product[], f: ShopFilters, today?: string | null) {
+  const out = list.filter((p) => passes(p, f, today));
   const byPrice = (dir: 1 | -1) => (a: Product, b: Product) => {
     // Products without a price go last.
-    const pa = pricing(a).current;
-    const pb = pricing(b).current;
+    const pa = pricing(a, today).current;
+    const pb = pricing(b, today).current;
     if (pa === null) return pb === null ? 0 : 1;
     if (pb === null) return -1;
     return (pa - pb) * dir;
@@ -104,7 +105,7 @@ export function applyFilters(list: Product[], f: ShopFilters) {
 export type FacetGroup = { key: FacetKey; label: string; options: { value: string; label: string; count: number }[] };
 
 /** Filter groups with live counts (each count ignores its own group's selection). */
-export function facets(list: Product[], f: ShopFilters): FacetGroup[] {
+export function facets(list: Product[], f: ShopFilters, today?: string | null): FacetGroup[] {
   const groups: { key: FacetKey; label: string; order?: string[]; label_?: (v: string) => string }[] = [
     // Goals keep catalogue order (categories' display order), labelled by name.
     { key: "goal", label: "Goal", order: [...new Set(list.map((p) => p.goal))], label_: (v) => list.find((p) => p.goal === v)?.goalLabel ?? v },
@@ -113,15 +114,16 @@ export function facets(list: Product[], f: ShopFilters): FacetGroup[] {
     { key: "diet", label: "Dietary" },
     { key: "offer", label: "Offers" },
   ];
+  const values = valuesOf(today);
   return groups
     .map((g) => {
-      const pool = list.filter((p) => passes(p, f, g.key));
-      const all = [...new Set(list.flatMap(valuesOf[g.key]))];
+      const pool = list.filter((p) => passes(p, f, today, g.key));
+      const all = [...new Set(list.flatMap(values[g.key]))];
       const sorted = g.order ? g.order.filter((v) => all.includes(v)) : all.sort((a, b) => a.localeCompare(b));
       return {
         key: g.key,
         label: g.label,
-        options: sorted.map((v) => ({ value: v, label: g.label_ ? g.label_(v) : v, count: pool.filter((p) => valuesOf[g.key](p).includes(v)).length })),
+        options: sorted.map((v) => ({ value: v, label: g.label_ ? g.label_(v) : v, count: pool.filter((p) => values[g.key](p).includes(v)).length })),
       };
     })
     .filter((g) => g.options.length > 1 || g.key === "goal" || g.key === "offer");

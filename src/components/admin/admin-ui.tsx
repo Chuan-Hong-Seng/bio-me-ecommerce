@@ -45,7 +45,7 @@ export function PageHeader({ title, text, children }: { title: string; text?: st
 }
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-line/70 bg-white shadow-[0_1px_2px_rgb(28_28_26/0.04)] ${className}`}>{children}</div>;
+  return <div className={`min-w-0 rounded-2xl border border-line/70 bg-white shadow-[0_1px_2px_rgb(28_28_26/0.04)] ${className}`}>{children}</div>;
 }
 
 export function TableSkeleton() {
@@ -59,11 +59,21 @@ export function TableSkeleton() {
 }
 
 /** Shared table styling for every admin list. */
-export const thead = "border-b border-line-soft bg-[#fafaf6]";
-export const th = "px-4 py-3 text-left text-[11px] font-medium tracking-[0.06em] whitespace-nowrap text-muted uppercase";
-export const td = "px-4 py-3.5 text-[13px] text-ink";
-export const row = "transition-colors hover:bg-[#fafaf6]";
+export const tableWrap = "overflow-x-auto";
+export const table = "w-full border-collapse text-left";
+export const thead = "border-b border-line bg-[#f3f4ee]";
+export const th =
+  "px-4 py-3.5 text-left text-[12px] font-medium tracking-[0.01em] whitespace-nowrap text-ink-soft first:pl-5 last:pr-5 md:px-5 md:first:pl-6 md:last:pr-6";
+export const td =
+  "px-4 py-4 align-middle text-[13px] leading-snug text-ink first:pl-5 last:pr-5 md:px-5 md:first:pl-6 md:last:pr-6";
+export const tbody = "divide-y divide-line-soft";
+export const row = "transition-colors odd:bg-white even:bg-[#f8f8f3] hover:bg-mint/45";
 export const num = "tabular-nums";
+export const thNo = `${th} w-12 text-right`;
+export const tdNo = `${td} w-12 text-right tabular-nums text-muted`;
+
+/** Row number for a paginated list: page 2 of 10 starts at 11. */
+export const rowNumber = (page: number, perPage: number, index: number) => (Math.max(page, 1) - 1) * perPage + index + 1;
 
 /** Form controls shared by the catalogue pages. */
 export const input =

@@ -19,6 +19,7 @@ import {
   Plus,
   Sparkles,
   Star,
+  Tag,
   ToggleRight,
   Trash2,
   X,
@@ -487,8 +488,25 @@ function Checks({ name, options, selected }: { name: string; options: string[]; 
   );
 }
 
-function ShopPreview({ name, tagline, price, image, category }: { name: string; tagline: string; price: string; image?: string; category?: string }) {
+function ShopPreview({
+  name,
+  tagline,
+  price,
+  salePercent,
+  image,
+  category,
+}: {
+  name: string;
+  tagline: string;
+  price: string;
+  salePercent?: string;
+  image?: string;
+  category?: string;
+}) {
   const amount = Number(price);
+  const off = Number(salePercent);
+  const onSale = price !== "" && amount >= 0 && Number.isInteger(off) && off >= 1 && off <= 90;
+  const salePrice = onSale ? Math.round(amount * (1 - off / 100) * 100) / 100 : null;
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-white">
       <div className="relative aspect-[4/3] bg-[#fafaf6]">
@@ -502,11 +520,23 @@ function ShopPreview({ name, tagline, price, image, category }: { name: string; 
           </div>
         )}
         {category && <span className="absolute top-2.5 left-2.5 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-medium text-ink-soft shadow-[0_1px_3px_rgb(0_0_0/0.08)]">{category}</span>}
+        {onSale && <span className="absolute top-2.5 right-2.5 rounded-md bg-sun px-1.5 py-0.5 text-[10px] font-medium text-wine">SAVE {off}%</span>}
       </div>
       <div className="flex flex-col gap-0.5 border-t border-line-soft px-3.5 py-3">
         <p className={`truncate text-[13px] font-medium ${name ? "text-ink" : "text-faint"}`}>{name || "Product name"}</p>
         {tagline && <p className="truncate text-[11px] text-muted">{tagline}</p>}
-        <p className="mt-1 text-[13px] font-medium text-berry-deep tabular-nums">{price !== "" && amount >= 0 ? `S$${amount.toFixed(2)}` : <span className="font-normal text-muted">Price coming soon</span>}</p>
+        <p className="mt-1 flex items-baseline gap-1.5 text-[13px] font-medium text-berry-deep tabular-nums">
+          {salePrice !== null ? (
+            <>
+              S${salePrice.toFixed(2)}
+              <s className="font-normal text-faint">S${amount.toFixed(2)}</s>
+            </>
+          ) : price !== "" && amount >= 0 ? (
+            `S$${amount.toFixed(2)}`
+          ) : (
+            <span className="font-normal text-muted">Price coming soon</span>
+          )}
+        </p>
       </div>
     </div>
   );
@@ -563,6 +593,10 @@ export function ProductForm({
   const [images, setImages] = useState<string[]>(product?.images ?? []);
   const [categoryId, setCategoryId] = useState(product?.categoryId != null ? String(product.categoryId) : "");
   const [price, setPrice] = useState(product?.price != null ? String(product.price) : "");
+  const [saleOn, setSaleOn] = useState(Boolean(product?.sale));
+  const [salePercent, setSalePercent] = useState(product?.sale ? String(product.sale.percentOff) : "");
+  const [saleLabel, setSaleLabel] = useState(product?.sale?.label ?? "");
+  const [saleEndsOn, setSaleEndsOn] = useState(product?.sale?.endsOn ?? "");
   const [status, setStatus] = useState(product?.status ?? "draft");
   const [certsBusy, setCertsBusy] = useState(false);
 
@@ -682,7 +716,7 @@ export function ProductForm({
       <div className="flex flex-col gap-4">
         <Card className="flex flex-col gap-4 p-5">
           <PanelHead icon={Eye} title="Shop preview" text="How the card looks in the shop." />
-          <ShopPreview name={name} tagline={tagline} price={price} image={images[0]} category={category} />
+          <ShopPreview name={name} tagline={tagline} price={price} salePercent={saleOn ? salePercent : ""} image={images[0]} category={category} />
           <Checklist items={checklist} />
         </Card>
 
@@ -748,6 +782,49 @@ export function ProductForm({
           <Field label="Delivery time" htmlFor="p-delivery-time" hint="Optional. Shown on the product page.">
             <input id="p-delivery-time" name="deliveryTime" maxLength={120} defaultValue={product?.deliveryTime} placeholder="e.g. 2–4 business days" className={input} />
           </Field>
+        </Card>
+
+        <Card className="flex flex-col gap-4 p-5">
+          <PanelHead icon={Tag} title="Sale" text="Shows a sale price in the shop and on /shop?sale=1." />
+          <label className="flex cursor-pointer items-center justify-between gap-3">
+            <span className="text-[13px] text-ink">Put this product on sale</span>
+            <input type="checkbox" name="saleOn" checked={saleOn} onChange={(e) => setSaleOn(e.target.checked)} className="peer sr-only" />
+            <span className="relative h-6 w-11 rounded-full bg-line transition-colors peer-checked:bg-berry peer-focus-visible:ring-4 peer-focus-visible:ring-berry/15 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" />
+          </label>
+          {saleOn && (
+            <>
+              <Field label="Percent off" htmlFor="p-sale-percent" hint="Whole number from 1 to 90">
+                <div className="relative">
+                  <input
+                    id="p-sale-percent"
+                    name="salePercent"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={90}
+                    step={1}
+                    required
+                    value={salePercent}
+                    onChange={(e) => setSalePercent(e.target.value)}
+                    placeholder="20"
+                    className={`${input} pr-8`}
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[13px] text-muted">%</span>
+                </div>
+              </Field>
+              <Field label="Sale label" htmlFor="p-sale-label" hint="Optional. Shown on the product page, e.g. Launch offer">
+                <input id="p-sale-label" name="saleLabel" maxLength={40} value={saleLabel} onChange={(e) => setSaleLabel(e.target.value)} placeholder="Sale" className={input} />
+              </Field>
+              <Field label="Ends on" htmlFor="p-sale-ends" hint="Optional. Last day of the sale, Singapore time. After this date shoppers pay the regular price.">
+                <input id="p-sale-ends" name="saleEndsOn" type="date" value={saleEndsOn} onChange={(e) => setSaleEndsOn(e.target.value)} className={input} />
+              </Field>
+              {price !== "" && Number(price) >= 0 && Number.isInteger(Number(salePercent)) && Number(salePercent) >= 1 && Number(salePercent) <= 90 && (
+                <p className="text-xs text-muted">
+                  Shoppers pay S${(Math.round(Number(price) * (1 - Number(salePercent) / 100) * 100) / 100).toFixed(2)} instead of S${Number(price).toFixed(2)}.
+                </p>
+              )}
+            </>
+          )}
         </Card>
 
         <FormMessage state={state} />

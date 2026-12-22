@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { MobileSignOut } from "@/components/account/account-nav";
 import { ProfileForm } from "@/components/account/profile-form";
 import { AccountSkeleton, RequireSession } from "@/components/account/require-session";
+import { uploadsEnabled } from "@/lib/storage";
 
 export const metadata = { title: "Personal information" };
 
@@ -15,6 +16,7 @@ export default function AccountPage() {
           <RequireSession next="/account">
             {({ user }) => (
               <ProfileForm
+                uploadsEnabled={uploadsEnabled}
                 profile={{
                   name: user.name,
                   email: user.email,

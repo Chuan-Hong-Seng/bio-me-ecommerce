@@ -16,7 +16,7 @@ import { logSearch } from "@/app/search-actions";
  * header (positioned against the sticky <header>), with suggestions and products.
  */
 export function SearchPanel() {
-  const { products, goals, popularSearches: popular } = useCatalog();
+  const { products, goals, popularSearches: popular, today } = useCatalog();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -135,7 +135,7 @@ export function SearchPanel() {
                             </span>
                             <span className="flex flex-1 flex-col gap-0.5">
                               <span className="text-sm font-medium leading-snug text-ink group-hover:text-berry">{p.name}</span>
-                              <span className="mt-auto text-xs text-muted">{formatPrice(pricing(p).current)}</span>
+                              <span className="mt-auto text-xs text-muted">{formatPrice(pricing(p, today).current)}</span>
                             </span>
                           </Link>
                         </li>

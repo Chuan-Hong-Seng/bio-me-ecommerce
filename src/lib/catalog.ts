@@ -10,6 +10,7 @@ import { activeKeywords } from "./search-data";
 import type { DeliverySettings } from "./delivery-rules";
 import { readDelivery } from "./delivery-settings";
 import { designFor, type GoalInfo, type Product } from "./products";
+import { parseSale } from "./promotions";
 
 export type Catalog = {
   products: Product[];
@@ -71,6 +72,7 @@ export async function getCatalog(): Promise<Catalog> {
       accent: design.accent,
       images: { card: images[0], gallery: images },
       inStock: r.in_stock,
+      sale: parseSale(r.sale_percent, r.sale_label, r.sale_ends_on),
     };
   });
 

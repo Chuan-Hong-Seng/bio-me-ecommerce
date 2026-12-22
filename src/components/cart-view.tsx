@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Tag, Truck, Trash2, X } from "lucide-react";
 import { cartActions, setPromoCode, showToast, useCartLines, usePromoCode } from "@/lib/cart";
-import type { Product } from "@/lib/products";
+import type { GoalInfo, Product } from "@/lib/products";
+import { ProductRow } from "./product-row";
 import { useCatalog } from "./catalog-provider";
 import { deliveryFor, deliveryLine } from "@/lib/delivery-rules";
 import { lookupPromoCode } from "@/app/cart/actions";
@@ -13,6 +14,60 @@ import { checkCode, codeValueLabel, parsePromo, pricing, todaySG } from "@/lib/p
 import { formatPrice, store } from "@/lib/store-config";
 
 const minus = (n: number | null) => (n === null ? null : -n);
+
+function EmptyCart({ products, goals, deliveryText }: { products: Product[]; goals: GoalInfo[]; deliveryText: string }) {
+  const suggestions = products.filter((p) => p.inStock).slice(0, 6);
+
+  return (
+    <div className="flex flex-col gap-6 md:gap-8">
+      <section className="flex flex-col gap-4 rounded-[24px] border border-line bg-white p-4 shadow-card sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-blush text-berry">
+          <ShoppingBag className="size-5" strokeWidth={1.7} aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-serif text-xl font-medium tracking-tight text-ink md:text-[22px]">Your cart is empty</h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted">Add a favourite below, or shop by goal.</p>
+          {goals.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {goals.map((g) => (
+                <li key={g.id}>
+                  <Link
+                    href={`/shop?goal=${g.id}`}
+                    className="press inline-flex h-8 items-center rounded-pill border border-line bg-paper px-3 text-[12px] font-medium text-ink-soft hover:border-berry hover:text-berry"
+                  >
+                    {g.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 flex items-center gap-2 text-xs text-muted">
+            <Truck className="size-3.5 shrink-0 text-berry" aria-hidden />
+            {deliveryText}
+          </p>
+        </div>
+        <Link href="/shop" className="press inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-pill bg-berry px-5 text-sm font-semibold text-white hover:bg-berry-deep sm:self-center">
+          Shop the collection <ArrowRight className="size-4 shrink-0" aria-hidden />
+        </Link>
+      </section>
+
+      {suggestions.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h2 className="font-serif text-[22px] font-medium tracking-tight text-ink md:text-[28px]">You might like</h2>
+              <p className="text-sm text-muted">Swipe to see more, then tap + to add.</p>
+            </div>
+            <Link href="/shop" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink underline decoration-line decoration-2 underline-offset-[6px] hover:text-berry hover:decoration-berry">
+              Shop all <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          </div>
+          <ProductRow products={suggestions} />
+        </section>
+      )}
+    </div>
+  );
+}
 
 function PromoBox({ subtotal }: { subtotal: number | null }) {
   const promo = parsePromo(usePromoCode());
@@ -69,7 +124,7 @@ function PromoBox({ subtotal }: { subtotal: number | null }) {
       <label htmlFor="promo" className="font-display text-sm font-bold text-ink">
         Have a promo code?
       </label>
-      <span className="flex gap-2">
+      <span className="flex min-w-0 gap-2">
         <input
           id="promo"
           value={input}
@@ -81,12 +136,12 @@ function PromoBox({ subtotal }: { subtotal: number | null }) {
           autoComplete="off"
           aria-invalid={!!error}
           aria-describedby={error ? "promo-error" : undefined}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-line px-3 font-display tracking-[0.04em] outline-none placeholder:font-sans placeholder:tracking-normal focus:border-berry aria-[invalid=true]:border-danger"
+          className="h-11 w-0 min-w-0 flex-1 rounded-xl border border-line px-3 font-display tracking-[0.04em] outline-none placeholder:font-sans placeholder:tracking-normal focus:border-berry aria-[invalid=true]:border-danger"
         />
         <button
           type="submit"
           disabled={checking}
-          className="press h-11 rounded-xl border border-wine/15 bg-sun px-4 font-display text-sm font-medium tracking-[0.06em] text-wine disabled:opacity-60"
+          className="press h-11 shrink-0 rounded-xl border border-wine/15 bg-sun px-4 font-display text-sm font-medium tracking-[0.06em] text-wine disabled:opacity-60"
         >
           {checking ? "CHECKING…" : "APPLY"}
         </button>
@@ -102,12 +157,12 @@ function PromoBox({ subtotal }: { subtotal: number | null }) {
 
 export function CartView() {
   const lines = useCartLines();
-  const { getProduct, delivery } = useCatalog();
+  const { getProduct, delivery, products, goals, today } = useCatalog();
   const appliedPromo = parsePromo(usePromoCode());
   const rows = Object.entries(lines)
     .map(([slug, qty]) => ({ product: getProduct(slug), qty }))
     .filter((r): r is { product: Product; qty: number } => !!r.product)
-    .map((r) => ({ ...r, ...pricing(r.product) }));
+    .map((r) => ({ ...r, ...pricing(r.product, today) }));
 
   const count = rows.reduce((a, r) => a + r.qty, 0);
   const priced = rows.every((r) => r.regular !== null);
@@ -123,7 +178,7 @@ export function CartView() {
   const total = afterDiscount === null || deliveryFee === null ? null : afterDiscount + deliveryFee;
 
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-4 pb-16 pt-6 sm:px-6 md:gap-6 md:pb-24 md:pt-12">
+    <main className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-5 px-4 pb-16 pt-6 sm:px-6 md:gap-6 md:pb-24 md:pt-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-serif text-3xl font-medium tracking-tight text-ink md:text-[44px]">Your cart</h1>
         {count > 0 && (
@@ -132,28 +187,10 @@ export function CartView() {
       </div>
 
       {rows.length === 0 ? (
-        <section className="grid overflow-hidden rounded-[28px] border border-line bg-white shadow-card md:grid-cols-2">
-          <div className="relative aspect-[16/8] overflow-hidden bg-tint-berry md:aspect-auto md:min-h-[340px]">
-            <Image src="/images/banners/hair-health.jpg" alt="BioMe Hair Health Gummies" fill sizes="(min-width: 768px) 50vw, 92vw" className="object-cover" />
-          </div>
-          <div className="flex flex-col items-start justify-center gap-3 p-6 sm:p-8 lg:p-12">
-            <span className="flex size-11 items-center justify-center rounded-full bg-blush text-berry">
-              <ShoppingBag className="size-5" strokeWidth={1.8} aria-hidden />
-            </span>
-            <h2 className="font-serif text-2xl font-medium text-wine md:text-3xl">Your cart is empty</h2>
-            <p className="text-sm leading-relaxed text-muted">Find the right support for your hair, skin, sleep, immunity or digestion.</p>
-            <Link href="/shop" className="press mt-2 inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-pill bg-berry px-5 font-semibold text-white hover:bg-berry-deep sm:w-fit">
-              Shop the collection <ArrowRight className="size-4 shrink-0" aria-hidden />
-            </Link>
-            <p className="mt-1 flex items-center gap-2 text-xs text-muted">
-              <Truck className="size-4 shrink-0 text-berry" aria-hidden />
-              {deliveryLine(delivery, formatPrice)}
-            </p>
-          </div>
-        </section>
+        <EmptyCart products={products} goals={goals} deliveryText={deliveryLine(delivery, formatPrice)} />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-          <ul className="flex flex-col gap-3">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+          <ul className="flex min-w-0 flex-col gap-3">
             {rows.map(({ product: p, qty, regular, current, sale }) => (
               <li key={p.slug} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-[24px] border border-line bg-white p-3 shadow-card sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-4 sm:p-4">
                 <Link href={`/products/${p.slug}`} className="relative size-18 shrink-0 sm:size-24 overflow-hidden rounded-2xl bg-blush">
@@ -206,7 +243,7 @@ export function CartView() {
             ))}
           </ul>
 
-          <aside className="flex flex-col gap-4 rounded-[28px] border border-line bg-white p-5 shadow-card lg:sticky lg:top-32">
+          <aside className="flex w-full min-w-0 max-w-full flex-col gap-4 overflow-x-clip rounded-[28px] border border-line bg-white p-5 shadow-card lg:sticky lg:top-32">
             <h2 className="font-display text-xl font-medium text-ink">Order summary</h2>
             <PromoBox subtotal={subtotal} />
             <span className="h-0.5 bg-line-soft" />
@@ -257,7 +294,7 @@ export function CartView() {
                 Checkout <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             )}
-            <p className="text-xs leading-relaxed text-muted">We accept {store.paymentMethods.join(", ").toLowerCase()}.</p>
+            <p className="break-words text-xs leading-relaxed text-muted">We accept {store.paymentMethods.join(", ").toLowerCase()}.</p>
           </aside>
         </div>
       )}

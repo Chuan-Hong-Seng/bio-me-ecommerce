@@ -45,7 +45,7 @@ function RequestCard({ r, now }: { r: CertificateRequest; now: number }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Link href={`/admin/users/${r.customer.id}`} className="text-[14px] font-medium text-ink hover:text-berry">
+            <Link href={`/admin/customers/${r.customer.id}`} className="text-[14px] font-medium text-ink hover:text-berry">
               {r.customer.name || r.customer.email}
             </Link>
             <span className="text-xs text-muted">wants to see certificates for</span>

@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import { getSession, isAdmin } from "./auth";
 import type { OrderStatus } from "./account-data";
 import { getPool } from "./db";
+import { galleryImages } from "./gallery-images";
 import { listPromos } from "./promo-data";
+import { parseSale } from "./promotions";
 
 export const orderStatuses: OrderStatus[] = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
 
@@ -32,14 +34,14 @@ export type AdminOrder = {
   promoCode: string | null;
   createdAt: string;
   /** id is null for a guest checkout. */
-  customer: { id: string | null; name: string; email: string };
+  customer: { id: string | null; name: string; email: string; image: string | null };
   shipping: { title?: string; name?: string; phone?: string; address?: string; unit?: string; postalCode?: string };
   items: { slug: string; name: string; quantity: number; unitPrice: number }[];
 };
 
 const orderSelect = `
   SELECT o.order_number, o.status, o.payment_method, o.subtotal, o.discount, o.delivery_fee, o.total, o.promo_code,
-         o.created_at, o.shipping, u.id AS user_id, COALESCE(u.name, o.shipping->>'name', 'Guest') AS user_name, COALESCE(u.email, o.guest_email) AS user_email,
+         o.created_at, o.shipping, u.id AS user_id, COALESCE(u.name, o.shipping->>'name', 'Guest') AS user_name, COALESCE(u.email, o.guest_email) AS user_email, u.image AS user_image,
          COALESCE(json_agg(json_build_object('slug', i.product_slug, 'name', i.name, 'quantity', i.quantity, 'unitPrice', i.unit_price))
                   FILTER (WHERE i.order_id IS NOT NULL), '[]') AS items
     FROM customer_order o
@@ -57,7 +59,7 @@ const toOrder = (r: Row): AdminOrder => ({
   total: Number(r.total),
   promoCode: (r.promo_code as string) ?? null,
   createdAt: new Date(r.created_at as string).toISOString(),
-  customer: { id: (r.user_id as string | null) ?? null, name: r.user_name as string, email: r.user_email as string },
+  customer: { id: (r.user_id as string | null) ?? null, name: r.user_name as string, email: r.user_email as string, image: (r.user_image as string | null) ?? null },
   shipping: (r.shipping as AdminOrder["shipping"]) ?? {},
   items: (r.items as { slug: string; name: string; quantity: number; unitPrice: string }[]).map((i) => ({ ...i, unitPrice: Number(i.unitPrice) })),
 });
@@ -123,13 +125,21 @@ export async function getStatusCounts() {
 export async function getAdminCatalog() {
   const [{ rows: products }, { rows: goals }] = await Promise.all([
     getPool().query(
-      `SELECT p.slug, p.name, p.price::float AS price, p.images->>0 AS image, c.slug AS goal
+      `SELECT p.id, p.slug, p.name, p.price::float AS price, p.images, p.sale_percent, p.sale_label, p.sale_ends_on, c.slug AS goal
          FROM product p LEFT JOIN category c ON c.id = p.category_id ORDER BY p.created_at, p.id`,
     ),
     getPool().query("SELECT slug AS id, name AS label FROM category ORDER BY sort_order, name"),
   ]);
   return {
-    products: products as { slug: string; name: string; price: number | null; image: string | null; goal: string | null }[],
+    products: products.map((p) => ({
+      id: String(p.id),
+      slug: p.slug as string,
+      name: p.name as string,
+      price: p.price as number | null,
+      sale: parseSale(p.sale_percent, p.sale_label, p.sale_ends_on),
+      image: Array.isArray(p.images) ? (galleryImages(p.images as string[])[0] ?? null) : null,
+      goal: (p.goal as string | null) ?? null,
+    })),
     goals: goals as { id: string; label: string }[],
   };
 }
@@ -147,7 +157,7 @@ export async function getProductSales({ products }: AdminCatalog) {
   );
   const by = new Map(rows.map((r) => [r.slug as string, { units: r.units as number, revenue: Number(r.revenue) }]));
   return products
-    .map((p) => ({ slug: p.slug, name: p.name, goal: p.goal, image: p.image, units: by.get(p.slug)?.units ?? 0, revenue: by.get(p.slug)?.revenue ?? 0 }))
+    .map((p) => ({ id: p.id, slug: p.slug, name: p.name, goal: p.goal, image: p.image, units: by.get(p.slug)?.units ?? 0, revenue: by.get(p.slug)?.revenue ?? 0 }))
     .sort((a, b) => b.revenue - a.revenue);
 }
 
@@ -175,7 +185,7 @@ export async function getWishlistCounts({ products }: AdminCatalog) {
   const { rows } = await getPool().query("SELECT product_slug, count(*)::int AS saves FROM wishlist_item GROUP BY product_slug");
   const by = new Map(rows.map((r) => [r.product_slug as string, r.saves as number]));
   return products
-    .map((p) => ({ slug: p.slug, name: p.name, image: p.image, saves: by.get(p.slug) ?? 0 }))
+    .map((p) => ({ id: p.id, slug: p.slug, name: p.name, image: p.image, saves: by.get(p.slug) ?? 0 }))
     .sort((a, b) => b.saves - a.saves);
 }
 

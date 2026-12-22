@@ -20,14 +20,13 @@ const customers = [
   { name: "Daniel Lim", email: `daniel.lim${DOMAIN}`, phone: "+65 9345 6789", address: "Blk 9 Toa Payoh Lor 8, #12-30", postalCode: "310009" },
   { name: "Mei Ling Chen", email: `meiling.chen${DOMAIN}`, phone: "+65 8456 7890", address: "8 Marine Parade Road, #20-01", postalCode: "449276" },
 ];
-// Demo prices only: real prices are not set yet.
 const catalogue = [
-  ["marine-collagen-powder", "Marine Collagen Powder", 45.9],
-  ["magnesium-glycinate-gummies", "Magnesium Glycinate Gummies", 29.9],
-  ["vitamin-c-zinc-elderberry-gummies", "Vitamin C Zinc Elderberry Gummies", 27.5],
-  ["hair-health-gummies", "Hair Health Gummies", 32.9],
-  ["digestive-enzyme-gummies", "Digestive Enzyme Gummies", 28.9],
-  ["melatonin-gummies", "Melatonin Gummies", 24.9],
+  ["marine-collagen-powder", "Marine Collagen Powder", 48],
+  ["magnesium-glycinate-gummies", "Magnesium Glycinate Gummies", 42],
+  ["vitamin-c-zinc-elderberry-gummies", "Vitamin C Zinc Elderberry Gummies", 39.9],
+  ["hair-health-gummies", "Hair Health Gummies", 40],
+  ["digestive-enzyme-gummies", "Digestive Enzyme Gummies", 38],
+  ["melatonin-gummies", "Melatonin Gummies", 38.9],
 ];
 const orders = [
   // [customer, days ago, status, payment, [[product index, qty], ...], promo code]

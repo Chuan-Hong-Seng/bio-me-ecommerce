@@ -127,6 +127,8 @@ async function ProductDetails({ params }: { params: Promise<{ id: string }> }) {
               </span>
               {p.categoryName && <span className={`${chip} bg-blush-soft text-ink-soft`}>{p.categoryName}</span>}
               {!p.inStock && <span className={`${chip} bg-danger-soft font-medium text-danger`}>Out of stock</span>}
+              {p.sale && (!p.sale.endsOn || p.sale.endsOn >= today) && <span className={`${chip} bg-sun font-medium text-wine`}>{p.sale.percentOff}% off</span>}
+              {p.sale?.endsOn && p.sale.endsOn < today && <span className={`${chip} bg-blush text-ink-soft`}>Sale ended</span>}
             </div>
             <h1 className="text-xl font-medium tracking-[-0.01em] text-ink md:text-[22px]">{p.name}</h1>
             {p.tagline && <p className="-mt-1 text-[13px] text-muted">{p.tagline}</p>}
@@ -145,7 +147,20 @@ async function ProductDetails({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-x-4 divide-line-soft border-t border-line-soft bg-[#fafaf6] px-5 sm:grid-cols-4 sm:divide-x md:px-6">
-          <Stat label="Price">{p.price === null ? <span className="text-danger">Not set</span> : money(p.price)}</Stat>
+          <Stat label="Price">
+            {p.price === null ? (
+              <span className="text-danger">Not set</span>
+            ) : p.sale && (!p.sale.endsOn || p.sale.endsOn >= today) ? (
+              <>
+                {money(Math.round(p.price * (1 - p.sale.percentOff / 100) * 100) / 100)}
+                <span className="ml-1.5 text-xs font-normal text-muted">
+                  <s>{money(p.price)}</s>
+                </span>
+              </>
+            ) : (
+              money(p.price)
+            )}
+          </Stat>
           <Stat label="Stock" tone={p.inStock ? "text-success" : "text-danger"}>
             {p.inStock ? "In stock" : "Out of stock"}
           </Stat>

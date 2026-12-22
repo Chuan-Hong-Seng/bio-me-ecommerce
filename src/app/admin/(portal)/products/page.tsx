@@ -2,9 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Eye, FileBadge, ImageOff, Package, Pencil, Plus, SearchX, Send } from "lucide-react";
-import { Card, PageHeader, TableSkeleton, buttonPrimary, money, num, row, td, th, thead } from "@/components/admin/admin-ui";
+import { Card, PageHeader, TableSkeleton, buttonPrimary, money, num, row, rowNumber, table, tableWrap, tbody, td, tdNo, th, thNo, thead } from "@/components/admin/admin-ui";
 import { requireAdmin } from "@/lib/admin-data";
 import { listCategories, productSorts, productsPerPage, searchProducts } from "@/lib/catalog-data";
+import { todaySG } from "@/lib/promotions";
 import { Pagination } from "@/components/admin/pagination";
 import { UrlTableToolbar } from "@/components/admin/table-toolbar";
 
@@ -147,10 +148,11 @@ async function Products({ searchParams }: { searchParams: PageProps<"/admin/prod
       {products.length === 0 ? (
         total === 0 ? <FirstProduct /> : <NoMatch />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px]">
+        <div className={tableWrap}>
+          <table className={`${table} min-w-[860px]`}>
             <thead className={thead}>
               <tr>
+                <th className={thNo}>No.</th>
                 <th className={th}>Product</th>
                 <th className={th}>Category</th>
                 <th className={th}>Status</th>
@@ -159,9 +161,10 @@ async function Products({ searchParams }: { searchParams: PageProps<"/admin/prod
                 <th className={`${th} text-right`}>Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line-soft">
-              {products.map((p) => (
+            <tbody className={tbody}>
+              {products.map((p, i) => (
                 <tr key={p.id} className={row}>
+                  <td className={tdNo}>{rowNumber(page, productsPerPage, i)}</td>
                   <td className={td}>
                     <span className="flex items-center gap-3">
                       <Thumb src={p.images[0]} />
@@ -182,7 +185,23 @@ async function Products({ searchParams }: { searchParams: PageProps<"/admin/prod
                     </span>
                   </td>
                   <td className={`${td} ${p.inStock ? "text-ink-soft" : "text-danger"}`}>{p.inStock ? "In stock" : "Out of stock"}</td>
-                  <td className={`${td} ${num} text-right font-medium`}>{p.price === null ? <span className="font-normal text-muted">Not set</span> : money(p.price)}</td>
+                  <td className={`${td} ${num} text-right font-medium`}>
+                    {p.price === null ? (
+                      <span className="font-normal text-muted">Not set</span>
+                    ) : p.sale && (!p.sale.endsOn || p.sale.endsOn >= todaySG()) ? (
+                      <span className="flex flex-col items-end gap-0.5">
+                        <span>{money(Math.round(p.price * (1 - p.sale.percentOff / 100) * 100) / 100)}</span>
+                        <span className="text-[11px] font-medium text-berry">{p.sale.percentOff}% off</span>
+                      </span>
+                    ) : p.sale ? (
+                      <span className="flex flex-col items-end gap-0.5">
+                        <span>{money(p.price)}</span>
+                        <span className="text-[11px] font-medium text-muted">Sale ended</span>
+                      </span>
+                    ) : (
+                      money(p.price)
+                    )}
+                  </td>
                   <td className={`${td} text-right`}>
                     <span className="inline-flex gap-1.5">
                       <Link href={`/admin/products/${p.id}`} aria-label={`View details of ${p.name}`} className={action}>

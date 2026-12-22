@@ -29,7 +29,7 @@ export async function priceCart(lines: CartLine[], promoInput: string) {
     const p = products.find((x) => x.slug === line.slug);
     if (!p) return { error: "One of the products in your cart is no longer available. Please remove it and try again." } as const;
     if (!p.inStock) return { error: `${p.name} is out of stock. Please remove it to continue.` } as const;
-    const { current } = pricing(p);
+    const { current } = pricing(p, todaySG());
     if (current === null) return { error: `${p.name} doesn't have a price yet, so it can't be ordered.` } as const;
     const qty = Math.min(20, Math.max(1, Math.floor(line.qty)));
     items.push({ slug: p.slug, name: p.name, image: p.images.card, qty, unitPrice: current });

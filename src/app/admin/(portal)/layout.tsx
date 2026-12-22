@@ -45,7 +45,7 @@ async function HeaderUser() {
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <div data-admin className="flex min-h-[100svh] flex-1 bg-[#f4f4ef]">
+    <div data-admin className="flex min-h-[100svh] min-w-0 flex-1 overflow-x-clip bg-[#f4f4ef]">
       <AdminSidebar>
         <Link href="/admin" className="flex h-9 items-center gap-2.5 px-2 group-data-[collapsed=true]/sb:justify-center group-data-[collapsed=true]/sb:px-0">
           <Image src="/images/brand/logo-white.png" alt="BioMe wellness" width={1140} height={565} className="h-9 w-auto transition-[height] group-data-[collapsed=true]/sb:h-6" />
@@ -63,9 +63,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
       </AdminSidebar>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-line bg-[#f4f4ef]/90 px-4 backdrop-blur md:px-8">
-          <Link href="/admin" className="flex items-center gap-2 lg:hidden">
-            <Image src="/images/brand/logo-dark.png" alt="BioMe wellness" width={1140} height={565} className="h-8 w-auto" />
+        <header className="sticky top-0 z-20 flex h-14 min-w-0 items-center justify-between gap-2 border-b border-line bg-[#f4f4ef]/90 px-3 backdrop-blur sm:h-16 sm:gap-4 sm:px-4 md:px-8">
+          <Link href="/admin" className="flex min-w-0 items-center gap-2 lg:hidden">
+            <Image src="/images/brand/logo-dark.png" alt="BioMe wellness" width={1140} height={565} className="h-7 w-auto sm:h-8" />
           </Link>
           <span className="hidden items-center gap-3 text-[13px] text-muted lg:flex">
             <SidebarToggle />
@@ -77,7 +77,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
               </Suspense>
             </span>
           </span>
-          <span className="flex items-center gap-2">
+          <span className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Suspense fallback={<span className="block h-9 w-9 rounded-full border border-line bg-white" />}>
               <NotificationBell />
             </Suspense>
@@ -100,8 +100,8 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         <Suspense fallback={null}>
           <AdminMobileNav />
         </Suspense>
-        <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
-          <div className="mx-auto flex max-w-[1200px] flex-col gap-5">{children}</div>
+        <main className="min-w-0 flex-1 px-3 py-4 pb-16 sm:px-4 sm:py-6 md:px-8 md:py-8 md:pb-8">
+          <div className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-4 md:gap-5">{children}</div>
         </main>
       </div>
     </div>
