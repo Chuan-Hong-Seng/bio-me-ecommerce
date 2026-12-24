@@ -10,7 +10,7 @@ import { checkCode, parsePromo, pricing, todaySG } from "@/lib/promotions";
 import { normalizePhone, normalizeUnit } from "@/lib/sg-address";
 import { formatPrice } from "@/lib/store-config";
 import { useCatalog } from "./catalog-provider";
-import { deliveryFor, deliveryLine } from "@/lib/delivery-rules";
+import { checkoutDeliveryNote, deliveryFor } from "@/lib/delivery-rules";
 import { StripeMark } from "./stripe-mark";
 
 type Defaults = { name: string; email: string; phone: string; address: string; unit: string; postalCode: string };
@@ -277,7 +277,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
         </div>
 
         <div className="flex flex-col gap-6">
-          <Heading aside={<span className="text-xs text-muted">{deliveryLine(deliverySettings, formatPrice)} · Singapore only</span>}>Delivery address</Heading>
+          <Heading aside={<span className="text-xs text-muted">{checkoutDeliveryNote(deliverySettings, formatPrice)}</span>}>Delivery address</Heading>
           <fieldset className="flex gap-7">
             <legend className="sr-only">Title</legend>
             {titles.map((t, i) => (
