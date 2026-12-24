@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   description,
   applicationName: "BioMe Wellness",
   keywords: ["BioMe", "supplements Singapore", "vegan gummies", "zero sugar gummies", "marine collagen", "magnesium gummies", "biotin gummies", "vitamin C gummies"],
-  openGraph: { type: "website", siteName: "BioMe Wellness", locale: "en_SG", title: "BioMe Wellness · Better Bio. Better Me.", description, images: [shareImage] },
+  openGraph: { type: "website", siteName: "BioMe Wellness", locale: "en_SG", url: "/", title: "BioMe Wellness · Better Bio. Better Me.", description, images: [shareImage] },
   twitter: { card: "summary_large_image", title: "BioMe Wellness · Better Bio. Better Me.", description, images: [shareImage] },
   formatDetection: { telephone: false },
 };

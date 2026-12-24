@@ -22,14 +22,13 @@ function publicSocialUrl(value?: string) {
   }
 }
 
-export function emailSocialLinks(imageOrigin: string, preview = false) {
+export function emailSocialLinks(_imageOrigin: string, preview = false) {
   const links = socialAccounts.flatMap(({ label, url }) => {
     const href = publicSocialUrl(url) || (preview ? "#social-preview" : "");
-    const icon = escapeEmailHtml(`${imageOrigin}/images/email-social/${label.toLowerCase()}.png`);
     return href ? [
-      `<a href="${escapeEmailHtml(href)}" style="display:inline-block;margin:3px;padding:7px 10px;border:1px solid #ccd9cc;border-radius:20px;color:#294b3a;background:#fffdf9;text-decoration:none;font-size:12px;line-height:16px;font-weight:bold"><img src="${icon}" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;vertical-align:middle;border:0;margin-right:5px"><span style="vertical-align:middle">${label}</span></a>`,
+      `<a href="${escapeEmailHtml(href)}" style="display:inline-block;margin:0 10px 8px;color:#faf8f3;text-decoration:none;font-size:12px;line-height:18px;font-weight:bold">${label}</a>`,
     ] : [];
   });
   if (!links.length) return "";
-  return `<p id="social-preview" style="margin:0 0 5px;font-size:11px;line-height:16px;font-weight:bold;letter-spacing:1.1px;text-transform:uppercase;color:#4c6354">Find us on social</p><p style="margin:0 0 12px">${links.join(" ")}</p>`;
+  return `<p id="social-preview" style="margin:0 0 12px">${links.join("")}</p>`;
 }

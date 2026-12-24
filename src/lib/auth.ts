@@ -16,6 +16,8 @@ export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env
  */
 export const auth = betterAuth({
   database: getPool(),
+  baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins: ["http://localhost:3002", "https://www.biomewellness.co", "https://biomewellness.co"],
   disabledPaths: ["/sign-in/email-otp", "/email-otp/request-password-reset", "/forget-password/email-otp", "/email-otp/reset-password"],
   rateLimit: { enabled: true },
   emailVerification: { sendOnSignUp: true, sendOnSignIn: true },

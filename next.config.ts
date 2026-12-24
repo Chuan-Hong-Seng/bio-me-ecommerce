@@ -3,6 +3,34 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  async redirects() {
+    return [
+      {
+        source: "/",
+        has: [{ type: "host", value: "bio-me-ecommerce.vercel.app" }],
+        destination: "https://www.biomewellness.co/",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "bio-me-ecommerce.vercel.app" }],
+        destination: "https://www.biomewellness.co/:path*",
+        permanent: true,
+      },
+      {
+        source: "/",
+        has: [{ type: "host", value: "biomewellness.co" }],
+        destination: "https://www.biomewellness.co/",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "biomewellness.co" }],
+        destination: "https://www.biomewellness.co/:path*",
+        permanent: true,
+      },
+    ];
+  },
   outputFileTracingIncludes: { "/api/auth/*": ["./emails/verify-email.html"] },
   partialPrefetching: true,
   images: {

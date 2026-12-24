@@ -46,9 +46,14 @@ Replace these with real staff accounts before launch: create the account, then s
 "Continue with Google" shows on the sign-in and sign-up pages once both keys are set.
 
 1. Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID (type: Web application).
-2. Authorised redirect URIs:
+2. Authorised JavaScript origins:
+   - `http://localhost:3002`
+   - `https://www.biomewellness.co`
+   Authorised redirect URIs:
    - `http://localhost:3002/api/auth/callback/google`
-   - `https://<your-domain>/api/auth/callback/google` (for example the Vercel production URL)
+   - `https://www.biomewellness.co/api/auth/callback/google`
+   On the OAuth consent screen, add `biomewellness.co` as an authorised domain.
+   Production `BETTER_AUTH_URL` must be `https://www.biomewellness.co`.
 3. Add the keys (never commit them):
    ```bash
    vercel env add GOOGLE_CLIENT_ID      # production, preview, development
@@ -69,7 +74,7 @@ After verification, customers sign in with their password.
 
 Set `RESEND_API_KEY` and `EMAIL_FROM` to deliver mail through Resend.
 `EMAIL_FROM` must use a sender on your verified domain. Set `SITE_URL` to the
-public storefront URL and optionally set `EMAIL_SUPPORT_URL` to your support page.
+public storefront URL (`https://www.biomewellness.co` in production) and optionally set `EMAIL_SUPPORT_URL` to your support page.
 Set `EMAIL_FACEBOOK_URL`, `EMAIL_INSTAGRAM_URL`, and `EMAIL_TIKTOK_URL` to the
 official profile URLs. Live email footers display only configured links. The
 local `/email-preview` page also shows placeholders for unconfigured profiles.
