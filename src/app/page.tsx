@@ -178,7 +178,13 @@ export default async function Home() {
   const { products, goals, delivery } = await getCatalog();
   const bestsellers = await getBestsellers(products);
   // Slides only for products that are on sale now; the carousel needs a few to look right.
-  const liveSlides = slides.filter((s) => products.some((p) => s.href === `/products/${p.slug}`));
+  // A slide links to its product's live address, which may have gained a suffix in Admin
+  // (e.g. "digestive-enzyme-gummies" renamed "digestive-enzyme-gummies-berry").
+  const liveSlides = slides.flatMap((s) => {
+    const base = s.href.replace("/products/", "");
+    const p = products.find((x) => x.slug === base) ?? products.find((x) => x.slug.startsWith(`${base}-`));
+    return p ? [{ ...s, href: `/products/${p.slug}` }] : [];
+  });
   const empty = products.length === 0;
   const fishProducts = products.filter((p) => /fish/i.test(p.contains ?? "")).map((p) => p.name);
   const prices = products.filter((p) => p.inStock && p.price !== null).map((p) => p.price as number);
