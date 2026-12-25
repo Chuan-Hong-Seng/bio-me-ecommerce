@@ -16,7 +16,7 @@ import { readDelivery } from "./delivery-settings";
 import { getStripe } from "./stripe";
 
 export type CartLine = { slug: string; qty: number };
-export type ShippingInput = { title?: string; name: string; phone: string; address: string; unit: string; postalCode: string };
+export type ShippingInput = { title?: string; name: string; phone: string; address: string; unit: string; city?: string; postalCode: string; country?: string };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const cents = (n: number) => Math.round(n * 100);

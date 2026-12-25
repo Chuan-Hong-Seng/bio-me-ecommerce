@@ -10,14 +10,14 @@ export const metadata: Metadata = { title: "Checkout", robots: { index: false } 
 async function Checkout({ searchParams }: { searchParams: PageProps<"/checkout">["searchParams"] }) {
   const session = await getSession();
   const { cancelled } = await searchParams;
-  const u = (session?.user ?? { name: "", email: "" }) as NonNullable<typeof session>["user"] & { phone?: string | null; address?: string | null; postalCode?: string | null; unit?: string | null };
+  const u = (session?.user ?? { name: "", email: "" }) as NonNullable<typeof session>["user"] & { phone?: string | null; address?: string | null; postalCode?: string | null; unit?: string | null; city?: string | null; country?: string | null };
   const phone = splitPhone(u.phone ?? "");
   return (
     <CheckoutForm
       autofill={onemapEnabled}
       guest={!session}
       cancelled={typeof cancelled === "string" ? cancelled.slice(0, 20) : undefined}
-      defaults={{ name: u.name ?? "", email: u.email, phone: phone.local, phoneCountry: phone.country, address: u.address ?? "", unit: u.unit ?? "", postalCode: u.postalCode ?? "" }}
+      defaults={{ name: u.name ?? "", email: u.email, phone: phone.local, phoneCountry: phone.country, address: u.address ?? "", unit: u.unit ?? "", city: u.city ?? "", postalCode: u.postalCode ?? "", country: u.country || phone.country }}
     />
   );
 }

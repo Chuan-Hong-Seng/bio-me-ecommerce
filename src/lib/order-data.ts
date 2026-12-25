@@ -150,7 +150,7 @@ export type OrderDetail = OrderRow & {
   paymentDetails: { type: string | null; brand: string | null; last4: string | null; wallet: string | null; receiptUrl: string | null } | null;
   adminNote: string;
   updatedAt: string;
-  shipping: { title?: string; name?: string; phone?: string; address?: string; unit?: string; postalCode?: string };
+  shipping: { title?: string; name?: string; phone?: string; address?: string; unit?: string; postalCode?: string; city?: string; country?: string };
   items: { slug: string; name: string; quantity: number; unitPrice: number; image: string | null; productId: string | null }[];
   events: OrderEvent[];
   customerOrders: number;

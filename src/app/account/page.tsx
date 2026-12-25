@@ -25,6 +25,8 @@ export default function AccountPage() {
                   address: user.address ?? "",
                   unit: user.unit ?? "",
                   postalCode: user.postalCode ?? "",
+                  city: user.city ?? "",
+                  country: user.country ?? "",
                 }}
               />
             )}

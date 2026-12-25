@@ -1,4 +1,5 @@
 import { Check, CreditCard, MapPin, Phone, Receipt, Tag, XCircle } from "lucide-react";
+import { placeLine } from "@/lib/sg-address";
 import { PaymentMethod } from "@/components/stripe-mark";
 import { BuyAgain } from "./buy-again";
 import { OrderItemRow } from "./order-item-row";
@@ -215,7 +216,7 @@ export function OrderDetailView({ order }: { order: OrderDetail }) {
                 {order.shipping.address}
                 {order.shipping.unit && `, ${order.shipping.unit}`}
               </span>
-              <span>Singapore {order.shipping.postalCode}</span>
+              <span>{placeLine(order.shipping)}</span>
               <span className="mt-1.5 inline-flex items-center gap-1.5 text-muted">
                 <Phone className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
                 {order.shipping.phone}

@@ -2,19 +2,20 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, Loader2, Lock, MapPin, Truck } from "lucide-react";
 import { startCheckout, type CheckoutState } from "@/app/checkout/actions";
 import { useCartLines, usePromoCode } from "@/lib/cart";
 import { checkCode, parsePromo, pricing, todaySG } from "@/lib/promotions";
 import { normalizePhone, phoneCountries, phoneCountry } from "@/lib/phone";
+import { deliveryCountries, deliveryCountry, tidyPostcode } from "@/lib/countries";
 import { normalizeUnit } from "@/lib/sg-address";
 import { formatPrice } from "@/lib/store-config";
 import { useCatalog } from "./catalog-provider";
 import { checkoutDeliveryNote, deliveryFor } from "@/lib/delivery-rules";
 import { StripeMark } from "./stripe-mark";
 
-type Defaults = { name: string; email: string; phone: string; phoneCountry: string; address: string; unit: string; postalCode: string };
+type Defaults = { name: string; email: string; phone: string; phoneCountry: string; address: string; unit: string; city: string; postalCode: string; country: string };
 
 /** Underlined inputs, like a printed form. */
 const field =
@@ -44,9 +45,16 @@ function Heading({ children, aside }: { children: React.ReactNode; aside?: React
 
 type Lookup = { state: "idle" | "loading" | "found" | "missing" | "off"; building?: string };
 
-/** Fills block and street from the postal code (OneMap); falls back quietly to typing. */
-function AddressFields({ defaults, autofill }: { defaults: Defaults; autofill: boolean }) {
+/**
+ * Country, postcode and street. In Singapore the postal code fills in the street (OneMap);
+ * elsewhere the shopper types the city and street, and the postcode is checked for that country.
+ */
+function AddressFields({ defaults, autofill: autofillSG }: { defaults: Defaults; autofill: boolean }) {
+  const [country, setCountry] = useState(deliveryCountry(defaults.country));
+  const sg = country.code === "SG";
+  const autofill = autofillSG && sg;
   const [postal, setPostal] = useState(defaults.postalCode);
+  const [city, setCity] = useState(defaults.city);
   const [address, setAddress] = useState(defaults.address);
   const [unit, setUnit] = useState(defaults.unit);
   const [lookup, setLookup] = useState<Lookup>({ state: "idle" });
@@ -84,12 +92,28 @@ function AddressFields({ defaults, autofill }: { defaults: Defaults; autofill: b
     <>
       <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         <Field label="Country">
-          <span className={`${field} flex items-center gap-2 text-ink`}>
-            <span aria-hidden>🇸🇬</span> Singapore
+          <span className="relative">
+            <select
+              name="country"
+              autoComplete="country"
+              value={country.code}
+              onChange={(e) => {
+                setCountry(deliveryCountry(e.target.value));
+                setLookup({ state: "idle" });
+              }}
+              className={`${field} cursor-pointer appearance-none pr-6`}
+            >
+              {deliveryCountries.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.flag} {c.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-0 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
           </span>
         </Field>
         <Field
-          label="Postcode"
+          label={country.label}
           hint={
             lookup.state === "loading" ? (
               <span className="inline-flex items-center gap-1.5">
@@ -105,6 +129,8 @@ function AddressFields({ defaults, autofill }: { defaults: Defaults; autofill: b
               "We couldn't find this postal code. Please check it, or type your address below."
             ) : autofill && lookup.state !== "off" ? (
               "Enter your 6-digit postal code and we'll fill in the street."
+            ) : !sg ? (
+              `${country.rule}, e.g. ${country.example}`
             ) : undefined
           }
         >
@@ -112,14 +138,14 @@ function AddressFields({ defaults, autofill }: { defaults: Defaults; autofill: b
             <input
               name="postalCode"
               required
-              inputMode="numeric"
+              inputMode={country.code === "BN" ? "text" : "numeric"}
               autoComplete="postal-code"
-              pattern="\d{6}"
-              maxLength={6}
-              placeholder="521123"
+              maxLength={8}
+              placeholder={country.example}
               value={postal}
               onChange={(e) => {
-                setPostal(e.target.value.replace(/\D/g, "").slice(0, 6));
+                const v = tidyPostcode(e.target.value);
+                setPostal(country.code === "BN" ? v.replace(/[^A-Z0-9]/g, "").slice(0, 6) : v.replace(/\D/g, "").slice(0, 6));
                 setLookup({ state: "idle" });
               }}
               className={`${field} tracking-[0.08em]`}
@@ -128,28 +154,33 @@ function AddressFields({ defaults, autofill }: { defaults: Defaults; autofill: b
           </span>
         </Field>
       </div>
-      <Field label="Address 1" hint="Block and street">
+      {!sg && (
+        <Field label="City">
+          <input name="city" required autoComplete="address-level2" placeholder="e.g. Kuala Lumpur" value={city} maxLength={80} onChange={(e) => setCity(e.target.value)} className={field} />
+        </Field>
+      )}
+      <Field label="Address 1" hint={sg ? "Block and street" : "House number and street"}>
         <input
           name="address"
           required
           autoComplete="address-line1"
-          placeholder="123 Tampines Street 11"
+          placeholder={sg ? "123 Tampines Street 11" : "12 Jalan Ampang"}
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           className={field}
         />
       </Field>
-      <Field label="Address 2" optional hint="Unit number, floor or building, e.g. #05-67">
+      <Field label="Address 2" optional hint={sg ? "Unit number, floor or building, e.g. #05-67" : "Unit, floor, building or area"}>
         <input
           name="unit"
           autoComplete="address-line2"
-          placeholder="#05-67"
+          placeholder={sg ? "#05-67" : "Unit 5-3"}
           value={unit}
           maxLength={100}
           onChange={(e) => setUnit(e.target.value)}
           onBlur={(e) => {
-            // Tidy "05-67" into "#05-67"; anything else stays as typed.
-            const n = normalizeUnit(e.currentTarget.value);
+            // Tidy Singapore "05-67" into "#05-67"; anything else stays as typed.
+            const n = sg ? normalizeUnit(e.currentTarget.value) : null;
             if (n) setUnit(n);
           }}
           className={field}
@@ -257,7 +288,15 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
   }
 
   return (
-    <form action={action} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+    <form
+      // Submitted by hand rather than through action={…}: React resets a form after its action runs,
+      // which would wipe the name, email and dropdowns whenever the server sends back an error.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
       <input type="hidden" name="cart" value={JSON.stringify(lines)} />
       <input type="hidden" name="promo" value={code?.ok ? code.promo.code : ""} />
 
@@ -408,7 +447,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
               <Truck className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden />
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="text-[15px] text-ink">Delivery across Singapore</span>
+              <span className="text-[15px] text-ink">Tracked delivery</span>
               <span className="text-xs text-muted">{delivery === 0 ? "Free delivery." : `${formatPrice(delivery ?? deliverySettings.fee)} delivery.`} {guest ? "We give you a link to track your order." : "Track your order from My Account."}</span>
             </span>
           </li>

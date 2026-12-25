@@ -46,6 +46,8 @@ export const auth = betterAuth({
       address: { type: "string", required: false },
       postalCode: { type: "string", required: false },
       unit: { type: "string", required: false },
+      city: { type: "string", required: false },
+      country: { type: "string", required: false },
     },
   },
   session: {

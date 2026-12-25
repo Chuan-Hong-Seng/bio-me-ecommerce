@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { placeLine } from "@/lib/sg-address";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PaymentBadge, money, sgDate } from "@/components/admin/admin-ui";
@@ -38,7 +39,7 @@ async function Invoice({ params }: { params: Promise<{ number: string }> }) {
             {o.shipping.postalCode && (
               <>
                 <br />
-                Singapore {o.shipping.postalCode}
+                {placeLine(o.shipping)}
               </>
             )}
             {o.shipping.phone && (

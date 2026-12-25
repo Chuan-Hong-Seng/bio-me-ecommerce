@@ -73,7 +73,7 @@ export type OrderDetail = Order & {
   promoCode: string | null;
   subtotal: number;
   deliveryFee: number;
-  shipping: { title?: string; name: string; phone: string; address: string; unit?: string; postalCode: string };
+  shipping: { title?: string; name: string; phone: string; address: string; unit?: string; postalCode: string; city?: string; country?: string };
   card: { brand?: string; last4?: string; type?: string; receiptUrl?: string } | null;
   /** When the order reached each status, from the order's history. */
   reached: Partial<Record<OrderStatus, string>>;

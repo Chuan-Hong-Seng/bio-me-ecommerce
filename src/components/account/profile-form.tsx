@@ -7,9 +7,10 @@ import { Camera, Check } from "lucide-react";
 import { removeAvatar, requestAvatarUpload, saveAvatar } from "@/app/account/avatar-actions";
 import { authClient } from "@/lib/auth-client";
 import { normalizeAnyPhone } from "@/lib/phone";
+import { deliveryCountries, deliveryCountry, tidyPostcode, validPostcode } from "@/lib/countries";
 import { normalizeUnit } from "@/lib/sg-address";
 
-type Profile = { name: string; email: string; phone: string; address: string; unit: string; postalCode: string; image?: string | null };
+type Profile = { name: string; email: string; phone: string; address: string; unit: string; city: string; postalCode: string; country: string; image?: string | null };
 
 const field =
   "h-11 w-full border-0 border-b border-ink/20 bg-transparent px-1 text-[15px] text-ink outline-none transition-colors placeholder:text-faint focus:border-ink read-only:cursor-default read-only:text-muted read-only:focus:border-ink/20";
@@ -52,18 +53,23 @@ export function ProfileForm({ profile, uploadsEnabled }: { profile: Profile; upl
     };
   }, [preview]);
 
+  const [countryCode, setCountryCode] = useState(deliveryCountry(profile.country).code);
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
     const phone = get("phone") ? normalizeAnyPhone(get("phone")) : "";
-    const unit = normalizeUnit(get("unit")) || get("unit");
-    const postalCode = get("postalCode");
+    const country = deliveryCountry(get("country"));
+    const sg = country.code === "SG";
+    const unit = (sg && normalizeUnit(get("unit"))) || get("unit");
+    const postalCode = tidyPostcode(get("postalCode"));
+    const city = sg ? "" : get("city");
     const problem =
       phone === null
         ? "Enter a phone number with its country code, e.g. +65 9123 4567 or +60 12 345 6789."
-        : postalCode && !/^\d{6}$/.test(postalCode)
-            ? "Singapore postal codes have 6 digits."
+        : postalCode && !validPostcode(postalCode, country.code)
+            ? `${country.name} ${country.label.toLowerCase()}s are ${country.rule}.`
             : "";
     if (problem) {
       setError(problem);
@@ -71,7 +77,7 @@ export function ProfileForm({ profile, uploadsEnabled }: { profile: Profile; upl
       return;
     }
     setStatus("saving");
-    const { error } = await authClient.updateUser({ name: get("name"), phone: phone ?? "", address: get("address"), unit, postalCode });
+    const { error } = await authClient.updateUser({ name: get("name"), phone: phone ?? "", address: get("address"), unit, postalCode, city, country: country.code });
     if (error) {
       setError(error.message ?? "Could not save your details.");
       setStatus("error");
@@ -229,16 +235,38 @@ export function ProfileForm({ profile, uploadsEnabled }: { profile: Profile; upl
 
       <p className="mt-1 text-[15px] font-medium text-ink md:mt-3">Delivery Address</p>
       <label className={label}>
+        <span className={caption}>Country</span>
+        <select name="country" value={countryCode} onChange={(e) => setCountryCode(e.target.value)} autoComplete="country" className={`${field} cursor-pointer`}>
+          {deliveryCountries.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.flag} {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {countryCode !== "SG" && (
+        <label className={label}>
+          <span className={caption}>City</span>
+          <input name="city" defaultValue={profile.city} autoComplete="address-level2" placeholder="e.g. Kuala Lumpur" maxLength={80} className={field} />
+        </label>
+      )}
+      <label className={label}>
         <span className={caption}>Address</span>
-        <input name="address" defaultValue={profile.address} autoComplete="address-line1" placeholder="Block and street, e.g. 123 Tampines Street 11" className={field} />
+        <input
+          name="address"
+          defaultValue={profile.address}
+          autoComplete="address-line1"
+          placeholder={countryCode === "SG" ? "Block and street, e.g. 123 Tampines Street 11" : "House number and street"}
+          className={field}
+        />
       </label>
       <label className={label}>
         <span className={caption}>Address 2</span>
         <input name="unit" defaultValue={profile.unit} autoComplete="address-line2" placeholder="Unit number, floor or building (optional)" className={field} />
       </label>
       <label className={label}>
-        <span className={caption}>Postal Code</span>
-        <input name="postalCode" defaultValue={profile.postalCode} autoComplete="postal-code" inputMode="numeric" placeholder="123456" maxLength={6} className={field} />
+        <span className={caption}>{deliveryCountry(countryCode).label}</span>
+        <input name="postalCode" defaultValue={profile.postalCode} autoComplete="postal-code" placeholder={deliveryCountry(countryCode).example} maxLength={8} className={field} />
       </label>
 
       <div className="mt-2 flex flex-col gap-3 md:mt-4">

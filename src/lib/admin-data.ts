@@ -35,7 +35,7 @@ export type AdminOrder = {
   createdAt: string;
   /** id is null for a guest checkout. */
   customer: { id: string | null; name: string; email: string; image: string | null };
-  shipping: { title?: string; name?: string; phone?: string; address?: string; unit?: string; postalCode?: string };
+  shipping: { title?: string; name?: string; phone?: string; address?: string; unit?: string; postalCode?: string; city?: string; country?: string };
   items: { slug: string; name: string; quantity: number; unitPrice: number }[];
 };
 

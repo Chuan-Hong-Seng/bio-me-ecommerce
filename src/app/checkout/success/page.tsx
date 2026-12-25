@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { placeLine } from "@/lib/sg-address";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -128,7 +129,7 @@ async function Result({ searchParams }: { searchParams: PageProps<"/checkout/suc
         <InfoCard icon={MapPin} title="Delivering to">
           {s?.name && <span className="font-medium text-ink">{s.name}</span>}
           <span>{[s?.address, s?.unit].filter(Boolean).join(", ")}</span>
-          <span>Singapore {s?.postalCode}</span>
+          <span>{placeLine(s ?? {})}</span>
           {s?.phone && <span>{s.phone}</span>}
         </InfoCard>
         <div className="flex flex-col gap-4">

@@ -20,9 +20,8 @@ export function deliveryLine(d: DeliverySettings, format: (v: number) => string)
   return d.freeOver !== null ? `Free delivery over ${format(d.freeOver)}` : `Singapore delivery · ${format(d.fee)}`;
 }
 
-/** Checkout heading note, e.g. "S$4.00 delivery · Singapore only". Says "Singapore" once. */
+/** Checkout heading note, e.g. "S$4.00 delivery" or "Free delivery over S$60.00". */
 export function checkoutDeliveryNote(d: DeliverySettings, format: (v: number) => string) {
-  if (d.fee === 0) return "Free delivery · Singapore only";
-  const price = d.freeOver !== null ? `Free delivery over ${format(d.freeOver)}` : `${format(d.fee)} delivery`;
-  return `${price} · Singapore only`;
+  if (d.fee === 0) return "Free delivery";
+  return d.freeOver !== null ? `Free delivery over ${format(d.freeOver)}` : `${format(d.fee)} delivery`;
 }

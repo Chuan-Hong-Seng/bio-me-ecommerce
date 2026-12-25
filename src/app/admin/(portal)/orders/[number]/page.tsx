@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { placeLine } from "@/lib/sg-address";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CalendarDays, Check, ChevronLeft, CreditCard, ExternalLink, Mail, MapPin, MessageSquare, Package, PackageCheck, Phone, Receipt, ScrollText, Tag, Truck, UserRound, X } from "lucide-react";
@@ -290,7 +291,7 @@ async function Order({ params }: { params: Promise<{ number: string }> }) {
                   <span>
                     {o.shipping.address}
                     {o.shipping.unit && <b className="font-medium text-ink">, {o.shipping.unit}</b>}
-                    {o.shipping.postalCode && <span className="block font-medium text-ink">Singapore {o.shipping.postalCode}</span>}
+                    {o.shipping.postalCode && <span className="block font-medium text-ink">{placeLine(o.shipping)}</span>}
                   </span>
                 </span>
               )}
