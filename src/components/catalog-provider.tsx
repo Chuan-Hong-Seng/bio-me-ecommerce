@@ -1,7 +1,6 @@
 "use client";
 
-import { io } from "next/cache";
-import { createContext, Suspense, use, useContext, useMemo } from "react";
+import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 import type { Catalog } from "@/lib/catalog";
 import { defaultDelivery } from "@/lib/delivery-rules";
 import type { Product } from "@/lib/products";
@@ -14,24 +13,23 @@ type CatalogValue = Catalog & {
 
 const CatalogContext = createContext<CatalogValue>({ products: [], goals: [], popularSearches: [], delivery: defaultDelivery, today: null });
 
-function CatalogReady({ catalog, children }: { catalog: Catalog; children: React.ReactNode }) {
-  // Sale end dates depend on today's date, which cannot be baked into the prerendered shell.
-  use(io());
-  const today = todaySG();
-  return <CatalogContext.Provider value={{ ...catalog, today }}>{children}</CatalogContext.Provider>;
+const noSubscribe = () => () => {};
+
+/** Today's Singapore day in the browser; null in server HTML and during hydration. */
+function useTodaySG() {
+  return useSyncExternalStore(noSubscribe, () => todaySG(), () => null);
 }
 
-/** Hands the server-loaded catalogue to client components (cart, search, shop filters). */
+/**
+ * Hands the server-loaded catalogue to client components (cart, search, shop filters).
+ * Sale end dates depend on today's date, which can't be baked into prerendered HTML, so the
+ * day is read in the browser after hydration. (A Suspense fallback here used to send every
+ * page's HTML twice: once as the fallback and once when the day was known.)
+ */
 export function CatalogProvider({ catalog, children }: { catalog: Catalog; children: React.ReactNode }) {
-  return (
-    <Suspense
-      fallback={
-        <CatalogContext.Provider value={{ ...catalog, today: null }}>{children}</CatalogContext.Provider>
-      }
-    >
-      <CatalogReady catalog={catalog}>{children}</CatalogReady>
-    </Suspense>
-  );
+  const today = useTodaySG();
+  const value = useMemo(() => ({ ...catalog, today }), [catalog, today]);
+  return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
 }
 
 export function useCatalog() {

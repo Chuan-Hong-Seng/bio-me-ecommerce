@@ -10,11 +10,17 @@ import { ProductRow } from "@/components/product-row";
 import { getBestsellers } from "@/lib/bestsellers";
 import type { Product } from "@/lib/products";
 import { getCatalog } from "@/lib/catalog";
+import { deliveryLine } from "@/lib/delivery-rules";
+import { formatPrice } from "@/lib/store-config";
 import { JsonLd } from "@/components/json-ld";
 import { siteOrigin } from "@/lib/site-url";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  title: { absolute: "Zero-Sugar Wellness Gummies in Singapore | BioMe Wellness" },
+  description: "Zero-sugar, gelatin-free wellness gummies for beauty, immunity, sleep and digestion, plus marine collagen (contains fish). Delivered in Singapore.",
+  alternates: { canonical: "/" },
+};
 
 /** Tells search engines who runs the site, so the brand can show with its logo. */
 function OrganizationLd() {
@@ -125,7 +131,31 @@ function SectionHead({ eyebrow, title, sub, cta }: { eyebrow: string; title: str
   );
 }
 
-/** Brand story: what the name means, told plainly. */
+/** The page's one H1, with price and delivery up front, above the carousel. */
+function HomeIntro({ fromPrice, delivery, hasFeatured }: { fromPrice: number | null; delivery: string; hasFeatured: boolean }) {
+  return (
+    <section className="mx-auto flex w-full max-w-[900px] flex-col items-center gap-3 px-4 pt-6 text-center md:gap-4 md:pt-12">
+      <h1 className="font-serif text-[28px] font-medium leading-[1.08] tracking-[-0.02em] text-ink md:text-[52px]">
+        Zero-sugar wellness gummies, delivered in Singapore
+      </h1>
+      <p className="font-display text-sm text-ink-soft md:text-lg">
+        {[fromPrice !== null && `From ${formatPrice(fromPrice)}`, delivery, "Guest checkout"].filter(Boolean).join(" · ")}
+      </p>
+      <div className="mt-1 flex flex-wrap justify-center gap-2.5">
+        <Link
+          href={hasFeatured ? "#bestsellers" : "/shop"}
+          className="press inline-flex h-12 items-center gap-2 rounded-pill bg-berry px-6 font-display text-sm font-medium tracking-[0.08em] text-white hover:bg-berry-deep md:h-14 md:px-8"
+        >
+          {hasFeatured ? "SHOP FEATURED PICKS" : "SHOP NOW"} <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
+        <Link href="/shop" className="press hidden h-12 items-center rounded-pill border border-wine/20 sm:inline-flex bg-white px-6 font-display text-sm font-medium tracking-[0.08em] text-wine hover:border-wine md:h-14 md:px-8">
+          SHOP ALL
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 
 /** Featured products (ordered by units sold, with no ranking claims shown). */
 function Bestsellers({ products }: { products: Product[] }) {
@@ -145,16 +175,25 @@ function Bestsellers({ products }: { products: Product[] }) {
 }
 
 export default async function Home() {
-  const { products, goals } = await getCatalog();
+  const { products, goals, delivery } = await getCatalog();
   const bestsellers = await getBestsellers(products);
   // Slides only for products that are on sale now; the carousel needs a few to look right.
   const liveSlides = slides.filter((s) => products.some((p) => s.href === `/products/${p.slug}`));
   const empty = products.length === 0;
   const fishProducts = products.filter((p) => /fish/i.test(p.contains ?? "")).map((p) => p.name);
+  const prices = products.filter((p) => p.inStock && p.price !== null).map((p) => p.price as number);
+  const fromPrice = prices.length ? Math.min(...prices) : null;
   return (
     <main className="flex flex-col gap-10 pb-16 md:gap-24 md:pb-24">
       <OrganizationLd />
-      {liveSlides.length >= 3 ? <HeroCarousel slides={liveSlides} /> : <StaticHero live={!empty} />}
+      {liveSlides.length >= 3 ? (
+        <div className="flex flex-col">
+          <HomeIntro fromPrice={fromPrice} delivery={deliveryLine(delivery, formatPrice)} hasFeatured={bestsellers.length > 0} />
+          <HeroCarousel slides={liveSlides} />
+        </div>
+      ) : (
+        <StaticHero live={!empty} />
+      )}
 
       {empty ? (
         <section className="mx-auto w-full max-w-[1440px] px-4 md:px-6">

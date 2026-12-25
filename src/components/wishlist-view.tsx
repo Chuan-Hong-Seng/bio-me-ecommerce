@@ -5,7 +5,7 @@ import { ArrowRight, Heart, ShoppingBag } from "lucide-react";
 import { useCatalog } from "@/components/catalog-provider";
 import { ProductCard } from "@/components/product-card";
 import { ProductRow } from "@/components/product-row";
-import { cartActions, showToast } from "@/lib/cart";
+import { cartActions, confirmAdded } from "@/lib/cart";
 import type { Product } from "@/lib/products";
 import { useWishlist } from "@/lib/wishlist";
 
@@ -38,7 +38,7 @@ export function useWishlistProducts() {
   const picks = all.filter((p) => p.inStock && !items.includes(p.slug)).slice(0, 6);
   const addAll = () => {
     for (const p of buyable) cartActions.add(p.slug, 1);
-    showToast(buyable.length === 1 ? "Added to your cart" : `${buyable.length} products added to your cart`, "/cart");
+    confirmAdded(buyable.length === 1 ? "Added to your cart" : `${buyable.length} products added to your cart`);
   };
   return { ready, signedIn, products, buyable, picks, addAll };
 }

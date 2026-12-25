@@ -93,6 +93,22 @@
   animation: pop-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@utility animate-drawer-in {
+  animation: drawer-in 0.32s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @utility press {
   transition:
     transform 0.15s ease,
@@ -186,4 +202,9 @@ body:has([data-admin]) [data-store-chrome] {
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
+}
+
+/* Keep the page still behind an open modal (cart drawer, menu, image zoom). */
+html:has(dialog[open]:modal) {
+  overflow: hidden;
 }

@@ -75,7 +75,7 @@ function FacetList({ groups, filters, onToggle }: { groups: FacetGroup[]; filter
   );
 }
 
-export function ShopBrowser({ initial }: { initial: ShopFilters }) {
+export function ShopBrowser({ initial, headingTag: Heading = "h1" }: { initial: ShopFilters; headingTag?: "h1" | "p" }) {
   const [filters, setFilters] = useState<ShopFilters>(initial);
   const [sheetOpen, setSheetOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -148,9 +148,9 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
         <div className="relative flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <div className="flex flex-col gap-1.5 md:gap-2">
             <BrandEyebrow className="text-berry text-[11px] md:text-[13px]">BIOME DAILY COLLECTION</BrandEyebrow>
-            <h1 className="font-serif text-[28px] font-medium leading-[1.02] tracking-[-0.02em] text-ink md:text-[52px]">
+            <Heading className="font-serif text-[28px] font-medium leading-[1.02] tracking-[-0.02em] text-ink md:text-[52px]">
               {filters.sale && !singleGoal ? "Sale" : singleGoal ? singleGoal.label : "Shop all"}
-            </h1>
+            </Heading>
             <p className="font-display text-sm text-ink-soft md:text-lg">
               {filters.sale && !singleGoal ? "Limited-time offers on BioMe favourites." : singleGoal ? singleGoal.blurb : "Find the right support for every you."}
             </p>

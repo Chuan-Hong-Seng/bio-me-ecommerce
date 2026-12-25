@@ -8,7 +8,7 @@ export function Toast() {
   const t = useToast();
   if (!t) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex max-md:[html[data-sticky-buy]_&]:bottom-28 justify-center px-4">
       <div
         key={t.id}
         role="status"

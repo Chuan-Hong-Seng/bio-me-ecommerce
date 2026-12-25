@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 
 export type HeroSlide = {
@@ -17,7 +17,21 @@ export type HeroSlide = {
   sub: string;
 };
 
-const INTERVAL = 5000;
+const INTERVAL = 7000;
+
+/* Autoplay only on larger screens for people who haven't asked for less motion; phones start paused. */
+const AUTOPLAY_QUERY = "(min-width: 768px) and (prefers-reduced-motion: no-preference)";
+function useAutoplayDefault() {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(AUTOPLAY_QUERY);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(AUTOPLAY_QUERY).matches,
+    () => false,
+  );
+}
 const GAP = 24;
 const EASE = "cubic-bezier(0.22, 0.8, 0.24, 1)";
 
@@ -28,7 +42,10 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const minOff = maxOff - n + 1;
 
   const [{ active, dir }, setPos] = useState({ active: 0, dir: 1 });
-  const [playing, setPlaying] = useState(true);
+  // null until the shopper presses play/pause; then their choice wins.
+  const [userPlaying, setUserPlaying] = useState<boolean | null>(null);
+  const autoplayDefault = useAutoplayDefault();
+  const playing = userPlaying ?? autoplayDefault;
   const [hovering, setHovering] = useState(false);
   const [dragDx, setDragDx] = useState<number | null>(null);
 
@@ -241,7 +258,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         </button>
         <button
           type="button"
-          onClick={() => setPlaying((p) => !p)}
+          onClick={() => setUserPlaying(!playing)}
           aria-label={playing ? "Pause slides" : "Play slides"}
           className="press flex h-12 w-12 items-center justify-center rounded-full border border-line bg-white text-wine hover:border-wine"
         >

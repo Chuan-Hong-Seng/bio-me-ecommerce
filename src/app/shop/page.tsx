@@ -6,8 +6,8 @@ import { getCatalog } from "@/lib/catalog";
 import { emptyFilters, filtersToQuery, parseFilters } from "@/lib/search";
 
 export const metadata: Metadata = {
-  title: "Shop all",
-  description: "Search and filter BioMe gummies and marine collagen by goal, format, flavour and dietary needs.",
+  title: "Shop Zero-Sugar Wellness Gummies in Singapore",
+  description: "Shop BioMe zero-sugar gummies and marine collagen in Singapore. Filter by goal (beauty, immunity, sleep, digestion), flavour and dietary needs.",
   // Filtered views (?goal=…) are the same page; point search engines at the main one.
   alternates: { canonical: "/shop" },
 };
@@ -29,7 +29,8 @@ export default async function ShopPage(props: PageProps<"/shop">) {
   }
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pb-24 pt-8 md:px-6 md:pt-12">
-      <Suspense fallback={<ShopBrowser initial={emptyFilters} />}>
+      {/* The fallback is replaced once the filters load; its heading isn't an h1 so the page has only one. */}
+      <Suspense fallback={<ShopBrowser initial={emptyFilters} headingTag="p" />}>
         <ShopForRequest searchParams={props.searchParams} />
       </Suspense>
     </main>

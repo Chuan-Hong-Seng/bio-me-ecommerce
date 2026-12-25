@@ -94,11 +94,15 @@ export async function generateMetadata(props: PageProps<"/products/[slug]">): Pr
   const p = (await getCatalog()).products.find((x) => x.slug === slug);
   if (!p) return {};
   const url = productUrl(p.slug);
-  const description = p.tagline.trim() || p.promise.trim() || p.name;
+  const lead = p.tagline.trim() || p.promise.trim();
+  const facts = [p.size, p.flavour && `${p.flavour} flavour`, ...p.dietary.slice(0, 2)].filter(Boolean).join(", ");
+  const description = `BioMe ${p.name}${lead ? `: ${lead.replace(/\.?$/, ".")}` : "."} ${facts ? `${facts}. ` : ""}Delivered in Singapore.`;
   const images = [{ url: new URL(p.images.card, url).href, alt: p.name }];
 
+  // e.g. "Magnesium Glycinate Gummies in Singapore — Zero Sugar · BioMe Wellness"
+  const zeroSugar = p.dietary.some((d) => /zero sugar/i.test(d));
   return {
-    title: p.name,
+    title: `${p.name} in Singapore${zeroSugar ? " — Zero Sugar" : ""}`,
     description,
     alternates: { canonical: url },
     openGraph: { type: "website", siteName: "BioMe Wellness", url, title: p.name, description, images },
@@ -153,6 +157,11 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             <PriceTag product={p} size="page" />
             <ProductSaleBadge product={p} />
           </div>
+          <p className="mt-2.5 flex items-center gap-2 text-[13px] text-ink-soft">
+            <span aria-hidden className={`size-2 rounded-full ${p.inStock ? "bg-success" : "bg-danger"}`} />
+            <span className={p.inStock ? "font-medium text-success" : "font-medium text-danger"}>{p.inStock ? "In stock" : "Out of stock"}</span>
+            {p.inStock && p.deliveryTime && <span>· Delivery {p.deliveryTime}</span>}
+          </p>
 
           <ul className="mt-4 flex flex-wrap gap-1.5 text-xs text-ink-soft md:mt-5 md:gap-2 md:text-[13px]">
             {[p.format, p.size, `${p.flavour} flavour`].filter(Boolean).map((t) => (

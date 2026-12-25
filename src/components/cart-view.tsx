@@ -4,13 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Tag, Truck, Trash2, X } from "lucide-react";
-import { cartActions, setPromoCode, showToast, useCartLines, usePromoCode } from "@/lib/cart";
+import { cartActions, setPromoCode, showToast, usePromoCode } from "@/lib/cart";
 import type { GoalInfo, Product } from "@/lib/products";
 import { ProductRow } from "./product-row";
 import { useCatalog } from "./catalog-provider";
-import { deliveryFor, deliveryLine } from "@/lib/delivery-rules";
+import { useCartSummary } from "./cart-summary";
+import { FreeDeliveryBar } from "./cart-drawer";
+import { deliveryLine } from "@/lib/delivery-rules";
 import { lookupPromoCode } from "@/app/cart/actions";
-import { checkCode, codeValueLabel, parsePromo, pricing, todaySG } from "@/lib/promotions";
+import { checkCode, codeValueLabel, parsePromo, todaySG } from "@/lib/promotions";
 import { formatPrice, store } from "@/lib/store-config";
 
 const minus = (n: number | null) => (n === null ? null : -n);
@@ -156,26 +158,8 @@ function PromoBox({ subtotal }: { subtotal: number | null }) {
 }
 
 export function CartView() {
-  const lines = useCartLines();
-  const { getProduct, delivery, products, goals, today } = useCatalog();
-  const appliedPromo = parsePromo(usePromoCode());
-  const rows = Object.entries(lines)
-    .map(([slug, qty]) => ({ product: getProduct(slug), qty }))
-    .filter((r): r is { product: Product; qty: number } => !!r.product)
-    .map((r) => ({ ...r, ...pricing(r.product, today) }));
-
-  const count = rows.reduce((a, r) => a + r.qty, 0);
-  const priced = rows.every((r) => r.regular !== null);
-  const regularTotal = priced ? rows.reduce((a, r) => a + (r.regular ?? 0) * r.qty, 0) : null;
-  const subtotal = priced ? rows.reduce((a, r) => a + (r.current ?? 0) * r.qty, 0) : null;
-  const saleSavings = regularTotal !== null && subtotal !== null ? regularTotal - subtotal : null;
-  const hasSale = rows.some((r) => r.onSale);
-
-  const code = appliedPromo ? checkCode(appliedPromo, subtotal, todaySG()) : null;
-  const codeDiscount = code?.ok ? code.discount : null;
-  const afterDiscount = subtotal === null ? null : Math.max(0, subtotal - (codeDiscount ?? 0));
-  const deliveryFee = afterDiscount === null ? null : deliveryFor(afterDiscount, delivery);
-  const total = afterDiscount === null || deliveryFee === null ? null : afterDiscount + deliveryFee;
+  const { products, goals } = useCatalog();
+  const { rows, count, regularTotal, subtotal, saleSavings, hasSale, code, codeDiscount, deliveryFee, total, toFreeDelivery, delivery } = useCartSummary();
 
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-5 px-4 pb-16 pt-6 sm:px-6 md:gap-6 md:pb-24 md:pt-12">
@@ -245,6 +229,7 @@ export function CartView() {
 
           <aside className="flex w-full min-w-0 max-w-full flex-col gap-4 overflow-x-clip rounded-[28px] border border-line bg-white p-5 shadow-card lg:sticky lg:top-32">
             <h2 className="font-display text-xl font-medium text-ink">Order summary</h2>
+            <FreeDeliveryBar toGo={toFreeDelivery} freeOver={delivery.freeOver} free={deliveryFee === 0 && delivery.fee > 0} />
             <PromoBox subtotal={subtotal} />
             <span className="h-0.5 bg-line-soft" />
             <dl className="flex flex-col gap-2.5 text-sm text-ink-soft">

@@ -111,6 +111,54 @@ export function usePromoCode() {
   );
 }
 
+/*
+ * Cart drawer: slides in after "Add to cart" so shoppers see their subtotal and can check out.
+ * `note` is the confirmation line shown at the top, e.g. "2 × Melatonin Gummies added".
+ * On /cart and /checkout the drawer isn't mounted, so the toast confirms instead.
+ */
+type Drawer = { open: boolean; note?: string };
+let drawer: Drawer = { open: false };
+let drawerMounted = false;
+const drawerListeners = new Set<() => void>();
+
+function setDrawer(next: Drawer) {
+  drawer = next;
+  drawerListeners.forEach((l) => l());
+}
+
+export const cartDrawer = {
+  open(note?: string) {
+    setDrawer({ open: true, note });
+  },
+  close() {
+    setDrawer({ ...drawer, open: false });
+  },
+  /** Called by the drawer component while it is on the page. */
+  mount() {
+    drawerMounted = true;
+    return () => {
+      drawerMounted = false;
+    };
+  },
+};
+
+/** Confirms an add: opens the cart drawer, or shows a toast where there is no drawer. */
+export function confirmAdded(note: string) {
+  if (drawerMounted) cartDrawer.open(note);
+  else showToast(note, "/cart");
+}
+
+export function useCartDrawer() {
+  return useSyncExternalStore(
+    (cb) => {
+      drawerListeners.add(cb);
+      return () => drawerListeners.delete(cb);
+    },
+    () => drawer,
+    () => drawer,
+  );
+}
+
 /* A small toast bus so any component can confirm an action. */
 type Toast = { id: number; text: string; href?: string } | null;
 let toast: Toast = null;

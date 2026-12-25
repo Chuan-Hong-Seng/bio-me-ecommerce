@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Poppins } from "next/font/google";
+import { CartDrawer } from "@/components/cart-drawer";
 import { CatalogProvider } from "@/components/catalog-provider";
 import { FloatingButtons } from "@/components/floating-buttons";
 import { PromoBar } from "@/components/promo-bar";
@@ -51,6 +52,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <FloatingButtons />
             </Suspense>
           </SiteChrome>
+          <Suspense fallback={null}>
+            <CartDrawer />
+          </Suspense>
           <Toast />
         </CatalogProvider>
       </body>
