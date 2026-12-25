@@ -3,17 +3,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Loader2, Lock, MapPin, Truck } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Loader2, Lock, MapPin, Truck } from "lucide-react";
 import { startCheckout, type CheckoutState } from "@/app/checkout/actions";
 import { useCartLines, usePromoCode } from "@/lib/cart";
 import { checkCode, parsePromo, pricing, todaySG } from "@/lib/promotions";
-import { normalizePhone, normalizeUnit } from "@/lib/sg-address";
+import { normalizePhone, phoneCountries, phoneCountry } from "@/lib/phone";
+import { normalizeUnit } from "@/lib/sg-address";
 import { formatPrice } from "@/lib/store-config";
 import { useCatalog } from "./catalog-provider";
 import { checkoutDeliveryNote, deliveryFor } from "@/lib/delivery-rules";
 import { StripeMark } from "./stripe-mark";
 
-type Defaults = { name: string; email: string; phone: string; address: string; unit: string; postalCode: string };
+type Defaults = { name: string; email: string; phone: string; phoneCountry: string; address: string; unit: string; postalCode: string };
 
 /** Underlined inputs, like a printed form. */
 const field =
@@ -158,16 +159,40 @@ function AddressFields({ defaults, autofill }: { defaults: Defaults; autofill: b
   );
 }
 
-/** "+65" fixed in front, then the 8 local digits. */
-function PhoneField({ defaultValue }: { defaultValue: string }) {
+/** Country code dropdown (Singapore first), then the local number, checked for that country. */
+function PhoneField({ defaultValue, defaultCountry }: { defaultValue: string; defaultCountry: string }) {
+  const [country, setCountry] = useState(phoneCountry(defaultCountry));
   const [value, setValue] = useState(defaultValue);
   const [touched, setTouched] = useState(false);
-  const bad = touched && value.trim() !== "" && normalizePhone(value) === null;
+  const bad = touched && value.trim() !== "" && normalizePhone(value, country.code) === null;
+  const tidy = (raw: string, code: string) => {
+    const n = normalizePhone(raw, code);
+    if (n) setValue(n.slice(n.indexOf(" ") + 1));
+  };
   return (
-    <Field label="Phone" error={bad ? "Enter 8 digits starting with 8, 9, 6 or 3, e.g. 9123 4567." : undefined} hint="For the courier, if they can't find you.">
+    <Field label="Phone" error={bad ? `Enter a ${country.name} number: ${country.rule}.` : undefined} hint="For the courier, if they can't find you.">
       <span className={`flex h-12 items-center gap-3 border-b transition-colors focus-within:border-ink ${bad ? "border-danger" : "border-ink/20"}`}>
-        <span className="flex shrink-0 items-center gap-1.5 text-[15px] text-ink">
-          <span aria-hidden>🇸🇬</span>+65
+        {/* The closed box shows just the flag and code; the open list names each country. */}
+        <span className="relative flex h-full shrink-0 items-center gap-1.5 text-[15px] text-ink">
+          <span aria-hidden>{country.flag}</span>+{country.dial}
+          <ChevronDown className="h-3.5 w-3.5 text-muted" aria-hidden />
+          <select
+            name="phoneCountry"
+            aria-label="Country code"
+            value={country.code}
+            onChange={(e) => {
+              const next = phoneCountry(e.target.value);
+              setCountry(next);
+              tidy(value, next.code);
+            }}
+            className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+          >
+            {phoneCountries.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.flag} +{c.dial} {c.name}
+              </option>
+            ))}
+          </select>
         </span>
         <input
           name="phone"
@@ -175,13 +200,12 @@ function PhoneField({ defaultValue }: { defaultValue: string }) {
           type="tel"
           autoComplete="tel-national"
           inputMode="numeric"
-          placeholder="9123 4567"
+          placeholder={country.example}
           value={value}
-          onChange={(e) => setValue(e.target.value.replace(/[^\d\s+-]/g, "").slice(0, 14))}
+          onChange={(e) => setValue(e.target.value.replace(/[^\d\s+-]/g, "").slice(0, 18))}
           onBlur={(e) => {
             setTouched(true);
-            const n = normalizePhone(e.currentTarget.value);
-            if (n) setValue(n.slice(4));
+            tidy(e.currentTarget.value, country.code);
           }}
           className="h-full min-w-0 flex-1 bg-transparent text-[15px] tracking-[0.04em] text-ink outline-none placeholder:text-faint"
         />
@@ -259,7 +283,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
         <div className="flex flex-col gap-6">
           <Heading>Contact information</Heading>
           <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
-            <PhoneField defaultValue={defaults.phone} />
+            <PhoneField defaultValue={defaults.phone} defaultCountry={defaults.phoneCountry} />
             <Field label="Email" hint="Your receipt and order updates go here.">
               {guest ? (
                 <input name="email" type="email" required autoComplete="email" placeholder="you@example.com" className={field} />

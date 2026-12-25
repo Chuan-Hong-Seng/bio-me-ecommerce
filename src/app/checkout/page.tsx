@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { CheckoutForm } from "@/components/checkout-form";
 import { getSession } from "@/lib/auth";
 import { onemapEnabled } from "@/lib/onemap";
-import { localPhone } from "@/lib/sg-address";
+import { splitPhone } from "@/lib/phone";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
@@ -11,12 +11,13 @@ async function Checkout({ searchParams }: { searchParams: PageProps<"/checkout">
   const session = await getSession();
   const { cancelled } = await searchParams;
   const u = (session?.user ?? { name: "", email: "" }) as NonNullable<typeof session>["user"] & { phone?: string | null; address?: string | null; postalCode?: string | null; unit?: string | null };
+  const phone = splitPhone(u.phone ?? "");
   return (
     <CheckoutForm
       autofill={onemapEnabled}
       guest={!session}
       cancelled={typeof cancelled === "string" ? cancelled.slice(0, 20) : undefined}
-      defaults={{ name: u.name ?? "", email: u.email, phone: localPhone(u.phone ?? ""), address: u.address ?? "", unit: u.unit ?? "", postalCode: u.postalCode ?? "" }}
+      defaults={{ name: u.name ?? "", email: u.email, phone: phone.local, phoneCountry: phone.country, address: u.address ?? "", unit: u.unit ?? "", postalCode: u.postalCode ?? "" }}
     />
   );
 }

@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { getSession } from "@/lib/auth";
 import { createOrderAndSession, priceCart, type CartLine } from "@/lib/checkout";
 import { getPool } from "@/lib/db";
-import { normalizePhone, normalizeUnit } from "@/lib/sg-address";
+import { normalizePhone, phoneCountry } from "@/lib/phone";
+import { normalizeUnit } from "@/lib/sg-address";
 
 export type CheckoutState = { error?: string; url?: string };
 
@@ -17,7 +18,8 @@ export async function startCheckout(_prev: CheckoutState, form: FormData): Promi
   const email = session ? session.user.email : text(form, "email", 120).toLowerCase();
   if (!session && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: "Enter your email so we can send your receipt." };
 
-  const phone = normalizePhone(text(form, "phone", 30));
+  const country = phoneCountry(text(form, "phoneCountry", 2));
+  const phone = normalizePhone(text(form, "phone", 30), country.code);
   // Address 2 is free text (unit, floor, building); "05-67" style units are tidied to "#05-67".
   const rawUnit = text(form, "unit", 100);
   const unit = normalizeUnit(rawUnit) || rawUnit;
@@ -33,7 +35,7 @@ export async function startCheckout(_prev: CheckoutState, form: FormData): Promi
     postalCode: text(form, "postalCode", 10),
   };
   if (!firstName) return { error: "Enter the first name for delivery." };
-  if (!phone) return { error: "Enter a Singapore phone number: 8 digits starting with 8, 9, 6 or 3, e.g. 9123 4567." };
+  if (!phone) return { error: `Enter a ${country.name} phone number: ${country.rule}.` };
   if (!/^\d{6}$/.test(shipping.postalCode)) return { error: "Singapore postal codes have 6 digits." };
   if (shipping.address.length < 5) return { error: "Enter your block and street." };
 

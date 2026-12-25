@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, Check } from "lucide-react";
 import { removeAvatar, requestAvatarUpload, saveAvatar } from "@/app/account/avatar-actions";
 import { authClient } from "@/lib/auth-client";
-import { normalizePhone, normalizeUnit } from "@/lib/sg-address";
+import { normalizeAnyPhone } from "@/lib/phone";
+import { normalizeUnit } from "@/lib/sg-address";
 
 type Profile = { name: string; email: string; phone: string; address: string; unit: string; postalCode: string; image?: string | null };
 
@@ -55,12 +56,12 @@ export function ProfileForm({ profile, uploadsEnabled }: { profile: Profile; upl
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
-    const phone = get("phone") ? normalizePhone(get("phone")) : "";
+    const phone = get("phone") ? normalizeAnyPhone(get("phone")) : "";
     const unit = normalizeUnit(get("unit")) || get("unit");
     const postalCode = get("postalCode");
     const problem =
       phone === null
-        ? "Enter a Singapore phone number, e.g. +65 9123 4567."
+        ? "Enter a phone number with its country code, e.g. +65 9123 4567 or +60 12 345 6789."
         : postalCode && !/^\d{6}$/.test(postalCode)
             ? "Singapore postal codes have 6 digits."
             : "";

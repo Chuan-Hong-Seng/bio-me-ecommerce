@@ -1,23 +1,7 @@
 /*
- * Singapore phone, unit number and address rules, shared by the checkout form,
+ * Singapore unit number and address rules (phone numbers live in phone.ts), shared by the checkout form,
  * the profile form and the server actions that save them.
  */
-
-/** Returns "+65 9123 4567" for a valid Singapore number, or null. Accepts spaces, dashes and an optional +65 / 65. */
-export function normalizePhone(raw: string): string | null {
-  let digits = raw.replace(/[\s()-]/g, "");
-  if (digits.startsWith("+65")) digits = digits.slice(3);
-  else if (digits.startsWith("65") && digits.length === 10) digits = digits.slice(2);
-  // Mobiles start with 8 or 9, landlines with 6, and some VoIP lines with 3.
-  if (!/^[3689]\d{7}$/.test(digits)) return null;
-  return `+65 ${digits.slice(0, 4)} ${digits.slice(4)}`;
-}
-
-/** The 8 local digits of a saved number, for the input that sits after a fixed "+65". */
-export function localPhone(saved: string): string {
-  const n = normalizePhone(saved);
-  return n ? n.slice(4).replace(" ", "") : saved.replace(/^\+?65(?=\d{8}$)/, "");
-}
 
 /**
  * Returns "#05-67" for "#05-67", "05-67", "5-67" or "#5 - 67a"; "" for an empty value
