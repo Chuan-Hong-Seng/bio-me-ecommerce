@@ -7,12 +7,13 @@ import { siteOrigin } from "@/lib/site-url";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const origin = siteOrigin();
-  const { products } = await getCatalog();
+  const { products, goals } = await getCatalog();
   const abs = (path: string) => new URL(path, origin).href;
 
   return [
     { url: abs("/"), changeFrequency: "weekly", priority: 1 },
     { url: abs("/shop"), changeFrequency: "weekly", priority: 0.9 },
+    ...goals.map((g) => ({ url: abs(`/shop/${g.id}`), changeFrequency: "weekly" as const, priority: 0.85 })),
     ...products.map((p) => ({
       url: abs(`/products/${encodeURIComponent(p.slug)}`),
       changeFrequency: "weekly" as const,

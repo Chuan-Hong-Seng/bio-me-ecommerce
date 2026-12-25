@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   async redirects() {
     return [
+      // Old filter links (/shop?category=beauty or ?goal=beauty) move to the clean category page.
+      { source: "/shop", has: [{ type: "query", key: "category", value: "(?<cat>[a-z0-9-]+)" }], missing: [{ type: "query", key: "q" }], destination: "/shop/:cat", permanent: true },
       {
         source: "/",
         has: [{ type: "host", value: "bio-me-ecommerce.vercel.app" }],

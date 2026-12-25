@@ -141,7 +141,8 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
   return {
     q: typeof sp.q === "string" ? sp.q : "",
     // Category URL names; one that no longer exists simply matches nothing.
-    goal: list(sp.goal).filter((g) => /^[a-z0-9-]{1,80}$/.test(g)),
+    // ?category= is the name ad and feed links use; ?goal= is the shop's own.
+    goal: [...new Set([...list(sp.goal), ...list(sp.category)])].filter((g) => /^[a-z0-9-]{1,80}$/.test(g)),
     format: list(sp.format),
     flavour: list(sp.flavour),
     diet: list(sp.diet),
@@ -158,6 +159,13 @@ export function filtersToQuery(f: ShopFilters) {
   if (f.sort !== "featured") qs.set("sort", f.sort);
   const s = qs.toString();
   return s ? `?${s}` : "";
+}
+
+/** Shop address for these filters: one category alone gets its clean page (/shop/beauty). */
+export function shopPath(f: ShopFilters) {
+  const onlyGoal = f.goal.length === 1 && !f.q.trim() && !f.format.length && !f.flavour.length && !f.diet.length && !f.sale;
+  if (!onlyGoal) return `/shop${filtersToQuery(f)}`;
+  return `/shop/${f.goal[0]}${f.sort !== "featured" ? `?sort=${f.sort}` : ""}`;
 }
 
 export const activeCount = (f: ShopFilters) => f.goal.length + f.format.length + f.flavour.length + f.diet.length + (f.sale ? 1 : 0);

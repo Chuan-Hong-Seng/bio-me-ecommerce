@@ -190,12 +190,6 @@ function PhoneField({ defaultValue }: { defaultValue: string }) {
   );
 }
 
-const titles = [
-  { value: "Mr", label: "MR" },
-  { value: "Mrs", label: "MRS" },
-  { value: "Ms", label: "MS" },
-];
-
 /** Saved full name split at the last space, for the first and last name fields. */
 function splitName(name: string) {
   const n = name.trim();
@@ -278,15 +272,6 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
 
         <div className="flex flex-col gap-6">
           <Heading aside={<span className="text-xs text-muted">{checkoutDeliveryNote(deliverySettings, formatPrice)}</span>}>Delivery address</Heading>
-          <fieldset className="flex gap-7">
-            <legend className="sr-only">Title</legend>
-            {titles.map((t, i) => (
-              <label key={t.value} className="flex cursor-pointer items-center gap-2.5 text-[15px] text-ink-soft has-checked:text-ink">
-                <input type="radio" name="title" value={t.value} defaultChecked={i === 0} className="h-5 w-5 accent-[var(--color-ink)]" />
-                {t.label}
-              </label>
-            ))}
-          </fieldset>
           <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
             <Field label="First name">
               <input name="firstName" required autoComplete="given-name" defaultValue={first} className={field} />

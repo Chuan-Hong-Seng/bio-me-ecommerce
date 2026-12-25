@@ -9,7 +9,7 @@ import { SortMenu } from "./sort-menu";
 import { useCatalog } from "./catalog-provider";
 import { deliveryLine } from "@/lib/delivery-rules";
 import { logSearch } from "@/app/search-actions";
-import { activeCount, applyFilters, emptyFilters, facets, filtersToQuery, ON_SALE, selectedValues, sortOptions, toggleValue, type FacetGroup, type FacetKey, type ShopFilters, type SortKey } from "@/lib/search";
+import { activeCount, applyFilters, emptyFilters, facets, ON_SALE, selectedValues, shopPath, sortOptions, toggleValue, type FacetGroup, type FacetKey, type ShopFilters, type SortKey } from "@/lib/search";
 
 
 /** Lists longer than this collapse behind "Show more". */
@@ -87,7 +87,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
 
   // Keep the URL in step so filtered views can be shared and survive a reload.
   useEffect(() => {
-    const t = setTimeout(() => window.history.replaceState(null, "", `/shop${filtersToQuery(filters)}`), 250);
+    const t = setTimeout(() => window.history.replaceState(null, "", shopPath(filters)), 250);
     return () => clearTimeout(t);
   }, [filters]);
 
@@ -157,7 +157,7 @@ export function ShopBrowser({ initial }: { initial: ShopFilters }) {
           </div>
           <ul className="hidden flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-soft md:flex">
             {[
-              { icon: Leaf, text: "Zero sugar, vegan gummies" },
+              { icon: Leaf, text: "Vegan gummies (Marine Collagen Powder contains fish)" },
               { icon: Truck, text: deliveryLine(delivery, formatPrice) },
               { icon: ShieldCheck, text: "Secure checkout" },
             ].map((t) => (

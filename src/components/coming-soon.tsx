@@ -5,7 +5,7 @@ import { BrandEyebrow, BrandMark } from "@/components/brand-mark";
 
 const promises = [
   { icon: Leaf, text: "Zero sugar, vegan gummies" },
-  { icon: Sparkles, text: "USA formulation" },
+  { icon: Sparkles, text: "Delivered in Singapore" },
   { icon: Truck, text: "Delivery across Singapore" },
   { icon: ShieldCheck, text: "Secure checkout" },
 ];

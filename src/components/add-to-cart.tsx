@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { Plus, ShoppingBag } from "lucide-react";
 import { cartActions, showToast, useCartLines } from "@/lib/cart";
+import type { Product } from "@/lib/products";
+import { pricing } from "@/lib/promotions";
+import { formatPrice } from "@/lib/store-config";
+import { useSaleToday } from "./catalog-provider";
 
 /** Small round "+" used on product cards. */
 export function QuickAdd({ slug, name }: { slug: string; name: string }) {
@@ -29,10 +33,15 @@ const packs = [
   { qty: 3, label: "Buy 3", note: "Share with family" },
 ];
 
-/** Pack options as radio cards, then "Add to cart" (product page). */
-export function AddToCartPanel({ slug, name }: { slug: string; name: string }) {
+/**
+ * Pack options as radio cards, then "Add to cart" (product page).
+ * Each card shows its price, any sale saving and the cost per day before anything is picked.
+ */
+export function AddToCartPanel({ product, daysPerPack }: { product: Product; daysPerPack: number | null }) {
+  const { slug, name } = product;
   const [qty, setQty] = useState(1);
   const inCart = useCartLines()[slug] ?? 0;
+  const { regular, current, sale } = pricing(product, useSaleToday());
 
   return (
     <div className="flex flex-col gap-3">
@@ -40,6 +49,9 @@ export function AddToCartPanel({ slug, name }: { slug: string; name: string }) {
         <legend className="mb-2 font-display text-xs font-medium tracking-[0.12em] text-muted">CHOOSE YOUR PACK</legend>
         {packs.map((p) => {
           const on = qty === p.qty;
+          const total = current !== null ? current * p.qty : null;
+          const saving = sale && regular !== null && current !== null ? (regular - current) * p.qty : 0;
+          const days = daysPerPack ? daysPerPack * p.qty : null;
           return (
             <label
               key={p.qty}
@@ -52,10 +64,19 @@ export function AddToCartPanel({ slug, name }: { slug: string; name: string }) {
               >
                 {on && <span className="h-2.5 w-2.5 rounded-full bg-berry" />}
               </span>
-              <span className="flex-1 font-display text-[13px] font-medium text-ink md:text-sm">
-                {p.label} <span className="font-normal text-muted">· {name}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-display text-[13px] font-medium text-ink md:text-sm">
+                  {p.label} <span className="font-normal text-muted">· {p.note}</span>
+                </span>
+                {(days || saving > 0) && (
+                  <span className="text-[11px] text-muted md:text-xs">
+                    {days && total !== null && `${days}-day supply · ${formatPrice(total / days)}/day`}
+                    {days && saving > 0 && " · "}
+                    {saving > 0 && <span className="font-medium text-danger">Save {formatPrice(saving)}</span>}
+                  </span>
+                )}
               </span>
-              <span className="hidden text-xs text-muted sm:block">{p.note}</span>
+              {total !== null && <span className="shrink-0 font-display text-sm font-semibold text-wine">{formatPrice(total)}</span>}
             </label>
           );
         })}

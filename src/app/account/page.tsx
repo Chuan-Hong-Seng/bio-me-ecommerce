@@ -36,7 +36,7 @@ export default function AccountPage() {
       <aside className="relative hidden aspect-[4/5] overflow-hidden bg-blush lg:sticky lg:top-32 lg:block lg:self-start">
         <Image src="/images/lifestyle/hair-model.jpg" alt="" fill sizes="45vw" className="object-cover object-[60%_center]" />
         <Link
-          href="/shop?goal=beauty"
+          href="/shop/beauty"
           className="absolute bottom-10 left-1/2 -translate-x-1/2 border border-white/90 px-8 py-3 text-[13px] tracking-[0.14em] text-white backdrop-blur-[2px] transition-colors hover:bg-white hover:text-ink"
         >
           SHOP BEAUTY

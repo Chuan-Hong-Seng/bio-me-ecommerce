@@ -68,7 +68,7 @@ export function WishlistEmpty({ picks, compact = false }: { picks: Product[]; co
               {goals.map((g) => (
                 <Link
                   key={g.id}
-                  href={`/shop?goal=${g.id}`}
+                  href={`/shop/${g.id}`}
                   className="press inline-flex h-8 items-center rounded-pill border border-line bg-paper px-3 text-[12px] font-medium text-ink-soft hover:border-berry hover:text-berry"
                 >
                   {g.label}

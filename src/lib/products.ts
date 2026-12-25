@@ -78,7 +78,7 @@ export const seedProducts: SeedProduct[] = [
     ],
     howToUse: "Mix 1 scoop (10.7 g) into 200–250 ml of water, once daily.",
     dietary: [],
-    certifications: ["cGMP certified", "HACCP certified", "Halal certified", "Lab tested", "USA formulation", "FDA registered facility"],
+    certifications: ["cGMP certified", "HACCP certified", "Halal certified", "Lab tested", "FDA registered facility"],
     contains: "Fish",
     price: 48,
     accent: "rose",
@@ -105,7 +105,7 @@ export const seedProducts: SeedProduct[] = [
     ],
     howToUse: "Adults chew 2 gummies daily.",
     dietary: gummyBadges,
-    certifications: ["Premium quality", "USA formulation"],
+    certifications: [],
     contains: null,
     price: 42,
     accent: "berry",
@@ -132,7 +132,7 @@ export const seedProducts: SeedProduct[] = [
     ],
     howToUse: null,
     dietary: gummyBadges,
-    certifications: ["Premium quality", "USA formulation"],
+    certifications: [],
     contains: null,
     price: 39.9,
     accent: "amber",
@@ -159,7 +159,7 @@ export const seedProducts: SeedProduct[] = [
     ],
     howToUse: null,
     dietary: gummyBadges,
-    certifications: ["Premium quality", "USA formulation"],
+    certifications: [],
     contains: null,
     price: 40,
     accent: "berry",
@@ -186,7 +186,7 @@ export const seedProducts: SeedProduct[] = [
     ],
     howToUse: "Adults chew 2 gummies daily with food.",
     dietary: gummyBadges,
-    certifications: ["Premium quality", "USA formulation"],
+    certifications: [],
     contains: null,
     price: 38,
     accent: "gold",
@@ -213,7 +213,7 @@ export const seedProducts: SeedProduct[] = [
     ],
     howToUse: "Take 1 gummy 30–60 minutes before bed.",
     dietary: gummyBadges,
-    certifications: ["Premium quality", "USA formulation"],
+    certifications: [],
     contains: null,
     price: 38.9,
     accent: "navy",
@@ -259,7 +259,8 @@ export function designFor(slug: string, index: number) {
   const seed = seedProducts.find((p) => p.slug === slug);
   return {
     accent: seed?.accent ?? accents[index % accents.length],
-    collectionNo: seed?.collectionNo ?? String(index + 1).padStart(2, "0"),
+    // Always the product's place in the catalogue, so the numbers run 01, 02, 03… with no gaps.
+    collectionNo: String(index + 1).padStart(2, "0"),
     tag: productTag[slug] as string | undefined,
   };
 }

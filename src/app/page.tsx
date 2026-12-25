@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CreditCard, Flame, QrCode, Truck } from "lucide-react";
+import { ArrowRight, CreditCard, QrCode, Truck } from "lucide-react";
 import { BrandEyebrow, BrandMark } from "@/components/brand-mark";
 import { ComingSoon, StaticHero } from "@/components/coming-soon";
 import { DietaryBadges } from "@/components/dietary-badges";
@@ -37,7 +37,7 @@ const slides: HeroSlide[] = [
   {
     href: "/products/hair-health-gummies",
     img: "/images/lifestyle/hair-model.jpg",
-    label: "BESTSELLER",
+    label: "BEAUTY EDIT",
     badge: ["ZERO", "SUGAR"],
     eyebrow: "HAIR HEALTH GUMMIES",
     title: "Healthier hair. More you.",
@@ -127,28 +127,19 @@ function SectionHead({ eyebrow, title, sub, cta }: { eyebrow: string; title: str
 
 /** Brand story: what the name means, told plainly. */
 
-/** Top sellers by units sold, each with its rank. */
+/** Featured products (ordered by units sold, with no ranking claims shown). */
 function Bestsellers({ products }: { products: Product[] }) {
   if (!products.length) return null;
   return (
     <section id="bestsellers" className="mx-auto w-full max-w-[1440px] scroll-mt-28 px-4 md:px-6">
-      <SectionHead eyebrow="MOST LOVED · BEST SELLERS" title="Best sellers" sub="The BioMe favourites shoppers come back for." cta={{ href: "/shop", label: "Shop all" }} />
-      <ol className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible">
-        {products.map((p, i) => (
-          <li key={p.slug} className="flex w-[68%] shrink-0 snap-start flex-col gap-2.5 sm:w-[42%] md:w-auto">
-            <span className="flex items-center gap-2">
-              <span className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-display text-sm font-bold tabular-nums ${i === 0 ? "bg-berry text-white" : "bg-tint-berry text-wine"}`}>
-                {i + 1}
-              </span>
-              <span className="inline-flex items-center gap-1 font-display text-[11px] font-semibold tracking-[0.12em] text-ink-soft md:text-xs">
-                {i === 0 && <Flame className="h-3.5 w-3.5 text-berry" aria-hidden />}
-                {i === 0 ? "NO. 1 BEST SELLER" : `TOP ${i + 1}`}
-              </span>
-            </span>
+      <SectionHead eyebrow="FEATURED" title="Featured picks" sub="A good place to start with BioMe." cta={{ href: "/shop", label: "Shop all" }} />
+      <ul className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible">
+        {products.map((p) => (
+          <li key={p.slug} className="flex w-[68%] shrink-0 snap-start flex-col sm:w-[42%] md:w-auto">
             <ProductCard product={p} className="flex-1 rounded-[24px] border border-wine/15 transition-shadow hover:shadow-lift" />
           </li>
         ))}
-      </ol>
+      </ul>
     </section>
   );
 }
@@ -188,7 +179,7 @@ export default async function Home() {
         <SectionHead eyebrow="SHOP BY GOAL" title="What does your body need?" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
           {goals.map((g) => (
-            <Link key={g.id} href={`/shop?goal=${g.id}`} className="group relative aspect-[4/5] overflow-hidden rounded-[24px] border border-wine/10 bg-blush">
+            <Link key={g.id} href={`/shop/${g.id}`} className="group relative aspect-[4/5] overflow-hidden rounded-[24px] border border-wine/10 bg-blush">
               <Image src={goalImage[g.id] ?? products.find((p) => p.goal === g.id)?.images.card ?? "/images/brand/logo-card-light.jpg"} alt="" fill sizes="(min-width: 768px) 340px, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.05]" />
               <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_50%,color-mix(in_oklab,var(--color-wine-deep)_80%,transparent)_100%)]" />
               <span className="absolute inset-x-3 bottom-3 flex flex-col items-start gap-1.5 md:inset-x-5 md:bottom-5">
@@ -223,7 +214,7 @@ export default async function Home() {
               <span className="text-highlight">Real nutrients.</span>
             </h2>
             <p className="max-w-[460px] leading-relaxed text-white/80">
-              Our gummies are made without sugar, gelatin or gluten, and are suitable for vegans. Every product is premium quality and made to a USA formulation.
+              Our gummies are made without sugar, gelatin or gluten, and are suitable for vegans. Marine Collagen Powder is not vegan: it contains fish.
             </p>
             <DietaryBadges tone="dark" items={["Zero sugar", "Vegan", "Gelatin free", "Gluten free"]} />
             {fishProducts.length > 0 && <p className="text-xs text-white/55">{fishProducts.join(", ")} {fishProducts.length === 1 ? "contains" : "contain"} fish.</p>}

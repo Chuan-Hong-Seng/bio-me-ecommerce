@@ -97,7 +97,7 @@ function NewCategory({ nextOrder }: { nextOrder: number }) {
               className={input}
             />
           </Field>
-          <Field label="URL name" htmlFor="cat-slug" hint={slug ? `biome.sg/shop?goal=${slug}` : "Filled in from the name"}>
+          <Field label="URL name" htmlFor="cat-slug" hint={slug ? `biome.sg/shop/${slug}` : "Filled in from the name"}>
             <input
               id="cat-slug"
               name="slug"
@@ -211,7 +211,7 @@ function CategoryRow({ category, maxProducts, n }: { category: Category; maxProd
         </td>
         <td className={td}>
           <span className="inline-flex items-center rounded-md bg-[#f4f4ef] px-2 py-1 font-mono text-[11px]">
-            <span className="text-faint">/shop?goal=</span>
+            <span className="text-faint">/shop/</span>
             <span className="text-ink">{category.slug}</span>
           </span>
         </td>

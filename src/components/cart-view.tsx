@@ -32,7 +32,7 @@ function EmptyCart({ products, goals, deliveryText }: { products: Product[]; goa
               {goals.map((g) => (
                 <li key={g.id}>
                   <Link
-                    href={`/shop?goal=${g.id}`}
+                    href={`/shop/${g.id}`}
                     className="press inline-flex h-8 items-center rounded-pill border border-line bg-paper px-3 text-[12px] font-medium text-ink-soft hover:border-berry hover:text-berry"
                   >
                     {g.label}

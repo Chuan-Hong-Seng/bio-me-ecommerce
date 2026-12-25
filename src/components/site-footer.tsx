@@ -8,8 +8,8 @@ import { company, formatPrice, social, store, support } from "@/lib/store-config
 
 const promises = (delivery: DeliverySettings) => [
   { icon: Truck, title: deliveryLine(delivery, formatPrice), sub: delivery.freeOver !== null && delivery.fee > 0 ? `Island-wide in Singapore · ${formatPrice(delivery.fee)} below that` : "Island-wide in Singapore" },
-  { icon: Leaf, title: "Zero sugar, vegan", sub: "Gelatin and gluten free" },
-  { icon: BadgeCheck, title: "USA formulation", sub: "Premium quality ingredients" },
+  { icon: Leaf, title: "Zero sugar, vegan gummies", sub: "Marine Collagen Powder contains fish" },
+  { icon: BadgeCheck, title: "Guest checkout", sub: "No account needed to order" },
   { icon: ShieldCheck, title: "Secure checkout", sub: "Card, PayNow and wallets" },
 ];
 
@@ -66,7 +66,7 @@ export async function SiteFooter() {
         <div className="col-span-2 flex flex-col gap-3 md:col-span-1">
           <Image src="/images/brand/logo-light.png" alt="BioMe wellness" width={1140} height={565} className="h-10 w-auto self-start md:h-14" />
           <p className="hidden max-w-[340px] text-sm leading-relaxed md:block">
-            Premium quality supplements, USA formulation. Zero sugar, vegan gummies for every day, and for every body.
+            Zero sugar, vegan gummies for every day, and for every body. Marine Collagen Powder contains fish.
           </p>
           <SocialLinks />
         </div>
@@ -74,7 +74,7 @@ export async function SiteFooter() {
         <FooterColumn title="SHOP">
           <FooterLink href="/shop">Shop all</FooterLink>
           {goals.map((g) => (
-            <FooterLink key={g.id} href={`/shop?goal=${g.id}`}>
+            <FooterLink key={g.id} href={`/shop/${g.id}`}>
               {g.label}
             </FooterLink>
           ))}

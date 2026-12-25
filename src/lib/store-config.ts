@@ -9,7 +9,6 @@ export const store = {
   currencyLabel: "SGD $",
   /** Offered through Stripe Checkout. No cash on delivery. */
   paymentMethods: ["Card", "PayNow", "Apple Pay", "Google Pay"],
-  trustLine: "Premium quality · USA formulation",
   /** WhatsApp number in international format without "+", e.g. "6591234567". Empty hides the chat button. */
   whatsapp: "6582743834",
 };
@@ -39,7 +38,7 @@ export const social = {
 export const promo = {
   title: "Better Bio. Better Me.",
   cta: { label: "Shop the range", href: "/shop" },
-  marquee: ["Better Bio. Better Me.", "Zero sugar", "Vegan gummies", "Gelatin free", "Gluten free", "USA formulation", "Premium quality"],
+  marquee: ["Better Bio. Better Me.", "Zero sugar", "Vegan gummies", "Gelatin free", "Gluten free", "Delivered in Singapore"],
 };
 
 /** Brand story used on the home page. */
@@ -49,7 +48,7 @@ export const brand = {
     { word: "me", kind: "pronoun", meaning: "You, every day. Hair, sleep, energy and digestion: the small things that add up." },
   ],
   statement: "BioMe is where the two meet. Simple, clean supplements made to fit real routines, for every body.",
-  facts: ["Zero sugar gummies", "Vegan and gelatin free", "Gluten free", "USA formulation"],
+  facts: ["Zero sugar gummies", "Vegan and gelatin free gummies", "Gluten free", "Delivered in Singapore"],
 };
 
 const money = new Intl.NumberFormat("en-SG", { style: "currency", currency: store.currency, currencyDisplay: "narrowSymbol" });

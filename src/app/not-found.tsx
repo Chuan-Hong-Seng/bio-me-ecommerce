@@ -18,7 +18,7 @@ async function Suggestions() {
           {goals.map((g) => (
             <Link
               key={g.id}
-              href={`/shop?goal=${g.id}`}
+              href={`/shop/${g.id}`}
               className="inline-flex h-11 items-center rounded-pill border border-line bg-white px-5 text-[13px] font-semibold tracking-[0.04em] text-ink transition-colors hover:border-ink"
             >
               {g.label}

@@ -16,7 +16,7 @@ import { useWishlist } from "@/lib/wishlist";
 /** Bold pill links on the left of the nav. */
 const pills = [
   { href: "/shop?sort=new", label: "New", className: "border border-wine/15 bg-coral text-wine", dot: true },
-  { href: "/#bestsellers", label: "Bestsellers", className: "text-wine", star: true },
+  { href: "/#bestsellers", label: "Featured", className: "text-wine", star: true },
   { href: "/shop?sale=1", label: "Sale", className: "border border-wine/15 bg-sun text-wine" },
   { href: "/#goals", label: "Shop by goal", className: "border border-wine/15 bg-mint text-wine", grid: true },
 ];
@@ -121,7 +121,7 @@ function HeaderView({ search, pathname }: { search: URLSearchParams | null; path
       dialog.close();
     };
   }, [open]);
-  const textLinks = goals.map((g) => ({ href: `/shop?goal=${g.id}`, label: g.label }));
+  const textLinks = goals.map((g) => ({ href: `/shop/${g.id}`, label: g.label }));
 
   return (
     <header className="sticky top-0 z-30 has-[[role=dialog]]:z-50 border-b border-line bg-paper/95 backdrop-blur">
@@ -227,7 +227,7 @@ function HeaderView({ search, pathname }: { search: URLSearchParams | null; path
                 <nav aria-label="Shop by goal" className="flex flex-col gap-2">
                   <p className="px-1 font-display text-[11px] font-semibold tracking-[0.16em] text-muted">SHOP BY GOAL</p>
                   {goals.map((g) => {
-                    const href = `/shop?goal=${g.id}`;
+                    const href = `/shop/${g.id}`;
                     const photo = products.find((p) => p.goal === g.id)?.images.card;
                     const on = active(href);
                     return (

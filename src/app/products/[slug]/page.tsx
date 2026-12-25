@@ -21,6 +21,15 @@ import { JsonLd } from "@/components/json-ld";
 import type { Product } from "@/lib/products";
 import { formatPrice, store } from "@/lib/store-config";
 
+/** How many days one pack lasts, from "30 servings" in the size or "chew 2 gummies" in the directions. Null when we can't tell. */
+function daysPerPack(p: Product): number | null {
+  const servings = p.size.match(/(\d+)\s*servings/i);
+  if (servings) return Number(servings[1]);
+  const count = p.size.match(/(\d+)\s*gumm/i);
+  const dose = p.howToUse?.match(/(\d+)\s*gumm/i);
+  return count && dose && Number(dose[1]) > 0 ? Math.floor(Number(count[1]) / Number(dose[1])) : null;
+}
+
 function productUrl(slug: string) {
   return new URL(`/products/${encodeURIComponent(slug)}`, siteOrigin()).href;
 }
@@ -57,7 +66,7 @@ async function ProductLd({ p }: { p: Product }) {
   const crumbs = [
     ["Home", "/"],
     ["Shop", "/shop"],
-    [p.goalLabel, `/shop?goal=${p.goal}`],
+    [p.goalLabel, `/shop/${p.goal}`],
     [p.name, `/products/${encodeURIComponent(p.slug)}`],
   ];
   return (
@@ -119,7 +128,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
           Shop
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-faint" aria-hidden />
-        <Link href={`/shop?goal=${p.goal}`} className="hover:text-ink">
+        <Link href={`/shop/${p.goal}`} className="hover:text-ink">
           {p.goalLabel}
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-faint" aria-hidden />
@@ -133,7 +142,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-display text-xs font-semibold tracking-[0.16em] text-berry">NO. {p.collectionNo}</span>
             <span aria-hidden className="h-1 w-1 rounded-full bg-faint" />
-            <Link href={`/shop?goal=${p.goal}`} className="font-display text-xs font-semibold tracking-[0.16em] text-ink-soft hover:text-berry">
+            <Link href={`/shop/${p.goal}`} className="font-display text-xs font-semibold tracking-[0.16em] text-ink-soft hover:text-berry">
               {p.goalLabel.toUpperCase()}
             </Link>
           </div>
@@ -160,7 +169,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
           )}
 
           <div className="mt-5 flex flex-col gap-3 border-t border-line pt-5 md:mt-6 md:pt-6">
-            <AddToCartPanel slug={p.slug} name={p.name} />
+            <AddToCartPanel product={p} daysPerPack={daysPerPack(p)} />
             <WishlistButton slug={p.slug} name={p.name} variant="full" />
             <ProductShare name={p.name} url={productUrl(p.slug)} />
           </div>
@@ -169,7 +178,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
             {[
               { icon: Truck, title: "Delivery", text: p.deliveryTime || (delivery.fee === 0 ? "Free" : delivery.freeOver !== null ? `${formatPrice(delivery.fee)} · free over ${formatPrice(delivery.freeOver)}` : formatPrice(delivery.fee)), showOnMobile: true },
               { icon: ShieldCheck, title: "Secure checkout", text: "Card, PayNow, Apple Pay" },
-              { icon: BadgeCheck, title: "Quality tested", text: "USA formulation" },
+              { icon: BadgeCheck, title: "Guest checkout", text: "No account needed" },
             ].map((t) => (
               <li key={t.title} className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2.5 sm:text-left">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-mint-deep md:h-9 md:w-9">
@@ -182,6 +191,10 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
               </li>
             ))}
           </ul>
+
+          <Suspense fallback={null}>
+            <ProductCertificates slug={p.slug} />
+          </Suspense>
 
           {p.highlights.length > 0 && (
             <div className="mt-6 md:mt-8">
@@ -234,10 +247,6 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
                 </details>
               ))}
           </div>
-
-          <Suspense fallback={null}>
-            <ProductCertificates slug={p.slug} />
-          </Suspense>
 
           <p className="mt-5 text-xs leading-relaxed text-faint">
             Food supplements should not replace a varied, balanced diet. Speak to your doctor before use if you are pregnant, nursing or taking medication.

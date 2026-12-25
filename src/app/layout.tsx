@@ -19,7 +19,7 @@ const poppins = Poppins({
   style: ["normal", "italic"],
 });
 
-const description = "Zero sugar, vegan gummies and marine collagen for beauty, immunity, sleep and digestion. USA formulation, delivered across Singapore.";
+const description = "Zero sugar, vegan gummies and marine collagen (contains fish) for beauty, immunity, sleep and digestion, delivered across Singapore.";
 const shareImage = { url: "/images/banners/range-lineup.jpg", width: 1600, height: 900, alt: "The BioMe Wellness range" };
 
 export const metadata: Metadata = {
