@@ -8,11 +8,11 @@ import { startCheckout, type CheckoutState } from "@/app/checkout/actions";
 import { useCartLines, usePromoCode } from "@/lib/cart";
 import { checkCode, parsePromo, pricing, todaySG } from "@/lib/promotions";
 import { normalizePhone, phoneCountries, phoneCountry } from "@/lib/phone";
-import { deliveryCountries, deliveryCountry, tidyPostcode } from "@/lib/countries";
+import { deliveryCountry, tidyPostcode, type DeliveryCountry } from "@/lib/countries";
 import { normalizeUnit } from "@/lib/sg-address";
 import { formatPrice } from "@/lib/store-config";
 import { useCatalog } from "./catalog-provider";
-import { checkoutDeliveryNote, deliveryFor } from "@/lib/delivery-rules";
+import { checkoutDeliveryNote, deliveryFor, rateFor, shippingCountries } from "@/lib/delivery-rules";
 import { StripeMark } from "./stripe-mark";
 
 type Defaults = { name: string; email: string; phone: string; phoneCountry: string; address: string; unit: string; city: string; postalCode: string; country: string };
@@ -49,8 +49,20 @@ type Lookup = { state: "idle" | "loading" | "found" | "missing" | "off"; buildin
  * Country, postcode and street. In Singapore the postal code fills in the street (OneMap);
  * elsewhere the shopper types the city and street, and the postcode is checked for that country.
  */
-function AddressFields({ defaults, autofill: autofillSG }: { defaults: Defaults; autofill: boolean }) {
-  const [country, setCountry] = useState(deliveryCountry(defaults.country));
+function AddressFields({
+  defaults,
+  autofill: autofillSG,
+  country,
+  countries,
+  onCountry,
+}: {
+  defaults: Defaults;
+  autofill: boolean;
+  country: DeliveryCountry;
+  /** Countries we deliver to (Admin → Delivery). */
+  countries: DeliveryCountry[];
+  onCountry: (c: DeliveryCountry) => void;
+}) {
   const sg = country.code === "SG";
   const autofill = autofillSG && sg;
   const [postal, setPostal] = useState(defaults.postalCode);
@@ -98,12 +110,12 @@ function AddressFields({ defaults, autofill: autofillSG }: { defaults: Defaults;
               autoComplete="country"
               value={country.code}
               onChange={(e) => {
-                setCountry(deliveryCountry(e.target.value));
+                onCountry(deliveryCountry(e.target.value));
                 setLookup({ state: "idle" });
               }}
               className={`${field} cursor-pointer appearance-none pr-6`}
             >
-              {deliveryCountries.map((c) => (
+              {countries.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.flag} {c.name}
                 </option>
@@ -256,6 +268,10 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
   const lines = useCartLines();
   const promoRaw = usePromoCode();
   const { getProduct, delivery: deliverySettings, today } = useCatalog();
+  // Only countries turned on in Admin → Delivery; a saved address elsewhere starts on Singapore.
+  const countries = shippingCountries(deliverySettings);
+  const [country, setCountry] = useState(() => countries.find((c) => c.code === defaults.country) ?? countries[0]);
+  const rate = rateFor(deliverySettings, country.code) ?? deliverySettings;
   const [state, action, pending] = useActionState<CheckoutState, FormData>(async (prev, data) => {
     const result = await startCheckout(prev, data);
     // Hand off to Stripe; the cart is cleared on the success page.
@@ -273,7 +289,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
   const promo = parsePromo(promoRaw);
   const code = promo ? checkCode(promo, subtotal, todaySG()) : null;
   const discount = code?.ok ? (code.discount ?? 0) : 0;
-  const delivery = subtotal === null ? null : deliveryFor(Math.max(0, subtotal - discount), deliverySettings);
+  const delivery = subtotal === null ? null : deliveryFor(Math.max(0, subtotal - discount), rate);
   const total = subtotal === null || delivery === null ? null : subtotal - discount + delivery;
 
   if (rows.length === 0) {
@@ -334,7 +350,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
         </div>
 
         <div className="flex flex-col gap-6">
-          <Heading aside={<span className="text-xs text-muted">{checkoutDeliveryNote(deliverySettings, formatPrice)}</span>}>Delivery address</Heading>
+          <Heading aside={<span className="text-xs text-muted">{[checkoutDeliveryNote(rate, formatPrice), rate.eta].filter(Boolean).join(" · ")}</span>}>Delivery address</Heading>
           <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
             <Field label="First name">
               <input name="firstName" required autoComplete="given-name" defaultValue={first} className={field} />
@@ -343,7 +359,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
               <input name="lastName" autoComplete="family-name" defaultValue={last} className={field} />
             </Field>
           </div>
-          <AddressFields defaults={defaults} autofill={autofill} />
+          <AddressFields defaults={defaults} autofill={autofill} country={country} countries={countries} onCountry={setCountry} />
           {!guest && (
             <label className="flex w-fit items-center gap-2.5 text-sm text-ink-soft">
               <input type="checkbox" name="save" defaultChecked className="h-4 w-4 accent-[var(--color-berry)]" />
@@ -410,7 +426,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
               </div>
             )}
             <div className="flex justify-between">
-              <dt>Delivery fee</dt>
+              <dt>Delivery{country.code !== "SG" && ` to ${country.name}`}</dt>
               <dd className="tabular-nums">{delivery === null ? "—" : formatPrice(delivery)}</dd>
             </div>
             <div className="mt-2 flex items-baseline justify-between border-t border-ink/10 pt-5 text-ink">
@@ -448,7 +464,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="text-[15px] text-ink">Tracked delivery</span>
-              <span className="text-xs text-muted">{delivery === 0 ? "Free delivery." : `${formatPrice(delivery ?? deliverySettings.fee)} delivery.`} {guest ? "We give you a link to track your order." : "Track your order from My Account."}</span>
+              <span className="text-xs text-muted">{delivery === 0 ? "Free delivery." : `${formatPrice(delivery ?? rate.fee)} delivery.`}{rate.eta && ` Arrives in ${rate.eta}.`} {guest ? "We give you a link to track your order." : "Track your order from My Account."}</span>
             </span>
           </li>
         </ul>

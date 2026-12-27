@@ -159,7 +159,7 @@ function PromoBox({ subtotal }: { subtotal: number | null }) {
 
 export function CartView() {
   const { products, goals } = useCatalog();
-  const { rows, count, regularTotal, subtotal, saleSavings, hasSale, code, codeDiscount, deliveryFee, total, toFreeDelivery, delivery } = useCartSummary();
+  const { overseas, rows, count, regularTotal, subtotal, saleSavings, hasSale, code, codeDiscount, deliveryFee, total, toFreeDelivery, delivery } = useCartSummary();
 
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-5 px-4 pb-16 pt-6 sm:px-6 md:gap-6 md:pb-24 md:pt-12">
@@ -256,10 +256,11 @@ export function CartView() {
                 </div>
               )}
               <div className="flex justify-between">
-                <dt>Delivery</dt>
+                <dt>Delivery{overseas && " in Singapore"}</dt>
                 <dd className={deliveryFee === 0 ? "font-semibold text-success" : undefined}>{deliveryFee === null ? "Calculated at checkout" : deliveryFee === 0 ? "Free" : formatPrice(deliveryFee)}</dd>
               </div>
             </dl>
+            {overseas && <p className="-mt-2 text-xs text-muted">Delivering overseas? You&apos;ll see the fee for your country at checkout.</p>}
             <span className="h-0.5 bg-line-soft" />
             <p className="flex items-baseline justify-between rounded-2xl bg-blush px-4 py-3">
               <b className="font-display text-lg">Total</b>

@@ -11,7 +11,8 @@ import { notifyOrder } from "./notifications";
 import { sendOrderEmail } from "./order-emails";
 import { findPromoForCart } from "./promo-data";
 import { checkCode, pricing, todaySG } from "./promotions";
-import { deliveryFor } from "./delivery-rules";
+import { deliveryCountry } from "./countries";
+import { deliveryFor, rateFor } from "./delivery-rules";
 import { readDelivery } from "./delivery-settings";
 import { getStripe } from "./stripe";
 
@@ -21,8 +22,10 @@ export type ShippingInput = { title?: string; name: string; phone: string; addre
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const cents = (n: number) => Math.round(n * 100);
 
-/** Prices the cart from the live catalogue. Returns an error a shopper can act on. */
-export async function priceCart(lines: CartLine[], promoInput: string) {
+/** Prices the cart from the live catalogue, with delivery to `country`. Returns an error a shopper can act on. */
+export async function priceCart(lines: CartLine[], promoInput: string, country: string) {
+  const rate = rateFor(await readDelivery(), country);
+  if (!rate) return { error: `Sorry, we don't deliver to ${deliveryCountry(country).name} yet.` } as const;
   const { products } = await getCatalog();
   const items = [];
   for (const line of lines) {
@@ -46,7 +49,7 @@ export async function priceCart(lines: CartLine[], promoInput: string) {
     promo = { code: found.promo.code, discount: check.discount ?? 0 };
   }
   const discount = promo?.discount ?? 0;
-  const deliveryFee = deliveryFor(Math.max(0, subtotal - discount), await readDelivery());
+  const deliveryFee = deliveryFor(Math.max(0, subtotal - discount), rate);
   const total = round2(subtotal - discount + deliveryFee);
   return { items, subtotal, promo, discount, deliveryFee, total } as const;
 }
@@ -113,7 +116,7 @@ export async function createOrderAndSession(user: { id: string | null; email: st
       {
         shipping_rate_data: {
           type: "fixed_amount",
-          display_name: "Standard delivery",
+          display_name: shipping.country && shipping.country !== "SG" ? `Delivery to ${deliveryCountry(shipping.country).name}` : "Standard delivery",
           fixed_amount: { amount: cents(priced.deliveryFee), currency: "sgd" },
         },
       },

@@ -56,7 +56,7 @@ export function CartDrawer() {
 function Drawer() {
   const { open, note } = useCartDrawer();
   const ref = useRef<HTMLDialogElement>(null);
-  const { rows, count, subtotal, deliveryFee, total, toFreeDelivery, delivery } = useCartSummary();
+  const { overseas, rows, count, subtotal, deliveryFee, total, toFreeDelivery, delivery } = useCartSummary();
   const { today } = useCatalog();
   const crossSell = useCrossSell();
 
@@ -170,7 +170,7 @@ function Drawer() {
                 <dd>{formatPrice(subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt>Delivery</dt>
+                <dt>Delivery{overseas && " in Singapore"}</dt>
                 <dd className={deliveryFee === 0 ? "font-semibold text-success" : undefined}>{deliveryFee === null ? "Calculated at checkout" : deliveryFee === 0 ? "Free" : formatPrice(deliveryFee)}</dd>
               </div>
               <div className="flex justify-between pt-1 text-base font-semibold text-ink">
@@ -178,6 +178,7 @@ function Drawer() {
                 <dd>{formatPrice(total)}</dd>
               </div>
             </dl>
+            {overseas && <p className="-mt-1.5 text-xs text-muted">Overseas delivery fee is shown at checkout.</p>}
             {total !== null && (
               <Link href="/checkout" onClick={() => cartDrawer.close()} className="press inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-berry font-semibold text-white hover:bg-berry-deep">
                 Checkout <ArrowRight className="size-4" aria-hidden />

@@ -160,7 +160,7 @@ export default async function ProductPage(props: PageProps<"/products/[slug]">) 
           <p className="mt-2.5 flex items-center gap-2 text-[13px] text-ink-soft">
             <span aria-hidden className={`size-2 rounded-full ${p.inStock ? "bg-success" : "bg-danger"}`} />
             <span className={p.inStock ? "font-medium text-success" : "font-medium text-danger"}>{p.inStock ? "In stock" : "Out of stock"}</span>
-            {p.inStock && p.deliveryTime && <span>· Delivery {p.deliveryTime}</span>}
+            {p.inStock && (p.deliveryTime || delivery.eta) && <span>· Singapore delivery {p.deliveryTime || delivery.eta}</span>}
           </p>
 
           <ul className="mt-4 flex flex-wrap gap-1.5 text-xs text-ink-soft md:mt-5 md:gap-2 md:text-[13px]">

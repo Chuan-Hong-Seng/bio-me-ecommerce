@@ -14,7 +14,7 @@ async function Delivery() {
 export default function DeliveryPage() {
   return (
     <>
-      <PageHeader title="Delivery" text="Set what shoppers pay for delivery in Singapore." />
+      <PageHeader title="Delivery" text="Set what shoppers pay for delivery in Singapore, and which other countries we deliver to." />
       <Suspense fallback={<TableSkeleton />}>
         <Delivery />
       </Suspense>

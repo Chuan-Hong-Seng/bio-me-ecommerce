@@ -57,7 +57,7 @@ export async function startCheckout(_prev: CheckoutState, form: FormData): Promi
     return { error: "We couldn't read your cart. Please go back to the cart and try again." };
   }
 
-  const priced = await priceCart(lines, text(form, "promo", 40));
+  const priced = await priceCart(lines, text(form, "promo", 40), country.code);
   if ("error" in priced) return { error: priced.error };
 
   if (!session) {

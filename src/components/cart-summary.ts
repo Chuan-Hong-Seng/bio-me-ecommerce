@@ -32,5 +32,8 @@ export function useCartSummary() {
   const toFreeDelivery =
     afterDiscount !== null && delivery.fee > 0 && delivery.freeOver !== null && afterDiscount < delivery.freeOver ? delivery.freeOver - afterDiscount : null;
 
-  return { rows, count, regularTotal, subtotal, saleSavings, hasSale, code, codeDiscount, afterDiscount, deliveryFee, total, toFreeDelivery, delivery };
+  /** True when Admin delivers overseas too: the fee above is Singapore's, other countries see theirs at checkout. */
+  const overseas = Object.keys(delivery.overseas).length > 0;
+
+  return { overseas, rows, count, regularTotal, subtotal, saleSavings, hasSale, code, codeDiscount, afterDiscount, deliveryFee, total, toFreeDelivery, delivery };
 }
