@@ -4,7 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins/admin";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { headers } from "next/headers";
-import { localVerificationCode, sendVerificationEmail, verificationExpiresIn } from "./email-delivery";
+import { localVerificationCode, sendPasswordResetEmail, sendVerificationEmail, verificationExpiresIn } from "./email-delivery";
 import { getPool } from "./db";
 
 /** Google sign-in is on once both keys are set (see README). */
@@ -25,6 +25,15 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     requireEmailVerification: true,
+    revokeSessionsOnPasswordReset: true,
+    // Customers only. Staff reset their password with the store owner, not by email.
+    async sendResetPassword({ user, url, token }) {
+      if ((user as { role?: string | null }).role === "admin") {
+        await getPool().query(`DELETE FROM verification WHERE identifier = $1`, [`reset-password:${token}`]);
+        return;
+      }
+      await sendPasswordResetEmail({ email: user.email, resetUrl: url, firstName: user.name });
+    },
   },
   socialProviders: googleEnabled
     ? {

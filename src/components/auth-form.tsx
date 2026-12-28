@@ -20,6 +20,7 @@ export function AuthForm({
   google = false,
   oauthError = false,
   verified = false,
+  reset = false,
 }: {
   mode: "sign-in" | "sign-up";
   next?: string;
@@ -28,6 +29,8 @@ export function AuthForm({
   /** Came back from Google with an error. */
   oauthError?: boolean;
   verified?: boolean;
+  /** Password was just reset. */
+  reset?: boolean;
 }) {
   const router = useRouter();
   const [error, setError] = useState(oauthError ? "Google sign-in didn't finish. Please try again." : "");
@@ -139,6 +142,7 @@ export function AuthForm({
       )}
 
       {(verified || verifiedEmail) && <p role="status" className="rounded-xl bg-success-soft p-3 text-sm text-success">Email verified. Sign in to continue.</p>}
+      {reset && <p role="status" className="rounded-xl bg-success-soft p-3 text-sm text-success">Password updated. Sign in with your new password.</p>}
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate={false}>
         {isUp && (
           <label className="flex flex-col gap-1.5">
@@ -153,7 +157,13 @@ export function AuthForm({
         <label className="flex flex-col gap-1.5">
           <span className="flex items-baseline justify-between text-[13px] font-medium text-ink">
             Password
-            {isUp && <span className="text-xs font-normal text-muted">At least 8 characters</span>}
+            {isUp ? (
+              <span className="text-xs font-normal text-muted">At least 8 characters</span>
+            ) : (
+              <Link href="/forgot-password" className="text-xs font-normal text-muted underline-offset-4 hover:text-ink hover:underline">
+                Forgot password?
+              </Link>
+            )}
           </span>
           <span className="relative">
             <input

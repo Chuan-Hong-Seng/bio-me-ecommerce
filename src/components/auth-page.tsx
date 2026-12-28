@@ -25,8 +25,8 @@ const panel: Record<Mode, { image: string; position: string; title: string; text
 
 
 async function FormForRequest({ mode, searchParams }: { mode: Mode; searchParams: SP }) {
-  const { next, error, verified } = await searchParams;
-  return <AuthForm mode={mode} google={googleEnabled} next={typeof next === "string" ? next : undefined} oauthError={error === "google"} verified={verified === "1"} />;
+  const { next, error, verified, reset } = await searchParams;
+  return <AuthForm mode={mode} google={googleEnabled} next={typeof next === "string" ? next : undefined} oauthError={error === "google"} verified={verified === "1"} reset={reset === "1"} />;
 }
 
 /** Split layout that fills the screen under the sticky header (100svh minus the header): brand image on the left (desktop), form on the right. */
