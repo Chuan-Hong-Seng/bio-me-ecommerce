@@ -19,9 +19,36 @@ const minus = (n: number | null) => (n === null ? null : -n);
 
 function EmptyCart({ products, goals, deliveryText }: { products: Product[]; goals: GoalInfo[]; deliveryText: string }) {
   const suggestions = products.filter((p) => p.inStock).slice(0, 6);
+  const promo = parsePromo(usePromoCode());
 
   return (
     <div className="flex flex-col gap-6 md:gap-8">
+      {promo && (
+        <section className="flex items-stretch overflow-hidden rounded-[24px] border border-berry/15 bg-white shadow-card">
+          <div className="flex shrink-0 flex-col items-center justify-center gap-0.5 bg-berry px-5 py-4 text-white sm:px-7">
+            <span className="font-serif text-2xl leading-none font-medium tracking-tight sm:text-[28px]">{promo.type === "percent" ? `${promo.value}%` : `S$${promo.value}`}</span>
+            <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-white/75">off</span>
+          </div>
+          <div className="flex min-w-0 flex-1 items-center gap-3 border-l-2 border-dashed border-berry/20 px-4 py-3.5 sm:px-5">
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-muted">Your code is saved</p>
+              <p className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="rounded-md border border-dashed border-berry/40 bg-blush-soft px-2 py-0.5 font-mono text-[13px] font-semibold tracking-[0.08em] text-berry-deep">{promo.code}</span>
+                <span className="text-sm text-ink-soft">{promo.description}</span>
+              </p>
+              <p className="mt-1 text-xs text-muted">Add products and it comes off at checkout.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPromoCode("")}
+              aria-label={`Remove code ${promo.code}`}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-blush hover:text-wine"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        </section>
+      )}
       <section className="flex flex-col gap-4 rounded-[24px] border border-line bg-white p-4 shadow-card sm:flex-row sm:items-center sm:gap-5 sm:p-5">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-blush text-berry">
           <ShoppingBag className="size-5" strokeWidth={1.7} aria-hidden />

@@ -1,12 +1,13 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { Check, CircleCheck, Copy, Pause, Pencil, Play, Plus, Receipt, Tag, Trash2, Wallet, X } from "lucide-react";
+import { Check, CircleCheck, Copy, Pause, Pencil, Play, Plus, Receipt, Share2, Tag, Trash2, Wallet, X } from "lucide-react";
 import { deletePromo, savePromo, setPromoActive } from "@/app/admin/(portal)/promo-actions";
 import type { FormState } from "@/app/admin/(portal)/catalog-actions";
 import type { Promo, PromoStatus } from "@/lib/promo-data";
 import { codeValueLabel, formatDay } from "@/lib/promotions";
-import { Card, Field, FormMessage, PageHeader, buttonPrimary, buttonSecondary, input, money, row, rowNumber, table, tableWrap, tbody, td, tdNo, th, thNo, thead } from "./admin-ui";
+import { productionOrigin } from "@/lib/site-url";
+import { Card, Field, FormMessage, PageHeader, buttonPrimary, buttonSecondary, input, money, row, rowNumber, table, tableWrap, tbody, td, tdNo, textarea, th, thNo, thead } from "./admin-ui";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Pagination } from "./pagination";
 import { ClearButton, FilterSelect, SearchBox, toolbarRow, type Filter } from "./table-toolbar";
@@ -77,6 +78,66 @@ function CopyCode({ code }: { code: string }) {
         {copied ? <Check className="h-3.5 w-3.5 text-success" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
       </button>
     </Tooltip>
+  );
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        } catch {
+          // Clipboard blocked: the text is still selectable.
+        }
+      }}
+      className={`${buttonSecondary} shrink-0`}
+    >
+      {copied ? <Check className="h-4 w-4 text-success" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+      {copied ? "Copied" : label}
+    </button>
+  );
+}
+
+/** Link and ready-made caption for posting a code on Facebook. The link applies the code in the shopper's cart. */
+function SharePanel({ promo }: { promo: Promo }) {
+  const link = `${productionOrigin}/?promo=${promo.code}`;
+  const caption = [
+    `${codeValueLabel(promo)} at BioMe Wellness with code ${promo.code}${promo.minSpend ? ` on orders over S$${promo.minSpend}` : ""}.`,
+    promo.expiresOn ? `Ends ${formatDay(promo.expiresOn)}.` : "",
+    `Tap to shop, the code is added for you: ${link}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className="flex flex-col gap-4 px-6 py-5">
+      {promo.status !== "active" && (
+        <p className="rounded-lg bg-sun/40 px-3.5 py-2.5 text-xs text-ink">
+          This code is {statusStyle[promo.status].label.toLowerCase()}, so shoppers won&apos;t get the discount from this link yet.
+        </p>
+      )}
+      <Field label="Share link" htmlFor="share-link" hint="Anyone who opens it gets the code in their cart.">
+        <div className="flex gap-2">
+          <input id="share-link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} className={`${input} font-mono text-[12px]`} />
+          <CopyButton text={link} label="Copy" />
+        </div>
+      </Field>
+      <Field label="Post text" htmlFor="share-caption" hint="Paste into the Facebook post, or write your own.">
+        <textarea id="share-caption" readOnly rows={3} value={caption} onFocus={(e) => e.currentTarget.select()} className={`${textarea} resize-none`} />
+      </Field>
+      <div className="mt-1 flex flex-wrap justify-end gap-2">
+        <CopyButton text={caption} label="Copy text" />
+        <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#1877f2] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#0f63d6]">
+          <Share2 className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+          Share on Facebook
+        </a>
+      </div>
+    </div>
   );
 }
 
@@ -179,7 +240,7 @@ function PromoForm({ promo, onDone }: { promo: Promo | null; onDone: (result?: F
   );
 }
 
-function PromoRow({ promo, n, onEdit, onMessage }: { promo: Promo; n: number; onEdit: () => void; onMessage: (s: FormState) => void }) {
+function PromoRow({ promo, n, onEdit, onShare, onMessage }: { promo: Promo; n: number; onEdit: () => void; onShare: () => void; onMessage: (s: FormState) => void }) {
   const [, toggle, toggling] = useActionState<FormState, FormData>(async (prev, data) => {
     const r = await setPromoActive(prev, data);
     onMessage(r);
@@ -200,6 +261,15 @@ function PromoRow({ promo, n, onEdit, onMessage }: { promo: Promo; n: number; on
         <span className="flex items-center gap-1.5">
           <span className="rounded-md border border-dashed border-berry/40 bg-blush-soft px-2 py-1 font-mono text-[12px] font-semibold tracking-[0.06em] text-berry-deep">{promo.code}</span>
           <CopyCode code={promo.code} />
+          <button
+            type="button"
+            onClick={onShare}
+            aria-label={`Share ${promo.code}`}
+            className="inline-flex h-6 items-center gap-1 rounded-full bg-[#1877f2]/[0.08] px-2 text-[11px] font-medium text-[#1259b8] transition-colors hover:bg-[#1877f2] hover:text-white"
+          >
+            <Share2 className="h-3 w-3" strokeWidth={2} aria-hidden />
+            Share
+          </button>
         </span>
         <span className="mt-1 block max-w-[240px] truncate text-xs text-muted">{promo.description}</span>
       </td>
@@ -285,14 +355,14 @@ function PromoRow({ promo, n, onEdit, onMessage }: { promo: Promo; n: number; on
 
 export function PromoManager({ promos }: { promos: Promo[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [editing, setEditing] = useState<{ promo: Promo | null; key: number }>({ promo: null, key: 0 });
+  const [editing, setEditing] = useState<{ promo: Promo | null; share?: boolean; key: number }>({ promo: null, key: 0 });
   const [message, setMessage] = useState<FormState>({});
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
 
-  const open = (promo: Promo | null) => {
-    setEditing((e) => ({ promo, key: e.key + 1 }));
+  const open = (promo: Promo | null, share = false) => {
+    setEditing((e) => ({ promo, share, key: e.key + 1 }));
     setMessage({});
     dialog.current?.showModal();
   };
@@ -393,7 +463,7 @@ export function PromoManager({ promos }: { promos: Promo[] }) {
               </thead>
               <tbody className={tbody}>
                 {shown.map((p, i) => (
-                  <PromoRow key={p.id} promo={p} n={rowNumber(current, perPage, i)} onEdit={() => open(p)} onMessage={setMessage} />
+                  <PromoRow key={p.id} promo={p} n={rowNumber(current, perPage, i)} onEdit={() => open(p)} onShare={() => open(p, true)} onMessage={setMessage} />
                 ))}
               </tbody>
             </table>
@@ -413,9 +483,15 @@ export function PromoManager({ promos }: { promos: Promo[] }) {
         <div className="flex items-start justify-between gap-4 border-b border-line-soft px-6 py-5">
           <div>
             <h2 id="promo-dialog-title" className="text-[15px] font-medium text-ink">
-              {editing.promo ? `Edit ${editing.promo.code}` : "Add a promo code"}
+              {editing.share && editing.promo ? `Share ${editing.promo.code} on Facebook` : editing.promo ? `Edit ${editing.promo.code}` : "Add a promo code"}
             </h2>
-            <p className="mt-0.5 text-xs text-muted">{editing.promo ? `Used on ${editing.promo.used} order${editing.promo.used === 1 ? "" : "s"} so far.` : "Give shoppers a discount at checkout."}</p>
+            <p className="mt-0.5 text-xs text-muted">
+              {editing.share && editing.promo
+                ? `${codeValueLabel(editing.promo)} · used on ${editing.promo.used} order${editing.promo.used === 1 ? "" : "s"} so far.`
+                : editing.promo
+                  ? `Used on ${editing.promo.used} order${editing.promo.used === 1 ? "" : "s"} so far.`
+                  : "Give shoppers a discount at checkout."}
+            </p>
           </div>
           <Tooltip label="Close" side="bottom">
             <button type="button" onClick={close} aria-label="Close" className="-mt-1 -mr-2 flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-blush hover:text-ink">
@@ -423,14 +499,18 @@ export function PromoManager({ promos }: { promos: Promo[] }) {
             </button>
           </Tooltip>
         </div>
-        <PromoForm
-          key={editing.key}
-          promo={editing.promo}
-          onDone={(result) => {
-            if (result) setMessage(result);
-            close();
-          }}
-        />
+        {editing.share && editing.promo ? (
+          <SharePanel key={editing.key} promo={editing.promo} />
+        ) : (
+          <PromoForm
+            key={editing.key}
+            promo={editing.promo}
+            onDone={(result) => {
+              if (result) setMessage(result);
+              close();
+            }}
+          />
+        )}
       </dialog>
     </>
   );

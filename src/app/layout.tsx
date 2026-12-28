@@ -5,6 +5,7 @@ import { CartDrawer } from "@/components/cart-drawer";
 import { CatalogProvider } from "@/components/catalog-provider";
 import { FloatingButtons } from "@/components/floating-buttons";
 import { PromoBar } from "@/components/promo-bar";
+import { PromoLink } from "@/components/promo-link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteHeader } from "@/components/site-header";
@@ -54,6 +55,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </SiteChrome>
           <Suspense fallback={null}>
             <CartDrawer />
+          </Suspense>
+          <Suspense fallback={null}>
+            <PromoLink />
           </Suspense>
           <Toast />
         </CatalogProvider>
