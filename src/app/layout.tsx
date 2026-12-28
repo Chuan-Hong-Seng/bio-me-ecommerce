@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { Poppins } from "next/font/google";
 import { CartDrawer } from "@/components/cart-drawer";
 import { CatalogProvider } from "@/components/catalog-provider";
@@ -61,6 +62,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </Suspense>
           <Toast />
         </CatalogProvider>
+        <Analytics />
       </body>
     </html>
   );
