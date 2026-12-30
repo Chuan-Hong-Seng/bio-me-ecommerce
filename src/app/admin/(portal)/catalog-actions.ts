@@ -92,12 +92,16 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
   if (onSale && price === null) return { error: "Set a price before putting this product on sale." };
   if (onSale && (!Number.isInteger(parsedPercent) || parsedPercent < 1 || parsedPercent > 90)) return { error: "Enter a sale percentage from 1 to 90." };
   if (onSale && saleEndsOn && !/^\d{4}-\d{2}-\d{2}$/.test(saleEndsOn)) return { error: "Enter the sale end date as a calendar day." };
+  const weightRaw = text(form, "weightGrams", 8);
+  const weightGrams = weightRaw === "" ? 0 : Number(weightRaw);
+  if (weightRaw !== "" && (!Number.isInteger(weightGrams) || weightGrams < 1 || weightGrams > 5000))
+    return { error: "Enter the packed weight of one unit in grams, for example 220." };
 
   const values = [
     name, slug, categoryId, text(form, "tagline", 120), text(form, "description", 1000), text(form, "format", 40), text(form, "size", 80),
     text(form, "flavour", 60), price, status, form.get("inStock") === "on", JSON.stringify(images), JSON.stringify(highlights),
     text(form, "howToUse", 600), form.getAll("dietary").map(String), form.getAll("certifications").map(String), text(form, "contains", 120), text(form, "deliveryTime", 120),
-    salePercent, saleLabel, saleEndsOn || null,
+    salePercent, saleLabel, saleEndsOn || null, weightGrams,
   ];
   // Certificates uploaded on the form; they wait under certificates/new/ until the product is saved.
   type Staged = { key: string; title: string; fileName: string; contentType: string; size: number; validUntil: string };
@@ -119,15 +123,15 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
         `UPDATE product SET name = $1, slug = $2, category_id = $3, tagline = $4, description = $5, format = $6, size = $7, flavour = $8,
                 price = $9, status = $10, in_stock = $11, images = $12, highlights = $13, how_to_use = $14, dietary = $15,
                 certifications = $16, contains = $17, delivery_time = $18, sale_percent = $19, sale_label = $20, sale_ends_on = $21,
-                updated_at = now()
-          WHERE id = $22`,
+                weight_grams = $22, updated_at = now()
+          WHERE id = $23`,
         [...values, id],
       );
     } else {
       const { rows } = await getPool().query(
         `INSERT INTO product (name, slug, category_id, tagline, description, format, size, flavour, price, status, in_stock, images,
-                              highlights, how_to_use, dietary, certifications, contains, delivery_time, sale_percent, sale_label, sale_ends_on)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+                              highlights, how_to_use, dietary, certifications, contains, delivery_time, sale_percent, sale_label, sale_ends_on, weight_grams)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
          RETURNING id`,
         values,
       );

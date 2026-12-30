@@ -138,6 +138,20 @@ export async function SiteFooter() {
             <p className="max-w-[640px] text-[11px] leading-relaxed text-white/40">
               These products are food supplements and are not intended to diagnose, treat, cure or prevent any disease.
             </p>
+            <nav aria-label="Policies" className="mt-3 flex flex-wrap gap-2">
+              <Link href="/privacy" className="rounded-pill border border-white/15 px-3 py-1 text-xs text-white/75 hover:border-white/40 hover:text-white">
+                Privacy
+              </Link>
+              <Link href="/terms" className="rounded-pill border border-white/15 px-3 py-1 text-xs text-white/75 hover:border-white/40 hover:text-white">
+                Terms
+              </Link>
+              <Link href="/shipping" className="rounded-pill border border-white/15 px-3 py-1 text-xs text-white/75 hover:border-white/40 hover:text-white">
+                Shipping
+              </Link>
+              <Link href="/refund" className="rounded-pill border border-white/15 px-3 py-1 text-xs text-white/75 hover:border-white/40 hover:text-white">
+                Refunds
+              </Link>
+            </nav>
           </div>
           <a href="#" className="inline-flex w-fit items-center gap-2 text-xs font-medium tracking-[0.12em] text-white/70 hover:text-white">
             BACK TO TOP

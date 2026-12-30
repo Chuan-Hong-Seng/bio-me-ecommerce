@@ -12,8 +12,9 @@ import { sendOrderEmail } from "./order-emails";
 import { findPromoForCart } from "./promo-data";
 import { checkCode, pricing, todaySG } from "./promotions";
 import { deliveryCountry } from "./countries";
-import { deliveryFor, rateFor } from "./delivery-rules";
+import { quoteOrderDelivery, rateFor } from "./delivery-rules";
 import { readDelivery } from "./delivery-settings";
+import { MAX_LINE_QTY, parcelGrams } from "./parcel";
 import { getStripe } from "./stripe";
 
 export type CartLine = { slug: string; qty: number };
@@ -24,18 +25,21 @@ const cents = (n: number) => Math.round(n * 100);
 
 /** Prices the cart from the live catalogue, with delivery to `country`. Returns an error a shopper can act on. */
 export async function priceCart(lines: CartLine[], promoInput: string, country: string) {
-  const rate = rateFor(await readDelivery(), country);
+  const settings = await readDelivery();
+  const rate = rateFor(settings, country);
   if (!rate) return { error: `Sorry, we don't deliver to ${deliveryCountry(country).name} yet.` } as const;
   const { products } = await getCatalog();
   const items = [];
+  const weighed = [];
   for (const line of lines) {
     const p = products.find((x) => x.slug === line.slug);
     if (!p) return { error: "One of the products in your cart is no longer available. Please remove it and try again." } as const;
     if (!p.inStock) return { error: `${p.name} is out of stock. Please remove it to continue.` } as const;
     const { current } = pricing(p, todaySG());
     if (current === null) return { error: `${p.name} doesn't have a price yet, so it can't be ordered.` } as const;
-    const qty = Math.min(20, Math.max(1, Math.floor(line.qty)));
+    const qty = Math.min(MAX_LINE_QTY, Math.max(1, Math.floor(line.qty)));
     items.push({ slug: p.slug, name: p.name, image: p.images.card, qty, unitPrice: current });
+    weighed.push({ product: p, qty });
   }
   if (!items.length) return { error: "Your cart is empty." } as const;
 
@@ -49,7 +53,9 @@ export async function priceCart(lines: CartLine[], promoInput: string, country: 
     promo = { code: found.promo.code, discount: check.discount ?? 0 };
   }
   const discount = promo?.discount ?? 0;
-  const deliveryFee = deliveryFor(Math.max(0, subtotal - discount), rate);
+  const quote = quoteOrderDelivery(country, Math.max(0, subtotal - discount), parcelGrams(weighed), settings);
+  if ("error" in quote) return { error: quote.error } as const;
+  const deliveryFee = quote.fee;
   const total = round2(subtotal - discount + deliveryFee);
   return { items, subtotal, promo, discount, deliveryFee, total } as const;
 }

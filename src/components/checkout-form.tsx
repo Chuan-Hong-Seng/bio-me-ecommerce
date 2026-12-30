@@ -12,7 +12,8 @@ import { deliveryCountry, tidyPostcode, type DeliveryCountry } from "@/lib/count
 import { normalizeUnit } from "@/lib/sg-address";
 import { formatPrice } from "@/lib/store-config";
 import { useCatalog } from "./catalog-provider";
-import { checkoutDeliveryNote, deliveryFor, rateFor, shippingCountries } from "@/lib/delivery-rules";
+import { checkoutDeliveryNote, quoteOrderDelivery, rateFor, shippingCountries } from "@/lib/delivery-rules";
+import { parcelGrams } from "@/lib/parcel";
 import { StripeMark } from "./stripe-mark";
 
 type Defaults = { name: string; email: string; phone: string; phoneCountry: string; address: string; unit: string; city: string; postalCode: string; country: string };
@@ -289,7 +290,11 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
   const promo = parsePromo(promoRaw);
   const code = promo ? checkCode(promo, subtotal, todaySG()) : null;
   const discount = code?.ok ? (code.discount ?? 0) : 0;
-  const delivery = subtotal === null ? null : deliveryFor(Math.max(0, subtotal - discount), rate);
+  const grams = parcelGrams(rows.map((r) => ({ product: r.product, qty: r.qty })));
+  const quote = subtotal === null ? null : quoteOrderDelivery(country.code, Math.max(0, subtotal - discount), grams, deliverySettings);
+  const deliveryError = quote && "error" in quote ? quote.error : null;
+  const delivery = quote && !("error" in quote) ? quote.fee : null;
+  const eta = quote && !("error" in quote) ? quote.eta : rate.eta;
   const total = subtotal === null || delivery === null ? null : subtotal - discount + delivery;
 
   if (rows.length === 0) {
@@ -350,7 +355,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
         </div>
 
         <div className="flex flex-col gap-6">
-          <Heading aside={<span className="text-xs text-muted">{[checkoutDeliveryNote(rate, formatPrice), rate.eta].filter(Boolean).join(" · ")}</span>}>Delivery address</Heading>
+          <Heading aside={<span className="text-xs text-muted">{[country.code === "SG" ? checkoutDeliveryNote(rate, formatPrice) : delivery === null ? null : `${formatPrice(delivery)} delivery`, eta].filter(Boolean).join(" · ")}</span>}>Delivery address</Heading>
           <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
             <Field label="First name">
               <input name="firstName" required autoComplete="given-name" defaultValue={first} className={field} />
@@ -429,25 +434,39 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
               <dt>Delivery{country.code !== "SG" && ` to ${country.name}`}</dt>
               <dd className="tabular-nums">{delivery === null ? "—" : formatPrice(delivery)}</dd>
             </div>
+            {country.code !== "SG" && grams > 0 && (
+              <p className="-mt-1 text-xs text-muted">Parcel about {(grams / 1000).toFixed(2)} kg, including packaging.</p>
+            )}
             <div className="mt-2 flex items-baseline justify-between border-t border-ink/10 pt-5 text-ink">
               <dt className="text-[18px] font-medium md:text-[20px]">Grand total</dt>
               <dd className="text-[20px] font-medium tabular-nums md:text-[22px]">{formatPrice(total)}</dd>
             </div>
           </dl>
 
-          {state.error && (
+          {(state.error || deliveryError) && (
             <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
-              {state.error}
+              {state.error || deliveryError}
             </p>
           )}
           <button
             type="submit"
-            disabled={pending || !priced || !!state.url}
+            disabled={pending || !priced || !!state.url || !!deliveryError}
             className="press inline-flex h-[54px] items-center justify-center gap-2 rounded-pill bg-berry font-semibold text-white transition-colors hover:bg-berry-deep disabled:cursor-not-allowed disabled:bg-faint"
           >
             <Lock className="h-4 w-4" aria-hidden />
             {!priced ? "Prices coming soon" : pending || state.url ? "Opening secure payment…" : `Continue to payment · ${formatPrice(total)}`}
           </button>
+          <p className="px-1 text-center text-xs leading-relaxed text-muted">
+            By continuing, you agree to our{" "}
+            <Link href="/terms" className="text-ink underline underline-offset-2">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="text-ink underline underline-offset-2">
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </div>
 
         <ul className="mt-2 flex flex-col divide-y divide-line px-2">
@@ -464,7 +483,7 @@ export function CheckoutForm({ defaults, cancelled, autofill = false, guest = fa
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="text-[15px] text-ink">Tracked delivery</span>
-              <span className="text-xs text-muted">{delivery === 0 ? "Free delivery." : `${formatPrice(delivery ?? rate.fee)} delivery.`}{rate.eta && ` Arrives in ${rate.eta}.`} {guest ? "We give you a link to track your order." : "Track your order from My Account."}</span>
+              <span className="text-xs text-muted">{delivery === 0 ? "Free delivery." : `${formatPrice(delivery ?? rate.fee)} delivery.`}{eta && ` Arrives in ${eta}.`} {guest ? "We give you a link to track your order." : "Track your order from My Account."}</span>
             </span>
           </li>
         </ul>

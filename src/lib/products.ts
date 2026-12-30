@@ -33,6 +33,8 @@ export type Product = {
   certifications: string[];
   contains: string | null;
   price: number | null;
+  /** Packed weight of one unit in grams, including the bottle or tub. 0 means estimate from the size. */
+  weightGrams: number;
   /** Tailwind colour token name used as the product's accent. */
   accent: "berry" | "rose" | "amber" | "gold" | "navy";
   images: { card: string; gallery: string[] };
@@ -48,7 +50,7 @@ export type Product = {
 export type GoalInfo = { id: Goal; label: string; blurb: string };
 
 /** A launch-collection product as written below, before the catalogue adds labels. */
-export type SeedProduct = Omit<Product, "goalLabel" | "tag" | "inStock">;
+export type SeedProduct = Omit<Product, "goalLabel" | "tag" | "inStock" | "weightGrams">;
 
 const gummyBadges = ["Zero sugar", "Vegan", "Gelatin free", "Gluten free"];
 

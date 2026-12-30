@@ -9,6 +9,7 @@ import { getPool } from "./db";
 import { activeKeywords } from "./search-data";
 import type { DeliverySettings } from "./delivery-rules";
 import { readDelivery } from "./delivery-settings";
+import { packedUnitGrams } from "./parcel";
 import { designFor, type GoalInfo, type Product } from "./products";
 import { parseSale } from "./promotions";
 
@@ -69,6 +70,7 @@ export async function getCatalog(): Promise<Catalog> {
       certifications: r.certifications,
       contains: r.contains || null,
       price: r.price === null ? null : Number(r.price),
+      weightGrams: packedUnitGrams({ slug: r.slug, size: r.size, format: r.format, weightGrams: Number(r.weight_grams) || 0 }),
       accent: design.accent,
       images: { card: images[0], gallery: images },
       inStock: r.in_stock,

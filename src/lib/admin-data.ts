@@ -70,18 +70,24 @@ export async function listOrdersForUser(userId: string) {
   return rows.map(toOrder);
 }
 
+/** Paid orders only. Checkout saves an unpaid row before Stripe, and that row is not a sale. */
+const paidSale = "payment_status = 'paid' AND status <> 'cancelled'";
+
 export async function listRecentOrders(limit = 6) {
-  const { rows } = await getPool().query(`${orderSelect} GROUP BY o.id, u.id ORDER BY o.created_at DESC LIMIT $1`, [limit]);
+  const { rows } = await getPool().query(
+    `${orderSelect} WHERE o.payment_status <> 'unpaid' GROUP BY o.id, u.id ORDER BY o.created_at DESC LIMIT $1`,
+    [limit],
+  );
   return rows.map(toOrder);
 }
 
 export async function getStats() {
   const { rows } = await getPool().query(`
     SELECT
-      (SELECT count(*) FROM customer_order)::int AS orders,
-      (SELECT count(*) FROM customer_order WHERE status = 'pending')::int AS pending,
-      (SELECT COALESCE(sum(total), 0) FROM customer_order WHERE status <> 'cancelled') AS revenue,
-      (SELECT COALESCE(sum(total), 0) FROM customer_order WHERE status <> 'cancelled' AND created_at > now() - interval '30 days') AS revenue30,
+      (SELECT count(*) FROM customer_order WHERE ${paidSale})::int AS orders,
+      (SELECT count(*) FROM customer_order WHERE status = 'pending' AND payment_status = 'paid')::int AS pending,
+      (SELECT COALESCE(sum(total), 0) FROM customer_order WHERE ${paidSale}) AS revenue,
+      (SELECT COALESCE(sum(total), 0) FROM customer_order WHERE ${paidSale} AND created_at > now() - interval '30 days') AS revenue30,
       (SELECT count(*) FROM "user" WHERE COALESCE(role, 'user') <> 'admin')::int AS customers,
       (SELECT count(*) FROM "user" WHERE COALESCE(role, 'user') <> 'admin' AND "createdAt" > now() - interval '30 days')::int AS newCustomers`);
   const r = rows[0];
@@ -95,7 +101,7 @@ export async function getStats() {
   };
 }
 
-/** Revenue and order count per Singapore calendar day for the last CHART_DAYS days (cancelled orders excluded). */
+/** Revenue and order count per Singapore calendar day for the last CHART_DAYS days (unpaid and cancelled orders excluded). */
 export async function getDailySales() {
   const { rows } = await getPool().query(
     `WITH days AS (
@@ -106,7 +112,7 @@ export async function getDailySales() {
             count(o.id)::int AS orders
        FROM days d
        LEFT JOIN customer_order o
-         ON (o.created_at AT TIME ZONE 'Asia/Singapore')::date = d.day AND o.status <> 'cancelled'
+         ON (o.created_at AT TIME ZONE 'Asia/Singapore')::date = d.day AND o.payment_status = 'paid' AND o.status <> 'cancelled'
       GROUP BY d.day
       ORDER BY d.day`,
     [CHART_DAYS],
@@ -114,9 +120,9 @@ export async function getDailySales() {
   return rows.map((r) => ({ day: r.day as string, revenue: Number(r.revenue), orders: r.orders as number }));
 }
 
-/** Number of orders in each status (every status listed, zero included). */
+/** Number of paid or refunded orders in each status (every status listed, zero included). Unpaid checkouts are left out. */
 export async function getStatusCounts() {
-  const { rows } = await getPool().query("SELECT status, count(*)::int AS n FROM customer_order GROUP BY status");
+  const { rows } = await getPool().query("SELECT status, count(*)::int AS n FROM customer_order WHERE payment_status <> 'unpaid' GROUP BY status");
   const by = new Map(rows.map((r) => [r.status as string, r.n as number]));
   return orderStatuses.map((status) => ({ status, orders: by.get(status) ?? 0 }));
 }
@@ -146,13 +152,13 @@ export async function getAdminCatalog() {
 
 type AdminCatalog = Awaited<ReturnType<typeof getAdminCatalog>>;
 
-/** Revenue and units per product (every product listed, best first; cancelled orders excluded). */
+/** Revenue and units per product (every product listed, best first; unpaid and cancelled orders excluded). */
 export async function getProductSales({ products }: AdminCatalog) {
   const { rows } = await getPool().query(
     `SELECT i.product_slug AS slug, sum(i.quantity)::int AS units, sum(i.quantity * i.unit_price) AS revenue
        FROM customer_order_item i
        JOIN customer_order o ON o.id = i.order_id
-      WHERE o.status <> 'cancelled'
+      WHERE o.payment_status = 'paid' AND o.status <> 'cancelled'
       GROUP BY i.product_slug`,
   );
   const by = new Map(rows.map((r) => [r.slug as string, { units: r.units as number, revenue: Number(r.revenue) }]));
@@ -171,11 +177,11 @@ export function salesByGoal(sales: Awaited<ReturnType<typeof getProductSales>>, 
     .sort((a, b) => b.revenue - a.revenue);
 }
 
-/** Orders and revenue per payment method used (cancelled orders excluded). */
+/** Orders and revenue per payment method used (unpaid and cancelled orders excluded). */
 export async function getPaymentSplit() {
   const { rows } = await getPool().query(
     `SELECT payment_method AS method, count(*)::int AS orders, sum(total)::float AS revenue
-       FROM customer_order WHERE status <> 'cancelled' GROUP BY payment_method ORDER BY orders DESC`,
+       FROM customer_order WHERE payment_status = 'paid' AND status <> 'cancelled' GROUP BY payment_method ORDER BY orders DESC`,
   );
   return rows as { method: string; orders: number; revenue: number }[];
 }
@@ -189,10 +195,19 @@ export async function getWishlistCounts({ products }: AdminCatalog) {
     .sort((a, b) => b.saves - a.saves);
 }
 
-/** Promo codes with how often each was used (cancelled orders excluded). */
+/** Promo codes with how often each was used on a paid order (unpaid and cancelled orders excluded). */
 export async function getPromoUsage() {
-  const { promos } = await listPromos();
-  return promos.map((p) => ({ ...p, orders: p.used, discount: p.discountGiven }));
+  const [{ promos }, { rows }] = await Promise.all([
+    listPromos(),
+    getPool().query(
+      `SELECT upper(promo_code) AS code, count(*)::int AS orders, coalesce(sum(discount), 0)::float AS discount
+         FROM customer_order
+        WHERE promo_code IS NOT NULL AND payment_status = 'paid' AND status <> 'cancelled'
+        GROUP BY 1`,
+    ),
+  ]);
+  const by = new Map(rows.map((r) => [r.code as string, { orders: r.orders as number, discount: Number(r.discount) }]));
+  return promos.map((p) => ({ ...p, orders: by.get(p.code)?.orders ?? 0, discount: by.get(p.code)?.discount ?? 0 }));
 }
 
 /** Customers by how they signed up: Google or email and password. */

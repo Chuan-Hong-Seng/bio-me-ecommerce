@@ -178,7 +178,7 @@ function Drawer() {
                 <dd>{formatPrice(total)}</dd>
               </div>
             </dl>
-            {overseas && <p className="-mt-1.5 text-xs text-muted">Overseas delivery fee is shown at checkout.</p>}
+            {overseas && <p className="-mt-1.5 text-xs text-muted">Overseas delivery is calculated from parcel weight at checkout.</p>}
             {total !== null && (
               <Link href="/checkout" onClick={() => cartDrawer.close()} className="press inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-berry font-semibold text-white hover:bg-berry-deep">
                 Checkout <ArrowRight className="size-4" aria-hidden />

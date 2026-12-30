@@ -287,7 +287,7 @@ export function CartView() {
                 <dd className={deliveryFee === 0 ? "font-semibold text-success" : undefined}>{deliveryFee === null ? "Calculated at checkout" : deliveryFee === 0 ? "Free" : formatPrice(deliveryFee)}</dd>
               </div>
             </dl>
-            {overseas && <p className="-mt-2 text-xs text-muted">Delivering overseas? You&apos;ll see the fee for your country at checkout.</p>}
+            {overseas && <p className="-mt-2 text-xs text-muted">Delivering overseas? The fee is calculated from parcel weight at checkout.</p>}
             <span className="h-0.5 bg-line-soft" />
             <p className="flex items-baseline justify-between rounded-2xl bg-blush px-4 py-3">
               <b className="font-display text-lg">Total</b>

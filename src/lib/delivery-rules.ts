@@ -1,5 +1,6 @@
 /** Delivery pricing set in Admin → Delivery. Safe to import from client components. */
 import { deliveryCountries } from "./countries";
+import { overseasQuote, tooHeavyMessage } from "./parcel";
 
 /** What one country pays for delivery. */
 export type CountryRate = {
@@ -36,9 +37,31 @@ export function shippingCountries(d: DeliverySettings) {
   return deliveryCountries.filter((c) => c.code === "SG" || d.overseas[c.code]);
 }
 
-/** Delivery fee for an order total after discounts. */
+/** Delivery fee for an order total after discounts. Singapore stays a flat fee. */
 export function deliveryFor(amount: number, d: Pick<CountryRate, "fee" | "freeOver">) {
   return d.freeOver !== null && amount >= d.freeOver ? 0 : d.fee;
+}
+
+export type DeliveryQuote = { fee: number; eta: string; grams: number };
+
+/**
+ * Fee and delivery time for one order.
+ * Singapore uses the flat Admin fee. Overseas uses the parcel weight and SingPost bands.
+ */
+export function quoteOrderDelivery(
+  country: string,
+  amount: number,
+  grams: number,
+  settings: DeliverySettings,
+): DeliveryQuote | { error: string } {
+  const rate = rateFor(settings, country);
+  if (!rate) return { error: `Sorry, we don't deliver to ${deliveryCountries.find((c) => c.code === country)?.name ?? "that country"} yet.` };
+  if (country === "SG") return { fee: deliveryFor(amount, rate), eta: rate.eta, grams };
+
+  const band = overseasQuote(country, grams);
+  if (!band) return { error: tooHeavyMessage(country) };
+  const fee = rate.freeOver !== null && amount >= rate.freeOver ? 0 : band.fee;
+  return { fee, eta: band.saver && rate.eta ? rate.eta : band.eta || rate.eta, grams };
 }
 
 /** Short line for banners and trust strips, e.g. "Singapore delivery · S$4.00" or "Free delivery over S$60.00". */

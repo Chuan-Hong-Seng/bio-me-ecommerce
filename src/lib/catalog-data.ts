@@ -22,6 +22,8 @@ export type CatalogProduct = {
   size: string;
   flavour: string;
   price: number | null;
+  /** Packed weight of one unit in grams. 0 means the shop estimates it from the size. */
+  weightGrams: number;
   sale: Sale | null;
   status: "draft" | "active";
   inStock: boolean;
@@ -60,6 +62,7 @@ const toProduct = (r: Record<string, unknown>): CatalogProduct => ({
   size: r.size as string,
   flavour: r.flavour as string,
   price: r.price === null ? null : Number(r.price),
+  weightGrams: Number(r.weight_grams) || 0,
   sale: parseSale(r.sale_percent, r.sale_label, r.sale_ends_on),
   status: r.status as CatalogProduct["status"],
   inStock: r.in_stock as boolean,

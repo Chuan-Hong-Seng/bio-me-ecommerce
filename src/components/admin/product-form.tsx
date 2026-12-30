@@ -782,6 +782,20 @@ export function ProductForm({
           <Field label="Delivery time" htmlFor="p-delivery-time" hint="Optional. Shown on the product page.">
             <input id="p-delivery-time" name="deliveryTime" maxLength={120} defaultValue={product?.deliveryTime} placeholder="e.g. 2–4 business days" className={input} />
           </Field>
+          <Field label="Packed weight (grams)" htmlFor="p-weight" hint="One bottle or tub, including packaging. Used for overseas delivery. Leave blank to estimate from the size.">
+            <input
+              id="p-weight"
+              name="weightGrams"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={5000}
+              step={1}
+              defaultValue={product?.weightGrams ? String(product.weightGrams) : ""}
+              placeholder="e.g. 220"
+              className={input}
+            />
+          </Field>
         </Card>
 
         <Card className="flex flex-col gap-4 p-5">

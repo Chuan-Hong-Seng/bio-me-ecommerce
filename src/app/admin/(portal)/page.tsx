@@ -250,8 +250,7 @@ async function Dashboard() {
     listRecentOrders(6),
   ]);
   const today = todaySG();
-  const cancelled = statuses.find((s) => s.status === "cancelled")?.orders ?? 0;
-  const avg = stats.orders - cancelled > 0 ? stats.revenue / (stats.orders - cancelled) : 0;
+  const avg = stats.orders > 0 ? stats.revenue / stats.orders : 0;
   const unpriced = products.filter((p) => p.price === null).length;
   const activeSales = products
     .filter((p) => p.sale && (!p.sale.endsOn || p.sale.endsOn >= today))
@@ -293,12 +292,12 @@ async function Dashboard() {
       <div className="grid min-w-0 grid-cols-2 gap-2.5 md:gap-4 xl:grid-cols-4">
         <Tile tone="mint" icon={TrendingUp} label={`Revenue · ${CHART_DAYS} days`} value={money(stats.revenue30)} note={`${money(stats.revenue)} all time`} />
         <Tile tone={stats.pending > 0 ? "warn" : "plain"} icon={Receipt} label="Orders" value={stats.orders.toLocaleString()} note={`${stats.pending} waiting to confirm`} />
-        <Tile icon={Wallet} label="Average order" value={money(avg)} note="Excludes cancelled orders" />
+        <Tile icon={Wallet} label="Average order" value={money(avg)} note="Paid orders only" />
         <Tile icon={Users} label="Customers" value={stats.customers.toLocaleString()} note={`${stats.newCustomers} new · ${signups.google} via Google`} />
       </div>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-3">
-        <Section title="Revenue" text={`Per day, last ${CHART_DAYS} days · cancelled orders excluded`} className="lg:col-span-2">
+        <Section title="Revenue" text={`Per day, last ${CHART_DAYS} days · unpaid and cancelled orders excluded`} className="lg:col-span-2">
           <RevenueChart data={daily} />
         </Section>
         <Section title="Needs attention" text="From orders, products and promotions">
@@ -375,10 +374,10 @@ async function Dashboard() {
             </ul>
           )}
         </Section>
-        <Section icon={Wallet} title="Payment methods" text="Orders by checkout option · cancelled excluded">
+        <Section icon={Wallet} title="Payment methods" text="Paid orders by checkout option · cancelled excluded">
           <PaymentChart data={payments} />
         </Section>
-        <Section icon={Receipt} title="Orders by status" text="All orders">
+        <Section icon={Receipt} title="Orders by status" text="Paid and refunded orders">
           <StatusChart data={statuses} />
         </Section>
       </div>
@@ -387,7 +386,7 @@ async function Dashboard() {
         <Section
           icon={Receipt}
           title="Recent orders"
-          text="Latest orders across the shop"
+          text="Latest paid orders"
           className="lg:col-span-2"
           action={
             <Link href="/admin/orders" className="shrink-0 pt-1 text-[13px] font-medium text-berry hover:text-ink">
@@ -397,7 +396,7 @@ async function Dashboard() {
           }
         >
           {recent.length === 0 ? (
-            <SectionEmpty icon={Receipt} title="No orders yet" text="New checkouts show here as soon as a shopper places an order." />
+            <SectionEmpty icon={Receipt} title="No paid orders yet" text="Orders show here after the shopper pays on Stripe." />
           ) : (
             <RecentOrdersList orders={recent} imageBySlug={imageBySlug} />
           )}

@@ -5,6 +5,7 @@ import { Gift, Globe, Save, Truck } from "lucide-react";
 import type { FormState } from "@/app/admin/(portal)/catalog-actions";
 import { saveDelivery } from "@/app/admin/(portal)/delivery-actions";
 import { deliveryFor, overseasCountries, type CountryRate, type DeliverySettings } from "@/lib/delivery-rules";
+import { overseasQuote } from "@/lib/parcel";
 import { FormMessage, buttonPrimary } from "./admin-ui";
 
 const money = (v: number) => `S$${v.toFixed(2)}`;
@@ -29,10 +30,10 @@ function MoneyInput({ name, value, onChange, label, disabled }: { name: string; 
   );
 }
 
-type OverseasRow = { on: boolean; fee: string; freeOver: string; eta: string };
+type OverseasRow = { on: boolean; freeOver: string; eta: string };
 
 const toRow = (r: CountryRate | undefined): OverseasRow =>
-  r ? { on: true, fee: String(r.fee), freeOver: r.freeOver === null ? "" : String(r.freeOver), eta: r.eta } : { on: false, fee: "", freeOver: "", eta: "" };
+  r ? { on: true, freeOver: r.freeOver === null ? "" : String(r.freeOver), eta: r.eta } : { on: false, freeOver: "", eta: "" };
 
 function Toggle({ name, checked, onChange, label }: { name: string; checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -58,9 +59,11 @@ function EtaInput({ name, value, onChange, label }: { name: string; value: strin
   );
 }
 
-/** One overseas country: off by default; when on, its fee, optional free-delivery amount and delivery time. */
+/** One overseas country: off by default; when on, optional free-delivery amount and delivery time. The fee follows parcel weight. */
 function OverseasCountry({ code, name, flag, row, onChange }: { code: string; name: string; flag: string; row: OverseasRow; onChange: (r: OverseasRow) => void }) {
   const set = (patch: Partial<OverseasRow>) => onChange({ ...row, ...patch });
+  const light = overseasQuote(code, 500);
+  const heavy = overseasQuote(code, 2500);
   return (
     <li className="flex flex-col gap-3 py-3.5">
       <div className="flex items-center gap-3">
@@ -73,10 +76,13 @@ function OverseasCountry({ code, name, flag, row, onChange }: { code: string; na
       </div>
       {row.on && (
         <div className="grid gap-3 pl-8 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-xs text-muted">
+          <div className="flex flex-col gap-1 text-xs text-muted">
             Delivery fee
-            <MoneyInput name={`${code}_fee`} value={row.fee} onChange={(fee) => set({ fee })} label={`Delivery fee to ${name}`} />
-          </label>
+            <p className="flex h-11 items-center text-[14px] font-medium text-ink tabular-nums">
+              {light ? `From ${money(light.fee)}` : "—"}
+            </p>
+            <span>By parcel weight. {heavy ? `${money(heavy.fee)} at 2.5 kg.` : ""}</span>
+          </div>
           <label className="flex flex-col gap-1 text-xs text-muted">
             Free over (optional)
             <MoneyInput name={`${code}_freeOver`} value={row.freeOver} onChange={(freeOver) => set({ freeOver })} label={`Free delivery to ${name} from`} />
@@ -161,7 +167,7 @@ export function DeliveryForm({ initial }: { initial: DeliverySettings }) {
               <div>
                 <h2 className="text-[15px] font-medium text-ink">Overseas delivery</h2>
                 <p className="text-[13px] text-muted">
-                  Turn on a country to offer it at checkout. Stripe charges the products plus that country&apos;s fee. Countries that are off don&apos;t appear in the checkout list.
+                  Turn on a country to offer it at checkout. Overseas postage follows SingPost weight bands. Countries that are off don&apos;t appear in the checkout list.
                 </p>
               </div>
               <ul className="mt-2 divide-y divide-line-soft">
@@ -209,7 +215,7 @@ export function DeliveryForm({ initial }: { initial: DeliverySettings }) {
                 <span>
                   {c.flag} {c.name}
                 </span>
-                <span className="tabular-nums text-ink-soft">{overseas[c.code].fee === "" ? "Fee needed" : money(Number(overseas[c.code].fee) || 0)}</span>
+                <span className="tabular-nums text-ink-soft">{overseasQuote(c.code, 500) ? `From ${money(overseasQuote(c.code, 500)!.fee)}` : "—"}</span>
               </li>
             ))}
           </ul>

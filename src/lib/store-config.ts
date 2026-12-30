@@ -22,9 +22,9 @@ export const company = {
 
 /** How shoppers reach customer service. */
 export const support = {
-  email: "helixco.brands@gmail.com",
+  email: "helix@biomewellness.co",
   whatsappDisplay: "+65 8274 3834",
-  hours: "Every day, 8am – 6pm",
+  hours: "Every day, 8am–6pm",
 };
 
 /** Official BioMe social pages. */
